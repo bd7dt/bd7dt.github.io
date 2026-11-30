@@ -2242,88 +2242,109 @@
     </script>
 
     <script>
-      /* ===== 接收机状态徽章 + 一键收听 =====
-         页面加载时拉取 receiver-status 仓库的 status.json（带时间戳防缓存）：
-         每张卡按在线/空位/满员/离线显示徽章，并按可用性排序（有空位在前、
-         其次满员、最后离线，同组保持原顺序）。拉取失败或无数据时不显示
-         徽章、不排序，卡片照常可点；一键收听则打开第一台。 */
+      /* ===== 在线收听 · 动态选台 + 一键收听 =====
+         页面加载时拉取 receiver-status 仓库的 status.json（新格式：receivers 为
+         数组，共 23 台，已按距长沙 dist_km 从小到大排好）。选台规则：先取在线
+         且不满员的前 5 台（users < users_max；没有 users_max 的如 UTwente 视为
+         可用），不满 5 台时用在线满员台按距离补齐，徽章显示「满员」。卡片动态
+         渲染：name、地点（中文用 loc_zh，其他语言用 loc_en）、状态徽章
+         （「在线 · 空位 N」或「在线」）与 listen_url 链接。一键收听打开渲染后
+         第一台；底部更新时间用 updated 字段（本地时间）。拉取失败或数据不可用
+         时保留上方写死的 5 台卡（VR2BG/BV7AU/JJ1LIB/VN-SWL/UTwente 及原链接）
+         照常可点，不显示徽章与更新时间。 */
       (function () {
         var grid = document.getElementById("rxGrid");
         var btn = document.getElementById("rxListenBtn");
         var line = document.getElementById("rxStatusLine");
         if (!grid) return;
-        var cards = Array.prototype.slice.call(grid.querySelectorAll(".rx-card"));
-        var state = {};      // rxId -> { kind: "free"|"full"|"off", free: n|null }
-        var known = false;   // 是否成功拿到状态数据
+        var dynamic = false;   // 是否已用接口数据动态渲染
+        var selected = [];     // [{ r: receiver, kind: "free"|"full", free: n|null }]
         var updatedISO = null;
 
+        function isNum(x) { return typeof x === "number" && isFinite(x); }
         function classify(r) {
-          if (!r || typeof r !== "object") return null;
-          if (!r.online) return { kind: "off", free: null };
-          var hasUsers = typeof r.users === "number" && typeof r.users_max === "number";
+          // 仅对在线台调用：两值都有且 users >= users_max 才算满员
+          var hasUsers = isNum(r.users) && isNum(r.users_max);
           if (hasUsers && r.users >= r.users_max) return { kind: "full", free: 0 };
           return { kind: "free", free: hasUsers ? (r.users_max - r.users) : null };
         }
-        function badgeText(st) {
-          if (st.kind === "off") return t("rx.offline");
-          if (st.kind === "full") return t("rx.full");
-          if (st.free == null) return t("rx.online");
-          if (LANG === "zh") return t("rx.online") + " · " + t("rx.slotsFree") + " " + st.free;
-          if (LANG === "ja") return t("rx.online") + " · " + t("rx.slotsFree") + " " + st.free;
-          return t("rx.online") + " · " + st.free + " " + t("rx.slotsFree");
+        function badgeText(kind, free) {
+          if (kind === "full") return t("rx.full");
+          if (free == null) return t("rx.online");
+          if (LANG === "zh" || LANG === "ja") return t("rx.online") + " · " + t("rx.slotsFree") + " " + free;
+          return t("rx.online") + " · " + free + " " + t("rx.slotsFree");
         }
-        function render() {
-          cards.forEach(function (card) {
-            // 排序后 nth-child 绑定会错位，按卡片自带的 loc-key 重新写地点名
+        function locOf(r) {
+          return LANG === "zh" ? (r.loc_zh || r.loc_en || "") : (r.loc_en || r.loc_zh || "");
+        }
+        function renderStatusLine() {
+          if (!line) return;
+          if (dynamic && updatedISO) {
+            var d = new Date(updatedISO);
+            if (!isNaN(d.getTime())) {
+              var loc = { zh: "zh-CN", en: "en-US", ja: "ja-JP", es: "es-ES" }[LANG] || undefined;
+              line.textContent = t("rx.statusPrefix") + d.toLocaleString(loc);
+              line.hidden = false;
+              return;
+            }
+          }
+          line.hidden = true;
+        }
+        function renderDynamic() {
+          grid.innerHTML = "";
+          selected.forEach(function (item) {
+            var r = item.r;
+            var a = document.createElement("a");
+            a.className = "rx-card rv in";
+            a.href = r.listen_url;
+            a.target = "_blank";
+            a.rel = "noopener";
+            if (r.id) a.setAttribute("data-rx", r.id);
+            var call = document.createElement("span");
+            call.className = "rx-call";
+            call.textContent = r.name || r.id || "";
+            var loc = document.createElement("span");
+            loc.className = "rx-loc";
+            loc.textContent = locOf(r);
+            var badge = document.createElement("span");
+            badge.className = "rx-badge is-" + item.kind;
+            var dot = document.createElement("i");
+            dot.setAttribute("aria-hidden", "true");
+            var bt = document.createElement("span");
+            bt.textContent = badgeText(item.kind, item.free);
+            badge.appendChild(dot);
+            badge.appendChild(bt);
+            var freq = document.createElement("span");
+            freq.className = "rx-freq";
+            freq.textContent = "14.270 USB ↗";
+            a.appendChild(call);
+            a.appendChild(loc);
+            a.appendChild(badge);
+            a.appendChild(freq);
+            grid.appendChild(a);
+          });
+          renderStatusLine();
+        }
+        function renderFallback() {
+          // 写死的 5 台卡：按卡片自带的 loc-key 写当前语言地点名，徽章与状态行隐藏
+          Array.prototype.forEach.call(grid.querySelectorAll(".rx-card"), function (card) {
             var locEl = card.querySelector(".rx-loc");
             var lk = card.getAttribute("data-loc-key");
             if (locEl && lk) locEl.textContent = t(lk);
             var badge = card.querySelector("[data-badge]");
-            if (!badge) return;
-            var st = state[card.getAttribute("data-rx")];
-            if (!known || !st) { badge.hidden = true; return; }
-            badge.hidden = false;
-            badge.className = "rx-badge is-" + st.kind;
-            var txt = badge.querySelector("[data-badge-text]");
-            if (txt) txt.textContent = badgeText(st);
+            if (badge) badge.hidden = true;
           });
-          if (line) {
-            if (known && updatedISO) {
-              var d = new Date(updatedISO);
-              if (!isNaN(d.getTime())) {
-                var loc = { zh: "zh-CN", en: "en-US", ja: "ja-JP", es: "es-ES" }[LANG] || undefined;
-                line.textContent = t("rx.statusPrefix") + d.toLocaleString(loc);
-                line.hidden = false;
-              } else { line.hidden = true; }
-            } else { line.hidden = true; }
-          }
+          if (line) line.hidden = true;
         }
-        function sortCards() {
-          var rank = { free: 0, full: 1, off: 2 };
-          var decorated = cards.map(function (card, i) {
-            var st = state[card.getAttribute("data-rx")];
-            return { card: card, i: i, r: st ? rank[st.kind] : 3 };
-          });
-          decorated.sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); });
-          decorated.forEach(function (d) { grid.appendChild(d.card); });
-        }
+        function render() { if (dynamic) renderDynamic(); else renderFallback(); }
         if (btn) {
           btn.addEventListener("click", function () {
-            var target = null;
-            if (known) {
-              for (var i = 0; i < grid.children.length; i++) {
-                var c = grid.children[i];
-                var st = state[c.getAttribute("data-rx")];
-                if (st && st.kind === "free") { target = c; break; }
-              }
-              if (!target) target = grid.querySelector(".rx-card");
-            } else {
-              target = cards[0] || null;
-            }
-            if (target) window.open(target.href, "_blank", "noopener");
+            var first = grid.querySelector(".rx-card");
+            if (first && first.href) window.open(first.href, "_blank", "noopener");
           });
         }
-        // 语言切换时重绘徽章与状态行（链上已有的 __rerender）
+        // 语言切换时重绘地点、徽章与状态行（链上已有的 __rerender；applyStatic
+        // 会先按旧的 nth-child 绑定写一遍地点，随后这里按数据重绘纠正）
         var prevRerender = window.__rerender;
         window.__rerender = function () {
           if (typeof prevRerender === "function") prevRerender();
@@ -2334,19 +2355,29 @@
           fetch("https://raw.githubusercontent.com/bd7dt/receiver-status/main/status.json?t=" + Date.now(), { cache: "no-store" })
             .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
             .then(function (data) {
-              if (!data || !data.receivers) return;
-              var any = false;
-              cards.forEach(function (card) {
-                var st = classify(data.receivers[card.getAttribute("data-rx")]);
-                if (st) { state[card.getAttribute("data-rx")] = st; any = true; }
+              if (!data || !Array.isArray(data.receivers) || !data.receivers.length) return;
+              var list = data.receivers.filter(function (r) {
+                return r && typeof r === "object" && r.name && r.listen_url;
               });
-              if (!any) return;
-              known = true;
+              // 接口已按 dist_km 排好，这里再稳定排一次兜底
+              var decorated = list.map(function (r, i) { return { r: r, i: i, d: isNum(r.dist_km) ? r.dist_km : Infinity }; });
+              decorated.sort(function (a, b) { return (a.d - b.d) || (a.i - b.i); });
+              var avail = [], full = [];
+              decorated.forEach(function (d) {
+                if (!d.r.online) return;
+                var c = classify(d.r);
+                if (c.kind === "full") full.push({ r: d.r, kind: "full", free: 0 });
+                else avail.push({ r: d.r, kind: "free", free: c.free });
+              });
+              var sel = avail.slice(0, 5);
+              if (sel.length < 5) sel = sel.concat(full.slice(0, 5 - sel.length));
+              if (!sel.length) return;
+              selected = sel;
               updatedISO = data.updated || null;
-              sortCards();
+              dynamic = true;
               render();
             })
-            .catch(function () { /* 状态不可达：不显示徽章，卡片照常可点 */ });
+            .catch(function () { /* 拉取失败：保留写死的 5 台卡照常可点 */ });
         } catch (e) {}
       })();
     </script>
