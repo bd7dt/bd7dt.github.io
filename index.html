@@ -23,7 +23,7 @@
         --line-bright: #2b4258;
         --ink: #e8f1f8;
         --ink-soft: #93a7ba;
-        --ink-dim: #5f7488;
+        --ink-dim: #6f879c;
         --cyan: #4de3ff;
         --cyan-dim: #1d7f99;
         --amber: #ffb454;
@@ -503,10 +503,33 @@
         #rareResults .log-table th:nth-child(5), #rareResults .log-table td:nth-child(5) { display: table-cell; }
         #rareResults .log-table th:nth-child(6), #rareResults .log-table td:nth-child(6) { display: none; }
       }
+
+      /* ---------- optimization layer: hierarchy / quick actions / utilities ---------- */
+      #scrollProgress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: var(--cyan); z-index: 120; box-shadow: 0 0 8px rgba(77,227,255,.6); }
+      main[id] { scroll-margin-top: 90px; }
+      .sec-head { border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+      .sec-head h2 { text-wrap: balance; }
+      .live-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .72rem; font-weight: 900; letter-spacing: .12em; color: var(--green); border: 1px solid rgba(82,255,168,.45); background: rgba(82,255,168,.08); border-radius: 999px; padding: .18rem .6rem; white-space: nowrap; }
+      .live-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.8s infinite; }
+      @media (prefers-reduced-motion: reduce) { .live-chip i { animation: none; } }
+      .quickbar { max-width: 1180px; margin: 0 auto; padding: 1.1rem 1rem 0; display: flex; gap: .55rem; flex-wrap: wrap; }
+      .qb-item { display: inline-flex; align-items: center; gap: .55rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .55rem .95rem; color: var(--ink); text-decoration: none; font-weight: 700; font-size: .92rem; min-height: 2.75rem; transition: border-color .2s, color .2s; }
+      .qb-item:hover { border-color: var(--cyan-dim); color: var(--cyan); }
+      .qb-item .qb-k { font-family: "JetBrains Mono", monospace; font-size: .66rem; letter-spacing: .12em; color: var(--ink-dim); text-transform: uppercase; font-weight: 700; }
+      .qb-item.next { border-color: rgba(255,180,84,.4); }
+      .qb-item.next .qb-v { color: var(--amber); font-weight: 800; }
+      .vstats-cap { max-width: 1180px; margin: 0 auto; padding: 2.8rem 1rem 0; font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-dim); }
+      .backtop { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 1px solid var(--line-bright); background: rgba(10,18,29,.92); color: var(--cyan); font-size: 1.15rem; font-weight: 900; cursor: pointer; transition: border-color .2s; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+      .backtop:hover { border-color: var(--cyan); }
+      @media (prefers-reduced-motion: reduce) { .backtop { transition: none; } }
+      @media print {
+        .nav, .quickbar, .onair-bar, .wf-wrap, .backtop, #scrollProgress { display: none !important; }
+      }
     </style>
   </head>
   <body>
-    <nav class="nav">
+    <div id="scrollProgress" aria-hidden="true"></div>
+    <nav class="nav" aria-label="主导航">
       <div class="nav-inner">
         <a class="nav-brand" href="#top"><span class="dot"></span>湘野DX俱乐部<span class="mono">BD7DT · B7C</span></a>
         <div class="nav-links">
@@ -522,6 +545,7 @@
           <a href="#dxpeditions">DX 远征</a>
           <a href="#activities">活动</a>
           <a href="#qsl">QSL/联系</a>
+          <a href="#guestbook">留言板</a>
         </div>
         <div class="lang-switch" role="group" aria-label="Language / 语言">
           <button type="button" data-lang="zh" aria-pressed="true">中文</button>
@@ -570,11 +594,19 @@
       </div>
     </header>
 
+    <div class="quickbar" role="navigation" aria-label="快捷入口">
+      <a class="qb-item" href="#logsearch"><span class="qb-k">Log</span><span class="qb-t">查我的通联日志</span></a>
+      <a class="qb-item" href="#gconair"><span class="qb-k">On Air</span><span class="qb-t">BY 在线电台</span></a>
+      <a class="qb-item" href="#propagation"><span class="qb-k">HF</span><span class="qb-t">传播怎么样</span></a>
+      <a class="qb-item" href="#listen"><span class="qb-k">RX</span><span class="qb-t">收听 14.270</span></a>
+      <a class="qb-item next" href="#calendar"><span class="qb-k">Next</span><span class="qb-v" id="qbNext">下一场竞赛</span></a>
+    </div>
+
     <section id="listen">
       <div class="sec-head rv">
-        <span class="idx">01</span><h2>在线收听 · 14.270 MHz</h2><span class="en">Listen Live · WebSDR / KiwiSDR</span>
+        <span class="idx">01</span><h2>在线收听 · 14.270 MHz</h2><span class="en">Listen Live · WebSDR / KiwiSDR</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
       </div>
-      <p class="rv" id="rxDesc" style="margin:0 0 .7rem;color:var(--ink-soft);font-size:.92rem;max-width:56rem">点下面的接收机，新窗口打开即自动调到 14.270 MHz USB，可直接收听 20 米波段；接收机由全球爱好者免费共享，忙时请换一台。</p>
+      <p class="rv" id="rxDesc" style="margin:0 0 .7rem;color:var(--ink-soft);font-size:.92rem;max-width:56rem">点一台接收机，新窗口打开即调到 14.270 MHz USB，直接收听 20 米波段。接收机由全球爱好者免费共享，满员时换一台即可。</p>
       <button class="rx-listen-btn rv" type="button" id="rxListenBtn"><span class="rx-play" aria-hidden="true"></span><span id="rxListenBtnText">一键收听 14.270</span></button>
       <div class="rx-grid" id="rxGrid">
         <a class="rx-card rv" data-rx="vr2bg" data-loc-key="rx.loc1" href="http://vr2bg.proxy.kiwisdr.com:8073/?f=14270usb" target="_blank" rel="noopener">
@@ -618,13 +650,7 @@
       <div class="stat rv"><div class="num">12</div><div class="lbl">俱乐部成员 · 长沙 OL67DN</div></div>
     </div>
 
-    <div class="stats vstats">
-      <div class="stat rv"><div class="num" id="vsTotal">—</div><div class="lbl">累计访问</div></div>
-      <div class="stat amber rv"><div class="num" id="vsVisitors">—</div><div class="lbl">累计访客</div></div>
-      <div class="stat green rv"><div class="num"><span class="odot" aria-hidden="true"></span><span id="vsOnline">—</span></div><div class="lbl">实时在线</div></div>
-    </div>
-
-    <main>
+    <main id="main">
       <section id="about">
         <div class="sec-head rv">
           <span class="idx">02</span><h2>俱乐部介绍</h2><span class="en">About the Club</span>
@@ -664,14 +690,15 @@
           </div>
           <div class="card rv">
             <h3>设备明细 · Equipment</h3>
-            <p>公开日志的头信息里没有填写电台、功放与天线的具体型号，以下项目待俱乐部补充后更新：</p>
+            <p>以下配置整理自俱乐部 2018–2025 年参赛帖中写明的设备与天线，取各场最佳：</p>
             <ul class="fact-list">
-              <li><span class="k">RADIO 电台</span><span class="v todo">待俱乐部补充</span></li>
-              <li><span class="k">AMPLIFIER 功放</span><span class="v todo">待俱乐部补充</span></li>
-              <li><span class="k">ANTENNAS 天线</span><span class="v todo">待俱乐部补充</span></li>
-              <li><span class="k">TOWER 铁塔</span><span class="v todo">待俱乐部补充</span></li>
+              <li><span class="k">RADIO 电台</span><span class="v" style="font-size:.86rem">FlexRadio FLEX-6600 · Icom IC-7300 · Yaesu FT-991A · Kenwood TS-590SG</span></li>
+              <li><span class="k">AMPLIFIER 功放</span><span class="v" style="font-size:.86rem">ACOM 2000A（电子管全自动调谐 HF 功放，1.8–29.7 MHz，两只 4CX800A）· ACOM 1200S（固态 HF+6m 功放，1.8–54 MHz，额定 1000W、最大 1200W PEP）</span></li>
+              <li><span class="k">ANTENNAS 天线</span><span class="v" style="font-size:.86rem">BG5EHX Y3D16（10/15/20 米）· 20 米 5 单元快装八木 · SpiderBeam · 进口 R8 垂直 · 40/80/160 米倒 L</span></li>
+              <li><span class="k">TOWER 铁塔</span><span class="v" style="font-size:.86rem">升降杆 + 桅杆（塔型未见于帖子）</span></li>
+              <li><span class="k">ACCESSORIES 附件</span><span class="v" style="font-size:.86rem">BH7JUO 三工器 · 单波段 BPF（10/15/20/40/80）· 2×6 天线切换器 · QS1R 解码器</span></li>
             </ul>
-            <p style="color:var(--ink-dim);font-size:.85rem;margin-top:.7rem">注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准。</p>
+            <p style="color:var(--ink-dim);font-size:.85rem;margin-top:.7rem">注：功率组别因场次而异——2023 年 CQ WPX SSB 以高功率组参赛，功放为 ACOM 2000A 与 ACOM 1200S；多数场次为无功放低功率。各场配置以当场帖子为准。</p>
           </div>
         </div>
       </section>
@@ -750,6 +777,7 @@
             </label>
             <button class="btn" type="submit">查询日志</button>
           </form>
+          <p class="log-note" id="logDesc">可查范围：本站内嵌两份官方公开日志——<span class="mono">B7C</span> · CQ WPX SSB 2023（3,184 条 QSO）与 <span class="mono">BD7DT</span> · CQWW CW 2019（1,665 条 QSO），共 4,849 条。不在这两份日志里的通联查不到，全部通联记录以 LoTW 确认为准。</p>
           <div class="log-results" id="logResults">
             <p class="log-summary" id="logSummary"></p>
             <table class="log-table">
@@ -764,7 +792,7 @@
 
       <section id="members">
         <div class="sec-head rv">
-          <span class="idx">07</span><h2>成员与上台动态</h2><span class="en">Members · On Air</span>
+          <span class="idx">07</span><h2>成员与上台动态</h2><span class="en">Members · On Air</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
           <span class="note" id="spotNote">正在查询公开 spots 接口…</span>
         </div>
         <div class="toolbar">
@@ -779,7 +807,7 @@
 
       <section id="gconair">
         <div class="sec-head rv">
-          <span class="idx">08</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span>
+          <span class="idx">08</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
           <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
         </div>
         <div class="by-list rv">
@@ -791,7 +819,7 @@
           <button class="btn ghost" type="button" id="gcRefresh" style="margin-left:auto">刷新</button>
         </div>
         <h3 class="sp-title rv"><span class="sp-title-t">BY电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
-        <p class="sp-sub rv">中国大陆 / 香港 / 台湾电台给别人发的 spot——谁在给谁报台，一眼看清。</p>
+        <p class="sp-sub rv">BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。</p>
         <div class="by-list rv">
           <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
           <div id="spGrid"></div>
@@ -801,7 +829,7 @@
 
       <section id="propagation">
         <div class="sec-head rv">
-          <span class="idx">09</span><h2>传播预测</h2><span class="en">Propagation</span>
+          <span class="idx">09</span><h2>传播预测</h2><span class="en">Propagation</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
           <span class="note" id="propNote">正在获取太阳活动数据…</span>
         </div>
         <div class="prop-grid">
@@ -1351,9 +1379,37 @@
         </script>
       </section>
 
+      <section id="qsl">
+        <div class="sec-head rv">
+          <span class="idx">12</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
+        </div>
+        <div class="qsl rv">
+          <div>
+            <h3>通联确认 · LoTW</h3>
+            <p>俱乐部所有通联均上传至 LoTW（Logbook of the World），通联后一般可自动确认，这是最快的确认方式（据 QRZ.com 上 BD7DT 页面）。</p>
+          </div>
+          <div>
+            <h3>QSL 卡片</h3>
+            <p>如需纸质 QSL 卡片，请按 QRZ.com 上 BD7DT 页面所列方式交换。卡片局（bureau）与直邮的具体方式待俱乐部补充公布；公布前可先通过下方 QRZ 页面联系确认。</p>
+          </div>
+          <div>
+            <h3>加入俱乐部</h3>
+            <p>欢迎长沙及周边热爱 DX 与竞赛的火腿加入湘野DX俱乐部。有意加入或咨询活动，请通过 QRZ.com 的 BD7DT 页面与俱乐部取得联系（本站不公布个人邮箱与电话）。</p>
+          </div>
+          <div>
+            <h3>官方页面</h3>
+            <ul class="links">
+              <li><a href="https://www.qrz.com/db/BD7DT" target="_blank" rel="noopener">QRZ.com · BD7DT 俱乐部主页 ↗</a></li>
+              <li><a href="https://cqwpx.com/scoresph.htm?yr=2023&cat=MSH" target="_blank" rel="noopener">CQ WPX 2023 SSB 官方成绩（B7C 所在组别）↗</a></li>
+              <li><a href="https://cqww.com/exportscoretable.php?page=&yr=2019&cat=MSL&order=score&size=100&mode=CW" target="_blank" rel="noopener">CQWW 2019 CW 官方成绩（BD7DT 所在组别）↗</a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section id="guestbook">
         <div class="sec-head rv">
-          <span class="idx">12</span><h2>访客留言板</h2><span class="en">Guestbook</span>
+          <span class="idx">13</span><h2>访客留言板</h2><span class="en">Guestbook</span>
         </div>
         <div class="card rv">
           <p id="guestbookDesc">无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐</p>
@@ -1382,35 +1438,14 @@
           </script>
         </div>
       </section>
-
-      <section id="qsl">
-        <div class="sec-head rv">
-          <span class="idx">13</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
-        </div>
-        <div class="qsl rv">
-          <div>
-            <h3>通联确认 · LoTW</h3>
-            <p>俱乐部所有通联均上传至 LoTW（Logbook of the World），通联后一般可自动确认，这是最快的确认方式（据 QRZ.com 上 BD7DT 页面）。</p>
-          </div>
-          <div>
-            <h3>QSL 卡片</h3>
-            <p>如需纸质 QSL 卡片，请按 QRZ.com 上 BD7DT 页面所列方式交换。卡片局（bureau）与直邮的具体方式待俱乐部补充公布；公布前可先通过下方 QRZ 页面联系确认。</p>
-          </div>
-          <div>
-            <h3>加入俱乐部</h3>
-            <p>欢迎长沙及周边热爱 DX 与竞赛的火腿加入湘野DX俱乐部。有意加入或咨询活动，请通过 QRZ.com 的 BD7DT 页面与俱乐部取得联系（本站不公布个人邮箱与电话）。</p>
-          </div>
-          <div>
-            <h3>官方页面</h3>
-            <ul class="links">
-              <li><a href="https://www.qrz.com/db/BD7DT" target="_blank" rel="noopener">QRZ.com · BD7DT 俱乐部主页 ↗</a></li>
-              <li><a href="https://cqwpx.com/scoresph.htm?yr=2023&cat=MSH" target="_blank" rel="noopener">CQ WPX 2023 SSB 官方成绩（B7C 所在组别）↗</a></li>
-              <li><a href="https://cqww.com/exportscoretable.php?page=&yr=2019&cat=MSL&order=score&size=100&mode=CW" target="_blank" rel="noopener">CQWW 2019 CW 官方成绩（BD7DT 所在组别）↗</a></li>
-            </ul>
-          </div>
-        </div>
-      </section>
     </main>
+
+    <p class="vstats-cap">Site Traffic · 访问统计</p>
+    <div class="stats vstats" style="padding-top:.55rem">
+      <div class="stat rv"><div class="num" id="vsTotal">—</div><div class="lbl">累计访问</div></div>
+      <div class="stat amber rv"><div class="num" id="vsVisitors">—</div><div class="lbl">累计访客</div></div>
+      <div class="stat green rv"><div class="num"><span class="odot" aria-hidden="true"></span><span id="vsOnline">—</span></div><div class="lbl">实时在线</div></div>
+    </div>
 
     <footer>
       <div class="foot-inner">
@@ -1432,14 +1467,14 @@
         zh: {
           "doc.title": "湘野DX俱乐部 · Hunan Field DX Club（BD7DT / B7C）",
           "brandHtml": "<span class='dot'></span>湘野DX俱乐部<span class='mono'>BD7DT · B7C</span>",
-          "nav.about": "介绍", "nav.results": "成绩", "nav.records": "纪录墙", "nav.calendar": "竞赛日历", "nav.log": "日志查询", "nav.members": "成员动态", "nav.prop": "传播预测", "nav.listen": "在线收听", "nav.dxp": "DX 远征", "nav.activities": "活动", "nav.qsl": "QSL/联系",
+          "nav.about": "介绍", "nav.results": "成绩", "nav.records": "纪录墙", "nav.calendar": "竞赛日历", "nav.log": "日志查询", "nav.members": "成员动态", "nav.prop": "传播预测", "nav.listen": "在线收听", "nav.dxp": "DX 远征", "nav.activities": "活动", "nav.qsl": "QSL/联系", "nav.guestbook": "留言板",
           "chip.contest": "竞赛呼号 <b>B7C</b>", "chip.club": "俱乐部呼号 <b>BD7DT</b>", "chip.grid": "网格 <b>OL67DN</b>",
           "hero.title": "湘野<span class='dx'>DX</span>俱乐部",
           "hero.lede": "一群热爱 DX 远程通联的湖南火腿，2017 年 3 月在长沙结社。从湘野的田埂与山丘出发，用电波结交全世界——CQWW 与 CQ WPX 的 48 小时里，波段上见。",
           "fact.loc": "长沙 · 湖南", "fact.zone": "<span class='mono'>24</span> 区", "fact.members": "<span class='mono'>12</span> 人",
-          "stat.1": "历史最佳成绩 · CQ WPX SSB 2023（B7C）", "stat.2": "本站可查 QSO · 两份官方公开日志", "stat.3": "次 CQWW / CQ WPX 完赛记录（2018–2025）· 全部竞赛共 23 次", "stat.4": "俱乐部成员 · 长沙 OL67DN", "visit.total": "累计访问", "visit.visitors": "累计访客", "visit.online": "实时在线",
+          "stat.1": "历史最佳成绩 · CQ WPX SSB 2023（B7C）", "stat.2": "本站可查 QSO · 两份官方公开日志", "stat.3": "次 CQWW / CQ WPX 完赛记录（2018–2025）· 全部竞赛共 23 次", "stat.4": "俱乐部成员 · 长沙 OL67DN", "visit.total": "累计访问", "visit.visitors": "累计访客", "visit.online": "实时在线", "visit.cap": "访问统计 · Site Traffic", "qb.aria": "快捷入口", "qb.log": "查我的通联日志", "qb.by": "BY 在线电台", "qb.prop": "传播怎么样", "qb.rx": "收听 14.270", "qb.next": "下一场竞赛",
           "sec.about": "俱乐部介绍", "sec.results": "竞赛成绩", "sec.records": "俱乐部纪录墙", "sec.calendar": "竞赛日历与倒计时", "sec.log": "日志查询", "sec.members": "成员与上台动态", "sec.prop": "传播预测", "sec.listen": "在线收听 · 14.270 MHz", "sec.dxp": "DX 远征动态", "sec.activities": "俱乐部活动", "sec.qsl": "QSL 与联系", "sec.guestbook": "访客留言板",
-          "rx.desc": "点下面的接收机，新窗口打开即自动调到 14.270 MHz USB，可直接收听 20 米波段；接收机由全球爱好者免费共享，忙时请换一台。",
+          "rx.desc": "点一台接收机，新窗口打开即调到 14.270 MHz USB，直接收听 20 米波段。接收机由全球爱好者免费共享，满员时换一台即可。",
           "rx.listenNow": "一键收听 14.270", "rx.online": "在线", "rx.slotsFree": "空位", "rx.full": "满员", "rx.offline": "离线", "rx.statusPrefix": "接收机状态每 15 分钟自动检查 · 更新于 ",
           "rx.loc1": "香港", "rx.loc2": "台湾屏东", "rx.loc3": "日本横滨", "rx.loc4": "越南河内", "rx.loc5": "荷兰", "guestbook.desc": "无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐", "guestbook.note": "留言须知：留言内容由发布者本人负责，请勿发布违法违规内容，俱乐部有权删除不当留言。",
           "results.note": "官方最终成绩 · CQWW / CQ WPX / IARU / JARL · 2026-11-30 核实", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
@@ -1452,9 +1487,9 @@
           "station.p": "俱乐部台站参数如下：",
           "st.fixed": "固定台 · FIXED", "st.tx": "单发信机 · ONE", "st.power": "低功率组 · LOW", "st.assisted": "有辅助 · ASSISTED",
           "equip.h": "设备明细 · Equipment",
-          "equip.p": "公开日志的头信息里没有填写电台、功放与天线的具体型号，以下项目待俱乐部补充后更新：",
-          "eq.radio": "RADIO 电台", "eq.amp": "AMPLIFIER 功放", "eq.ant": "ANTENNAS 天线", "eq.tower": "TOWER 铁塔", "eq.todo": "待俱乐部补充",
-          "equip.note": "注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准",
+          "equip.p": "以下配置整理自俱乐部 2018–2025 年参赛帖中写明的设备与天线，取各场最佳：",
+          "eq.radio": "RADIO 电台", "eq.amp": "AMPLIFIER 功放", "eq.ant": "ANTENNAS 天线", "eq.tower": "TOWER 铁塔", "eq.todo": "待俱乐部补充", "eq.radioVal": "FlexRadio FLEX-6600 · Icom IC-7300 · Yaesu FT-991A · Kenwood TS-590SG", "eq.ampVal": "ACOM 2000A（电子管全自动调谐 HF 功放，1.8–29.7 MHz，两只 4CX800A）· ACOM 1200S（固态 HF+6m 功放，1.8–54 MHz，额定 1000W、最大 1200W PEP）", "eq.antVal": "BG5EHX Y3D16（10/15/20 米）· 20 米 5 单元快装八木 · SpiderBeam · 进口 R8 垂直 · 40/80/160 米倒 L", "eq.towerVal": "升降杆 + 桅杆（塔型未见于帖子）", "eq.acc": "ACCESSORIES 附件", "eq.accVal": "BH7JUO 三工器 · 单波段 BPF（10/15/20/40/80）· 2×6 天线切换器 · QS1R 解码器",
+          "equip.note": "注：功率组别因场次而异——2023 年 CQ WPX SSB 以高功率组参赛，功放为 ACOM 2000A 与 ACOM 1200S；多数场次为无功放低功率。各场配置以当场帖子为准。",
           "results.ph": "查成绩：年份、赛事或呼号，如 2023 / WPX / B7C", "results.empty": "没有匹配的成绩，换个关键词试试。", "results.filterLabel": "按赛事筛选", "cd.aria": "下一场比赛倒计时",
           "records.foot": "纪录来自上方成绩栏的官方成绩：同一赛事同一模式取最高分。名次为当年该组别的官方排名，缩写：W = 世界名次 / 总数 · AS = 亚洲名次 / 总数 · CN = 中国名次 / 总数，2026 年 11 月 30 日据 CQWW / CQ WPX 官方成绩与证书页核实。CQ WPX CW 纪录为 B7C 2024 年多人单机低功率组 5,257,652 分，目前仍是该组别中国纪录；2024 年 CQ WPX SSB（BD7DT）官方最终成绩 4,545,780 分，未超过 2023 年纪录。",
           "cd.d": "DAYS 天", "cd.h": "HRS 时", "cd.m": "MIN 分", "cd.s": "SEC 秒",
@@ -1463,7 +1498,7 @@
           "sb.wpx": "CQ WPX 官方成绩页 ↗", "sb.cqww": "CQWW 官方成绩页 ↗",
           "calendar.foot": "日历来源：potacat.com 竞赛日历与 SDXA 2026–27 赛季表，2026 年 11 月 29 日核实；个别比赛的起止时刻以各自主办方规则为准，规则链接见每条。",
           "log.ph": "输入你的呼号，如 JH3LCX", "log.btn": "查询日志",
-          "log.desc": "本站内嵌两份官方公开日志：<span class='mono'>B7C</span> · CQ WPX SSB 2023（3,184 条 QSO）与 <span class='mono'>BD7DT</span> · CQWW CW 2019（1,665 条 QSO），共 4,849 条。输入呼号即可查询是否与俱乐部通过联；不在这两份日志中的通联查不到，全部通联记录请以 LoTW 确认为准。",
+          "log.desc": "可查范围：本站内嵌两份官方公开日志——<span class='mono'>B7C</span> · CQ WPX SSB 2023（3,184 条 QSO）与 <span class='mono'>BD7DT</span> · CQWW CW 2019（1,665 条 QSO），共 4,849 条。不在这两份日志里的通联查不到，全部通联记录以 LoTW 确认为准。",
           "log.th1": "对方呼号", "log.th2": "我方呼号", "log.th3": "波段", "log.th4": "模式", "log.th5": "日期 (UTC)", "log.th6": "时间 (UTC)",
           "spotNote.init": "正在查询公开 spots 接口…", "members.ph": "查成员：输入呼号，如 BD7BM", "members.empty": "没有这个呼号的成员记录。",
           "members.note": "上台动态来自公开接口 PSKReporter（全球接收站网络，与 DX cluster / RBN 同为公开 spots 来源）：页面打开时查询各成员近 24 小时被接收站抓到的信号（频率、模式、时间 UTC）。成员多在竞赛周末集中上台，非比赛日没有记录属正常情况。",
@@ -1507,7 +1542,7 @@
           "band.sub1": "低波段 · 夜通天下", "band.sub2": "主力 DX 波段", "band.sub3": "看太阳脸色", "band.sub4": "高波段 · 开则大热闹",
           "geomag.prefix": "地磁状态：", "geomag.g5": "地磁暴（G 级扰动，HF 传播明显受损）", "geomag.g4": "地磁暴边缘（高波段衰落加重）", "geomag.g3": "地磁活跃（极区路径不稳）", "geomag.g2": "地磁略扰（总体可用）", "geomag.g1": "地磁平静（传播条件稳定）",
           "prop.srcHam": "太阳数据 · 实时获取", "prop.srcNoaa": "太阳数据 · 实时获取（波段状况为简易估算）", "prop.fetched": " · 本次打开页面时获取（{t}）", "prop.fail": "太阳数据接口暂时不可达",
-          "nav.gc": "BY在线电台", "sec.gc": "BY在线电台", "gcNote.init": "滚动到此处时自动查询实时 spots…", "gc.refresh": "刷新", "gc.thCall": "呼号", "gc.thFreq": "频率 MHz", "gc.srcLine": "DX Summit 实时 spots · 最近 1 小时 · SSB / CW / 数字模式 · 每 2 分钟自动刷新", "gc.thUtc": "UTC 时间", "sec.sp": "BY电台发出的 Spot", "sp.sub": "中国大陆 / 香港 / 台湾电台给别人发的 spot——谁在给谁报台，一眼看清。", "sp.thSpotter": "发出 Spot", "sp.thFreq": "频率 MHz", "sp.thDx": "被 Spot 呼号", "sp.thUtc": "UTC 时间", "sp.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾电台发出的 spot。", "sp.note": "数据与上方同源（DX Summit 实时 spots）：只列最近 1 小时内由中国大陆、香港、台湾电台发出的 spot（SSB / CW / 数字模式），被 spot 的电台不限呼号；与上方列表同频刷新（每 2 分钟）。",
+          "nav.gc": "BY在线电台", "sec.gc": "BY在线电台", "gcNote.init": "滚动到此处时自动查询实时 spots…", "gc.refresh": "刷新", "gc.thCall": "呼号", "gc.thFreq": "频率 MHz", "gc.srcLine": "DX Summit 实时 spots · 最近 1 小时 · SSB / CW / 数字模式 · 每 2 分钟自动刷新", "gc.thUtc": "UTC 时间", "sec.sp": "BY电台发出的 Spot", "sp.sub": "BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。", "sp.thSpotter": "发出 Spot", "sp.thFreq": "频率 MHz", "sp.thDx": "被 Spot 呼号", "sp.thUtc": "UTC 时间", "sp.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾电台发出的 spot。", "sp.note": "数据与上方同源（DX Summit 实时 spots）：只列最近 1 小时内由中国大陆、香港、台湾电台发出的 spot（SSB / CW / 数字模式），被 spot 的电台不限呼号；与上方列表同频刷新（每 2 分钟）。",
           "gc.statTotal": "近期被 spot 的电台 · 全部模式合计", "gc.statCn": "中国大陆 · B 字头全部前缀", "gc.statHk": "香港 · VR2", "gc.statTw": "台湾 · BV / BM–BX",
           "gc.mapTitle": "波段分布 · 谁在哪个波段主叫", "gc.mapFoot": "每行是一个波段，标记位置就是该台的实际频率——哪个波段有人、扎堆在哪一段，一眼看清。",
           "gc.fAllModes": "全部模式", "gc.fAllRegions": "全部地区", "gc.fCn": "大陆", "gc.fHk": "香港", "gc.fTw": "台湾",
@@ -1522,14 +1557,14 @@
         en: {
           "doc.title": "Hunan Field DX Club (BD7DT / B7C)",
           "brandHtml": "<span class='dot'></span>Hunan Field DX Club<span class='mono'>BD7DT · B7C</span>",
-          "nav.about": "About", "nav.results": "Results", "nav.records": "Records", "nav.calendar": "Calendar", "nav.log": "Log Search", "nav.members": "Members", "nav.prop": "Propagation", "nav.listen": "Listen Live", "nav.dxp": "DXpeditions", "nav.activities": "Activities", "nav.qsl": "QSL / Contact",
+          "nav.about": "About", "nav.results": "Results", "nav.records": "Records", "nav.calendar": "Calendar", "nav.log": "Log Search", "nav.members": "Members", "nav.prop": "Propagation", "nav.listen": "Listen Live", "nav.dxp": "DXpeditions", "nav.activities": "Activities", "nav.qsl": "QSL / Contact", "nav.guestbook": "Guestbook",
           "chip.contest": "Contest call <b>B7C</b>", "chip.club": "Club call <b>BD7DT</b>", "chip.grid": "Locator <b>OL67DN</b>",
           "hero.title": "Hunan Field <span class='dx'>DX</span> Club",
           "hero.lede": "A group of Hunan hams who love working DX, founded in Changsha in March 2017. From the fields and hills of Hunan we make friends all over the world by radio — see you on the bands during the 48 hours of CQWW and CQ WPX.",
           "fact.loc": "Changsha · Hunan", "fact.zone": "Zone <span class='mono'>24</span>", "fact.members": "<span class='mono'>12</span> members",
-          "stat.1": "Best score ever · CQ WPX SSB 2023 (B7C)", "stat.2": "QSOs searchable here · two official public logs", "stat.3": "CQWW / CQ WPX finishes (2018–2025) · 23 contest entries in total", "stat.4": "Club members · Changsha OL67DN", "visit.total": "Total visits", "visit.visitors": "Total visitors", "visit.online": "Online now",
+          "stat.1": "Best score ever · CQ WPX SSB 2023 (B7C)", "stat.2": "QSOs searchable here · two official public logs", "stat.3": "CQWW / CQ WPX finishes (2018–2025) · 23 contest entries in total", "stat.4": "Club members · Changsha OL67DN", "visit.total": "Total visits", "visit.visitors": "Total visitors", "visit.online": "Online now", "visit.cap": "Site Traffic", "qb.aria": "Quick links", "qb.log": "Check my log", "qb.by": "BY stations on air", "qb.prop": "How is propagation?", "qb.rx": "Listen · 14.270", "qb.next": "Next contest",
           "sec.about": "About the Club", "sec.results": "Contest Results", "sec.records": "Club Records", "sec.calendar": "Contest Calendar & Countdown", "sec.log": "Log Search", "sec.members": "Members · On Air", "sec.prop": "Propagation", "sec.listen": "Listen Live · 14.270 MHz", "sec.dxp": "DXpeditions", "sec.activities": "Activities", "sec.qsl": "QSL & Contact", "sec.guestbook": "Guestbook",
-          "rx.desc": "Click a receiver below — it opens pre-tuned to 14.270 MHz USB so you can listen to the 20 m band right away. Receivers are shared free by hams worldwide; if one is busy, try another.",
+          "rx.desc": "Click a receiver — it opens pre-tuned to 14.270 MHz USB for the 20 m band. Receivers are shared free by hams worldwide; if one is full, try another.",
           "rx.listenNow": "Listen now · 14.270", "rx.online": "Online", "rx.slotsFree": "slots free", "rx.full": "Full", "rx.offline": "Offline", "rx.statusPrefix": "Receiver status checked every 15 min · Updated ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwan", "rx.loc3": "Yokohama, Japan", "rx.loc4": "Hanoi, Vietnam", "rx.loc5": "Netherlands", "guestbook.desc": "No login needed — just leave your name (callsign welcome) to post and reply. All radio friends are welcome.", "guestbook.note": "Please note: messages are the sole responsibility of their posters. Do not post unlawful or inappropriate content; the club may remove such messages.",
           "results.note": "Official final scores · CQWW / CQ WPX / IARU / JARL · verified 2026-11-30", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29", "activities.note": "Fixed annual schedule; exact dates per club announcements",
@@ -1542,9 +1577,9 @@
           "station.p": "Club station parameters:",
           "st.fixed": "Fixed station · FIXED", "st.tx": "Single transmitter · ONE", "st.power": "Low power · LOW", "st.assisted": "Assisted · ASSISTED",
           "equip.h": "Equipment",
-          "equip.p": "The public log header does not list specific radio, amplifier or antenna models; the items below will be updated once the club provides them:",
-          "eq.radio": "RADIO", "eq.amp": "AMPLIFIER", "eq.ant": "ANTENNAS", "eq.tower": "TOWER", "eq.todo": "To be added by the club",
-          "equip.note": "Note: the power category varies by contest — in CQ WPX SSB 2023 the club entered the high-power category (see the B7C entry in the results); each contest follows its own log",
+          "equip.p": "The club's best setups, compiled from the radios and antennas named in its 2018–2025 contest posts:",
+          "eq.radio": "RADIO", "eq.amp": "AMPLIFIER", "eq.ant": "ANTENNAS", "eq.tower": "TOWER", "eq.todo": "To be added by the club", "eq.radioVal": "FlexRadio FLEX-6600 · Icom IC-7300 · Yaesu FT-991A · Kenwood TS-590SG", "eq.ampVal": "ACOM 2000A (fully automatic tube HF amplifier, 1.8–29.7 MHz, 2× 4CX800A) · ACOM 1200S (solid-state HF+6 m amplifier, 1.8–54 MHz, rated 1000 W, max 1200 W PEP)", "eq.antVal": "BG5EHX Y3D16 (10/15/20 m) · 20 m 5-element quick-deploy Yagi · SpiderBeam · imported R8 vertical · 40/80/160 m inverted-L", "eq.towerVal": "Crank-up mast + mast (tower type not stated in the posts)", "eq.acc": "ACCESSORIES", "eq.accVal": "BH7JUO triplexer · single-band BPFs (10/15/20/40/80) · 2×6 antenna switch · QS1R decoder",
+          "equip.note": "Note: the power category varies by contest — CQ WPX SSB 2023 was entered in high power with the ACOM 2000A and ACOM 1200S amplifiers, while most entries ran low power with no amplifier; each contest follows its own post.",
           "results.ph": "Search by year, contest or callsign, e.g. 2023 / WPX / B7C", "results.empty": "No matching results — try another keyword.", "results.filterLabel": "Filter by contest", "cd.aria": "Countdown to the next contest",
           "records.foot": "Records are drawn from the official scores in the results section above: for the same contest and mode, the highest score counts. Rankings are the official standings for that category in that year. Abbreviations: W = world rank / entries · AS = Asia rank / entries · CN = China rank / entries. Verified against official CQWW / CQ WPX results and certificate pages on 30 Nov 2026. The CQ WPX CW record — B7C's 5,257,652 points in the 2024 multi-op single-transmitter low-power category — is still the China record for that category; the 2024 CQ WPX SSB official final score (BD7DT, 4,545,780) does not exceed the 2023 record.",
           "cd.d": "DAYS", "cd.h": "HRS", "cd.m": "MIN", "cd.s": "SEC",
@@ -1553,7 +1588,7 @@
           "sb.wpx": "CQ WPX official scores ↗", "sb.cqww": "CQWW official scores ↗",
           "calendar.foot": "Calendar sources: the potacat.com contest calendar and the SDXA 2026–27 season table, verified on 29 Nov 2026; exact start and end times follow each sponsor's rules — see the rules link on each entry.",
           "log.ph": "Enter your callsign, e.g. JH3LCX", "log.btn": "Search log",
-          "log.desc": "Two official public logs are embedded on this site: <span class='mono'>B7C</span> · CQ WPX SSB 2023 (3,184 QSOs) and <span class='mono'>BD7DT</span> · CQWW CW 2019 (1,665 QSOs) — 4,849 QSOs in total. Enter a callsign to check whether you have worked the club; contacts not in these two logs cannot be found here — for all contacts, LoTW verification is authoritative.",
+          "log.desc": "Searchable scope: two official public logs are embedded here — <span class='mono'>B7C</span> · CQ WPX SSB 2023 (3,184 QSOs) and <span class='mono'>BD7DT</span> · CQWW CW 2019 (1,665 QSOs), 4,849 QSOs in total. Contacts outside these two logs cannot be found here; for all contacts, LoTW verification is authoritative.",
           "log.th1": "Station worked", "log.th2": "Club station", "log.th3": "Band", "log.th4": "Mode", "log.th5": "Date (UTC)", "log.th6": "Time (UTC)",
           "spotNote.init": "Querying the public spots feed…", "members.ph": "Search members by callsign, e.g. BD7BM", "members.empty": "No member with that callsign.",
           "members.note": "On-air activity comes from the public PSKReporter feed (a global receiver network — a public spot source like the DX cluster and RBN): when the page opens, it looks up each member's signals heard by receiving stations in the last 24 hours (frequency, mode, UTC time). Members are mostly on air on contest weekends, so having no records on ordinary days is normal.",
@@ -1597,7 +1632,7 @@
           "band.sub1": "Low bands · night owls", "band.sub2": "Main DX bands", "band.sub3": "Depends on the sun", "band.sub4": "High bands · lively when open",
           "geomag.prefix": "Geomagnetic: ", "geomag.g5": "Geomagnetic storm (G-scale disturbance; HF propagation clearly degraded)", "geomag.g4": "Near storm level (heavier fading on the high bands)", "geomag.g3": "Active (polar paths unstable)", "geomag.g2": "Slightly unsettled (generally usable)", "geomag.g1": "Quiet (stable conditions)",
           "prop.srcHam": "Solar data · live", "prop.srcNoaa": "Solar data · live (band conditions are rough estimates)", "prop.fetched": " · fetched when this page was opened ({t})", "prop.fail": "Solar data feed unreachable for now",
-          "nav.gc": "BY On Air", "sec.gc": "BY Stations On Air", "gcNote.init": "Live spots load automatically when you scroll here…", "gc.refresh": "Refresh", "gc.thCall": "Callsign", "gc.thFreq": "Frequency MHz", "gc.srcLine": "DX Summit live spots · last 1 hour · SSB / CW / digital · auto-refresh every 2 min", "gc.thUtc": "UTC Time", "sec.sp": "Spots Sent by BY Stations", "sp.sub": "Spots that mainland China / Hong Kong / Taiwan stations sent for others — see at a glance who is spotting whom.", "sp.thSpotter": "Spotter", "sp.thFreq": "Frequency MHz", "sp.thDx": "Spotted Call", "sp.thUtc": "UTC Time", "sp.emptyAll": "No spot sent by a mainland China / Hong Kong / Taiwan station in the last hour.", "sp.note": "Same source as above (live DX Summit spots): only spots sent in the last hour by mainland China, Hong Kong or Taiwan stations (SSB / CW / digital modes); the spotted station can be any callsign. Refreshes together with the list above (every 2 minutes).",
+          "nav.gc": "BY On Air", "sec.gc": "BY Stations On Air", "gcNote.init": "Live spots load automatically when you scroll here…", "gc.refresh": "Refresh", "gc.thCall": "Callsign", "gc.thFreq": "Frequency MHz", "gc.srcLine": "DX Summit live spots · last 1 hour · SSB / CW / digital · auto-refresh every 2 min", "gc.thUtc": "UTC Time", "sec.sp": "Spots Sent by BY Stations", "sp.sub": "Spots sent by BY stations (mainland / Hong Kong / Taiwan) for other stations: who spotted whom, and on what frequency, at a glance.", "sp.thSpotter": "Spotter", "sp.thFreq": "Frequency MHz", "sp.thDx": "Spotted Call", "sp.thUtc": "UTC Time", "sp.emptyAll": "No spot sent by a mainland China / Hong Kong / Taiwan station in the last hour.", "sp.note": "Same source as above (live DX Summit spots): only spots sent in the last hour by mainland China, Hong Kong or Taiwan stations (SSB / CW / digital modes); the spotted station can be any callsign. Refreshes together with the list above (every 2 minutes).",
           "gc.statTotal": "Stations spotted recently · all modes total", "gc.statCn": "Mainland China · all B prefixes", "gc.statHk": "Hong Kong · VR2", "gc.statTw": "Taiwan · BV / BM–BX",
           "gc.mapTitle": "Band map · who is calling CQ where", "gc.mapFoot": "Each row is one band; a marker's position is the station's actual frequency — see at a glance which bands are busy and where stations pile up.",
           "gc.fAllModes": "All modes", "gc.fAllRegions": "All regions", "gc.fCn": "Mainland", "gc.fHk": "Hong Kong", "gc.fTw": "Taiwan",
@@ -1612,12 +1647,12 @@
         ja: {
           "doc.title": "湘野DXクラブ · Hunan Field DX Club（BD7DT / B7C）",
           "brandHtml": "<span class='dot'></span>湘野DXクラブ<span class='mono'>BD7DT · B7C</span>",
-          "nav.about": "紹介", "nav.results": "成績", "nav.records": "記録", "nav.calendar": "カレンダー", "nav.log": "ログ検索", "nav.members": "メンバー", "nav.prop": "伝搬予報", "nav.listen": "オンライン受信", "nav.dxp": "DXペディション", "nav.activities": "活動", "nav.qsl": "QSL・連絡先",
+          "nav.about": "紹介", "nav.results": "成績", "nav.records": "記録", "nav.calendar": "カレンダー", "nav.log": "ログ検索", "nav.members": "メンバー", "nav.prop": "伝搬予報", "nav.listen": "オンライン受信", "nav.dxp": "DXペディション", "nav.activities": "活動", "nav.qsl": "QSL・連絡先", "nav.guestbook": "ゲストブック",
           "chip.contest": "コンテストコール <b>B7C</b>", "chip.club": "クラブコール <b>BD7DT</b>", "chip.grid": "グリッド <b>OL67DN</b>",
           "hero.title": "湖南フィールド<span class='dx'>DX</span>クラブ",
           "hero.lede": "DX遠距離通信を愛する湖南省のハムたちが、2017年3月に長沙で結成したクラブです。湖南の野山から電波で世界中とつながります。CQWWとCQ WPXの48時間、バンドでお会いしましょう。",
           "fact.loc": "長沙・湖南省", "fact.zone": "ゾーン <span class='mono'>24</span>", "fact.members": "メンバー <span class='mono'>12</span> 名",
-          "stat.1": "クラブ最高スコア · CQ WPX SSB 2023（B7C）", "stat.2": "サイトで検索できるQSO · 公式公開ログ2件分", "stat.3": "CQWW / CQ WPX 完走記録（2018–2025）· 全コンテスト通算23回", "stat.4": "クラブメンバー · 長沙 OL67DN", "visit.total": "累計アクセス", "visit.visitors": "累計訪問者", "visit.online": "オンライン中",
+          "stat.1": "クラブ最高スコア · CQ WPX SSB 2023（B7C）", "stat.2": "サイトで検索できるQSO · 公式公開ログ2件分", "stat.3": "CQWW / CQ WPX 完走記録（2018–2025）· 全コンテスト通算23回", "stat.4": "クラブメンバー · 長沙 OL67DN", "visit.total": "累計アクセス", "visit.visitors": "累計訪問者", "visit.online": "オンライン中", "visit.cap": "アクセス統計 · Site Traffic", "qb.aria": "クイックリンク", "qb.log": "自分のログを確認", "qb.by": "BY局オンライン", "qb.prop": "伝搬状況は？", "qb.rx": "受信 · 14.270", "qb.next": "次のコンテスト",
           "sec.about": "クラブ紹介", "sec.results": "コンテスト成績", "sec.records": "クラブ記録ウォール", "sec.calendar": "コンテストカレンダーとカウントダウン", "sec.log": "ログ検索", "sec.members": "メンバーと運用状況", "sec.prop": "伝搬予報", "sec.listen": "オンライン受信 · 14.270 MHz", "sec.dxp": "DXペディション", "sec.activities": "クラブ活動", "sec.qsl": "QSLと連絡先", "sec.guestbook": "ゲストブック",
           "rx.desc": "下の受信機をクリックすると 14.270 MHz USB に自動で同調して開きます。20m バンドをすぐ受信できます。受信機は世界のアマチュアが無料で公開しています。混んでいる場合は別の受信機をお試しください。",
           "rx.listenNow": "今すぐ受信 · 14.270", "rx.online": "オンライン", "rx.slotsFree": "空き", "rx.full": "満員", "rx.offline": "オフライン", "rx.statusPrefix": "受信機の状態は15分ごとに自動確認 · 更新 ",
@@ -1632,9 +1667,9 @@
           "station.p": "クラブ局のパラメータは以下のとおりです：",
           "st.fixed": "固定局 · FIXED", "st.tx": "送信機1台 · ONE", "st.power": "ローパワー部門 · LOW", "st.assisted": "アシステッド · ASSISTED",
           "equip.h": "設備詳細",
-          "equip.p": "公開ログのヘッダーには無線機・リニアアンプ・アンテナの具体的な型番が記載されていないため、以下の項目はクラブからの情報提供後に更新します：",
-          "eq.radio": "RADIO 無線機", "eq.amp": "AMPLIFIER リニアアンプ", "eq.ant": "ANTENNAS アンテナ", "eq.tower": "TOWER タワー", "eq.todo": "クラブからの情報待ち",
-          "equip.note": "注：パワー部門は大会ごとに異なります。2023年CQ WPX SSBではハイパワー部門で参加しました（成績欄のB7Cの部門を参照）。各大会は当該ログが優先します",
+          "equip.p": "以下はクラブの2018–2025年のコンテスト投稿に明記された無線機とアンテナから、最良の構成をまとめたものです：",
+          "eq.radio": "RADIO 無線機", "eq.amp": "AMPLIFIER リニアアンプ", "eq.ant": "ANTENNAS アンテナ", "eq.tower": "TOWER タワー", "eq.todo": "クラブからの情報待ち", "eq.radioVal": "FlexRadio FLEX-6600 · Icom IC-7300 · Yaesu FT-991A · Kenwood TS-590SG", "eq.ampVal": "ACOM 2000A（真空管全自動チューニング HF アンプ、1.8–29.7 MHz、4CX800A ×2）· ACOM 1200S（ソリッドステート HF+6m アンプ、1.8–54 MHz、定格 1000W、最大 1200W PEP）", "eq.antVal": "BG5EHX Y3D16（10/15/20 m）· 20 m 5エレメント快速八木 · SpiderBeam · 輸入 R8 バーチカル · 40/80/160 m 逆L", "eq.towerVal": "昇降マスト＋マスト（タワーの型は投稿に記載なし）", "eq.acc": "ACCESSORIES 付属品", "eq.accVal": "BH7JUO トリプレクサー · 単バンド BPF（10/15/20/40/80）· 2×6 アンテナスイッチ · QS1R デコーダー",
+          "equip.note": "注：パワー部門は大会ごとに異なります。2023年CQ WPX SSBはハイパワー部門で、リニアアンプはACOM 2000AとACOM 1200Sを使用。その多くはアンプなしのローパワーでした。各大会の構成は当該投稿が優先します",
           "results.ph": "年・大会名・コールサインで検索 例：2023 / WPX / B7C", "results.empty": "該当する成績がありません。キーワードを変えてみてください。", "results.filterLabel": "大会で絞り込み", "cd.aria": "次のコンテストまでのカウントダウン",
           "records.foot": "記録は上記の成績欄にある公式成績から選出しています。同一大会・同一モードでは最高スコアを採用。順位は当該年の当該部門における公式順位です。略号：W = 世界順位 / 参加数 · AS = アジア順位 / 参加数 · CN = 中国順位 / 参加数。2026年11月30日にCQWW / CQ WPX公式成績と証明書ページで確認。CQ WPX CWの記録はB7Cが2024年のマルチオペ・シングル送信機・ローパワー部門で記録した5,257,652点で、現在も同部門の中国記録です。2024年CQ WPX SSB（BD7DT）の公式最終成績は4,545,780点で、2023年の記録には届いていません。",
           "cd.d": "DAYS 日", "cd.h": "HRS 時間", "cd.m": "MIN 分", "cd.s": "SEC 秒",
@@ -1702,12 +1737,12 @@
         es: {
           "doc.title": "Hunan Field DX Club (BD7DT / B7C)",
           "brandHtml": "<span class='dot'></span>Hunan Field DX Club<span class='mono'>BD7DT · B7C</span>",
-          "nav.about": "Acerca de", "nav.results": "Resultados", "nav.records": "Récords", "nav.calendar": "Calendario", "nav.log": "Buscar en el log", "nav.members": "Miembros", "nav.prop": "Propagación", "nav.listen": "Escuchar en línea", "nav.dxp": "Expediciones DX", "nav.activities": "Actividades", "nav.qsl": "QSL / Contacto",
+          "nav.about": "Acerca de", "nav.results": "Resultados", "nav.records": "Récords", "nav.calendar": "Calendario", "nav.log": "Buscar en el log", "nav.members": "Miembros", "nav.prop": "Propagación", "nav.listen": "Escuchar en línea", "nav.dxp": "Expediciones DX", "nav.activities": "Actividades", "nav.qsl": "QSL / Contacto", "nav.guestbook": "Libro de visitas",
           "chip.contest": "Indicativo de concurso <b>B7C</b>", "chip.club": "Indicativo del club <b>BD7DT</b>", "chip.grid": "Locator <b>OL67DN</b>",
           "hero.title": "Hunan Field <span class='dx'>DX</span> Club",
           "hero.lede": "Un grupo de radioaficionados de Hunan apasionados por el DX, fundado en Changsha en marzo de 2017. Desde los campos y las colinas de Hunan hacemos amigos en todo el mundo a través de la radio: nos escuchamos en las bandas durante las 48 horas del CQWW y el CQ WPX.",
           "fact.loc": "Changsha · Hunan", "fact.zone": "Zona <span class='mono'>24</span>", "fact.members": "<span class='mono'>12</span> miembros",
-          "stat.1": "Mejor puntuación histórica · CQ WPX SSB 2023 (B7C)", "stat.2": "QSO consultables aquí · dos logs públicos oficiales", "stat.3": "participaciones completadas en CQWW / CQ WPX (2018–2025) · 23 participaciones en total", "stat.4": "Miembros del club · Changsha OL67DN", "visit.total": "Visitas totales", "visit.visitors": "Visitantes totales", "visit.online": "En línea ahora",
+          "stat.1": "Mejor puntuación histórica · CQ WPX SSB 2023 (B7C)", "stat.2": "QSO consultables aquí · dos logs públicos oficiales", "stat.3": "participaciones completadas en CQWW / CQ WPX (2018–2025) · 23 participaciones en total", "stat.4": "Miembros del club · Changsha OL67DN", "visit.total": "Visitas totales", "visit.visitors": "Visitantes totales", "visit.online": "En línea ahora", "visit.cap": "Tráfico del sitio · Site Traffic", "qb.aria": "Accesos rápidos", "qb.log": "Consultar mi log", "qb.by": "Estaciones BY en el aire", "qb.prop": "¿Cómo está la propagación?", "qb.rx": "Escuchar · 14.270", "qb.next": "Próximo concurso",
           "sec.about": "Sobre el club", "sec.results": "Resultados de concursos", "sec.records": "Salón de récords", "sec.calendar": "Calendario de concursos y cuenta atrás", "sec.log": "Buscar en el log", "sec.members": "Miembros y actividad", "sec.prop": "Propagación", "sec.listen": "Escucha en línea · 14.270 MHz", "sec.dxp": "Expediciones DX", "sec.activities": "Actividades", "sec.qsl": "QSL y contacto", "sec.guestbook": "Libro de visitas",
           "rx.desc": "Haz clic en un receptor: se abre sintonizado en 14.270 MHz USB para escuchar la banda de 20 m al instante. Los receptores los comparten gratis radioaficionados de todo el mundo; si uno está ocupado, prueba otro.",
           "rx.listenNow": "Escuchar ahora · 14.270", "rx.online": "En línea", "rx.slotsFree": "libres", "rx.full": "Completo", "rx.offline": "Sin conexión", "rx.statusPrefix": "Estado comprobado cada 15 min · Actualizado ",
@@ -1722,9 +1757,9 @@
           "station.p": "Parámetros de la estación del club:",
           "st.fixed": "Estación fija · FIXED", "st.tx": "Un solo transmisor · ONE", "st.power": "Baja potencia · LOW", "st.assisted": "Asistida · ASSISTED",
           "equip.h": "Equipos",
-          "equip.p": "La cabecera del log público no indica los modelos concretos de radio, amplificador ni antenas; los siguientes puntos se actualizarán cuando el club facilite los datos:",
-          "eq.radio": "RADIO", "eq.amp": "AMPLIFICADOR", "eq.ant": "ANTENAS", "eq.tower": "TORRE", "eq.todo": "Pendiente de datos del club",
-          "equip.note": "Nota: la categoría de potencia varía según el concurso: en el CQ WPX SSB 2023 el club participó en alta potencia (véase la categoría de B7C en los resultados); cada concurso se rige por su propio log",
+          "equip.p": "Los mejores equipos y antenas citados en las publicaciones de concursos del club (2018–2025):",
+          "eq.radio": "RADIO", "eq.amp": "AMPLIFICADOR", "eq.ant": "ANTENAS", "eq.tower": "TORRE", "eq.todo": "Pendiente de datos del club", "eq.radioVal": "FlexRadio FLEX-6600 · Icom IC-7300 · Yaesu FT-991A · Kenwood TS-590SG", "eq.ampVal": "ACOM 2000A (amplificador HF de válvulas con sintonía totalmente automática, 1,8–29,7 MHz, 2× 4CX800A) · ACOM 1200S (amplificador de estado sólido HF+6 m, 1,8–54 MHz, nominal 1000 W, máx. 1200 W PEP)", "eq.antVal": "BG5EHX Y3D16 (10/15/20 m) · Yagi rápida de 5 elementos para 20 m · SpiderBeam · vertical R8 importada · L invertida 40/80/160 m", "eq.towerVal": "Mástil telescópico + mástil (tipo de torre no indicado)", "eq.acc": "ACCESORIOS", "eq.accVal": "Triplexor BH7JUO · BPF monobanda (10/15/20/40/80) · conmutador de antenas 2×6 · decodificador QS1R",
+          "equip.note": "Nota: la categoría de potencia varía según el concurso: el CQ WPX SSB 2023 se disputó en alta potencia con los amplificadores ACOM 2000A y ACOM 1200S, y la mayoría de participaciones fueron en baja potencia sin amplificador; cada concurso se rige por su publicación",
           "results.ph": "Busca por año, concurso o indicativo: 2023 / WPX / B7C", "results.empty": "Sin resultados: prueba con otra palabra clave.", "results.filterLabel": "Filtrar por concurso", "cd.aria": "Cuenta atrás para el próximo concurso",
           "records.foot": "Los récords proceden de las puntuaciones oficiales de la sección de resultados: para el mismo concurso y modo cuenta la puntuación más alta. Las posiciones son la clasificación oficial de esa categoría en ese año. Abreviaturas: W = posición mundial / participantes · AS = posición en Asia / participantes · CN = posición en China / participantes. Verificado con los resultados oficiales y las páginas de certificados de CQWW / CQ WPX el 30 de noviembre de 2026. El récord de CQ WPX CW —los 5.257.652 puntos de B7C en 2024 en la categoría multioperador, un transmisor, baja potencia— sigue siendo el récord de China de esa categoría; la puntuación final oficial del CQ WPX SSB 2024 (BD7DT, 4.545.780) no supera el récord de 2023.",
           "cd.d": "DÍAS", "cd.h": "HORAS", "cd.m": "MIN", "cd.s": "SEG",
@@ -1862,7 +1897,7 @@
       }
       var BINDINGS = [
         [".nav-brand", "brandHtml", "html"],
-        [".nav-links a[href='#about']", "nav.about"], [".nav-links a[href='#results']", "nav.results"], [".nav-links a[href='#records']", "nav.records"], [".nav-links a[href='#calendar']", "nav.calendar"], [".nav-links a[href='#logsearch']", "nav.log"], [".nav-links a[href='#members']", "nav.members"], [".nav-links a[href='#gconair']", "nav.gc"], [".nav-links a[href='#propagation']", "nav.prop"], [".nav-links a[href='#listen']", "nav.listen"], [".nav-links a[href='#dxpeditions']", "nav.dxp"], [".nav-links a[href='#activities']", "nav.activities"], [".nav-links a[href='#qsl']", "nav.qsl"],
+        [".nav-links a[href='#about']", "nav.about"], [".nav-links a[href='#results']", "nav.results"], [".nav-links a[href='#records']", "nav.records"], [".nav-links a[href='#calendar']", "nav.calendar"], [".nav-links a[href='#logsearch']", "nav.log"], [".nav-links a[href='#members']", "nav.members"], [".nav-links a[href='#gconair']", "nav.gc"], [".nav-links a[href='#propagation']", "nav.prop"], [".nav-links a[href='#listen']", "nav.listen"], [".nav-links a[href='#dxpeditions']", "nav.dxp"], [".nav-links a[href='#activities']", "nav.activities"], [".nav-links a[href='#qsl']", "nav.qsl"], [".nav-links a[href='#guestbook']", "nav.guestbook"], [".quickbar", "qb.aria", "aria"], [".qb-item:nth-child(1) .qb-t", "qb.log"], [".qb-item:nth-child(2) .qb-t", "qb.by"], [".qb-item:nth-child(3) .qb-t", "qb.prop"], [".qb-item:nth-child(4) .qb-t", "qb.rx"], ["#qbNext", "qb.next"], [".vstats-cap", "visit.cap"],
         [".hero-calls .call-chip:nth-child(1)", "chip.contest", "html"], [".hero-calls .call-chip:nth-child(2)", "chip.club", "html"], [".hero-calls .call-chip:nth-child(3)", "chip.grid", "html"],
         [".hero h1", "hero.title", "html"], [".hero .lede", "hero.lede"],
         [".hero-facts .f:nth-child(1) .v", "fact.loc"], [".hero-facts .f:nth-child(3) .v", "fact.zone", "html"], [".hero-facts .f:nth-child(5) .v", "fact.members", "html"],
@@ -1878,12 +1913,13 @@
         [".station-grid > .card:nth-child(1) .fact-list li:nth-child(1) .v", "st.fixed"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(2) .v", "st.tx"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(3) .v", "st.power"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(4) .v", "st.assisted"],
         [".station-grid > .card:nth-child(2) h3", "equip.h"], [".station-grid > .card:nth-child(2) > p:nth-of-type(1)", "equip.p"],
         [".station-grid > .card:nth-child(2) .fact-list li:nth-child(1) .k", "eq.radio"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(2) .k", "eq.amp"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(3) .k", "eq.ant"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(4) .k", "eq.tower"],
-        [".station-grid > .card:nth-child(2) .fact-list li .v", "eq.todo"],
+        [".station-grid > .card:nth-child(2) .fact-list li:nth-child(1) .v", "eq.radioVal"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(2) .v", "eq.ampVal"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(3) .v", "eq.antVal"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(4) .v", "eq.towerVal"],
+        [".station-grid > .card:nth-child(2) .fact-list li:nth-child(5) .k", "eq.acc"], [".station-grid > .card:nth-child(2) .fact-list li:nth-child(5) .v", "eq.accVal"],
         [".station-grid > .card:nth-child(2) > p:nth-of-type(2)", "equip.note", "html"],
         ["#resultSearch", "results.ph", "ph"], ["#resultSearch", "results.ph", "aria"], ["#resultEmpty", "results.empty"], [".chips", "results.filterLabel", "aria"],
         [".cd-clock .cd-unit:nth-child(1) .u", "cd.d"], [".cd-clock .cd-unit:nth-child(2) .u", "cd.h"], [".cd-clock .cd-unit:nth-child(3) .u", "cd.m"], [".cd-clock .cd-unit:nth-child(4) .u", "cd.s"], [".cd-clock", "cd.aria", "aria"],
         ["#calendar .card h3", "sb.h"], ["#calendar .card p", "sb.p", "html"], [".score-links a:nth-child(2)", "sb.wpx"], [".score-links a:nth-child(3)", "sb.cqww"],
-        ["#logInput", "log.ph", "ph"], ["#logInput", "log.ph", "aria"], [".log-form .btn", "log.btn"],
+        ["#logInput", "log.ph", "ph"], ["#logInput", "log.ph", "aria"], [".log-form .btn", "log.btn"], ["#logDesc", "log.desc", "html"],
         ["#logsearch .log-table th:nth-child(1)", "log.th1"], ["#logsearch .log-table th:nth-child(2)", "log.th2"], ["#logsearch .log-table th:nth-child(3)", "log.th3"], ["#logsearch .log-table th:nth-child(4)", "log.th4"], ["#logsearch .log-table th:nth-child(5)", "log.th5"], ["#logsearch .log-table th:nth-child(6)", "log.th6"],
         ["#spotNote", "spotNote.init"], ["#memberSearch", "members.ph", "ph"], ["#memberSearch", "members.ph", "aria"], ["#memberEmpty", "members.empty"],
         ["#gconair .sec-head h2", "sec.gc"], ["#gcNote", "gcNote.init"], ["#gcRefresh", "gc.refresh"],
@@ -3257,6 +3293,38 @@
           }, { threshold: .4 });
           nums.forEach(function (n) { seen.observe(n); });
         }
+      })();
+    </script>
+
+    <script>
+      /* ---------- 优化层：阅读进度 / 回到顶部 / 快捷栏下一场 ---------- */
+      (function () {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var bar = document.getElementById("scrollProgress");
+        var top = document.createElement("button");
+        top.type = "button";
+        top.className = "backtop";
+        top.textContent = "↑";
+        top.setAttribute("aria-label", "回到顶部 / Back to top");
+        document.body.appendChild(top);
+        function onScroll() {
+          var h = document.documentElement;
+          var max = h.scrollHeight - h.clientHeight;
+          if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+        }
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+        top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); });
+        var qb = document.getElementById("qbNext");
+        function syncNext() {
+          if (!qb) return;
+          var n = document.querySelector("#cdName .mono");
+          var name = document.getElementById("cdName");
+          if (name && name.textContent) qb.textContent = name.textContent;
+          else if (n && n.textContent) qb.textContent = n.textContent;
+        }
+        syncNext();
+        setInterval(syncNext, 5000);
       })();
     </script>
   </body>
