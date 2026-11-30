@@ -356,6 +356,31 @@
       .rx-status-line { margin: .55rem 0 0; color: var(--ink-dim); font-size: .78rem; }
       .rx-status-line[hidden] { display: none; }
 
+      /* ---------- BY on air (simple callsign + frequency list) ---------- */
+      .by-list { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      .by-head, .by-row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; padding: .75rem 1.25rem; }
+      .by-head { font-family: "JetBrains Mono", monospace; font-size: .72rem; letter-spacing: .14em; color: var(--ink-dim); text-transform: uppercase; border-bottom: 1px solid var(--line-bright); }
+      .by-head .gc-th-freq, .by-head .gc-th-utc { text-align: right; }
+      .by-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      /* ---------- spotter list (spots sent by BY stations) ---------- */
+      .sp-title { font-size: 1.28rem; font-weight: 900; margin: 2.2rem 0 .3rem; }
+      .sp-title .en { font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-dim); margin-left: .7rem; font-weight: 700; }
+      .sp-sub { color: var(--ink-soft); font-size: .88rem; margin: 0 0 .9rem; }
+      .sp-head, .sp-row { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: .6rem; align-items: baseline; padding: .7rem 1.25rem; }
+      .sp-head { font-family: "JetBrains Mono", monospace; font-size: .72rem; letter-spacing: .12em; color: var(--ink-dim); text-transform: uppercase; border-bottom: 1px solid var(--line-bright); background: var(--panel); }
+      .sp-row + .sp-row { border-top: 1px dashed var(--line); }
+      .sp-row .by-call { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.08rem; letter-spacing: .01em; }
+      .sp-row .by-freq { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.08rem; color: var(--cyan); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .sp-row .by-freq .unit { font-size: .72rem; color: var(--ink-soft); font-weight: 700; margin-left: .25rem; }
+      .sp-row .by-dx { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.08rem; color: var(--amber); letter-spacing: .01em; }
+      .sp-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .88rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .sp-note { color: var(--ink-soft); font-size: .88rem; margin: .85rem 0 0; }
+      @media (max-width: 560px) { .by-head, .by-row, .sp-head, .sp-row { padding-left: .8rem; padding-right: .8rem; } .sp-row .by-call, .sp-row .by-freq, .sp-row .by-dx { font-size: .98rem; } }
+      .by-row + .by-row { border-top: 1px dashed var(--line); }
+      .by-row .by-call { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; letter-spacing: .01em; }
+      .by-row .by-freq { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; color: var(--cyan); font-variant-numeric: tabular-nums; }
+      .by-row .by-freq .unit { font-size: .78rem; color: var(--ink-soft); font-weight: 700; margin-left: .3rem; }
+
       /* ---------- dxpeditions ---------- */
       .dxps { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
       .dxp { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1.05rem 1.2rem; transition: border-color .25s; }
@@ -492,6 +517,7 @@
           <a href="#calendar">竞赛日历</a>
           <a href="#logsearch">日志查询</a>
           <a href="#members">成员动态</a>
+          <a href="#gconair">BY在线电台</a>
           <a href="#propagation">传播预测</a>
           <a href="#dxpeditions">DX 远征</a>
           <a href="#activities">活动</a>
@@ -608,7 +634,6 @@
             <p>湘野DX俱乐部（Hunan Field DX Club）成立于 2017 年 3 月，由一群热衷于 DX 远程通联的业余无线电爱好者在湖南长沙创立。俱乐部的初衷很简单：通过电波，结交世界各地的火腿朋友。</p>
             <p>俱乐部以参加全球各类业余无线电竞赛为核心活动——CQ World Wide DX Contest（CQWW）与 CQ WPX Contest 是每年雷打不动的主战场，竞赛呼号 <span class="mono">B7C</span>、俱乐部呼号 <span class="mono">BD7DT</span> 多人轮换操作，在 48 小时里向全世界喊话。在一次次比赛中，成员打磨个人操作技能，也持续升级团队的电台与天线配置。</p>
             <p>俱乐部的全部通联都会上传到 ARRL 的 LoTW（Logbook of the World）确认。期待在波段上与你相遇——73！</p>
-            <p style="color:var(--ink-dim);font-size:.85rem">注：本栏目文字整理自 QRZ.com 上 BD7DT 页面的俱乐部简介（Biography），为中文转述；英文原文请见 <a href="https://www.qrz.com/db/BD7DT" target="_blank" rel="noopener">QRZ.com/db/BD7DT</a>。</p>
           </div>
           <div class="card rv">
             <ul class="fact-list">
@@ -627,7 +652,7 @@
         <div class="station-grid">
           <div class="card rv">
             <h3>台站介绍 · Station</h3>
-            <p>以下参数摘自俱乐部 2024 年 CQ WPX SSB 公开日志（<span class="mono">BD7DT</span>，cqwpx.com 公开日志库）的 Cabrillo 头信息，是目前公开可核实的最近一份台站记录：</p>
+            <p>俱乐部台站参数如下：</p>
             <ul class="fact-list">
               <li><span class="k">STATION</span><span class="v">固定台 · FIXED</span></li>
               <li><span class="k">TRANSMITTER</span><span class="v">单发信机 · ONE</span></li>
@@ -646,7 +671,7 @@
               <li><span class="k">ANTENNAS 天线</span><span class="v todo">待俱乐部补充</span></li>
               <li><span class="k">TOWER 铁塔</span><span class="v todo">待俱乐部补充</span></li>
             </ul>
-            <p style="color:var(--ink-dim);font-size:.85rem;margin-top:.7rem">注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准。台站参数来源：<a href="https://cqwpx.com/publiclogs/2024ph/bd7dt.log" target="_blank" rel="noopener">CQ WPX 2024 SSB 公开日志 · BD7DT ↗</a></p>
+            <p style="color:var(--ink-dim);font-size:.85rem;margin-top:.7rem">注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准。</p>
           </div>
         </div>
       </section>
@@ -681,7 +706,6 @@
           <span class="note">按赛事 + 模式，取本站已核实成绩中的最佳</span>
         </div>
         <div class="records" id="recordList"></div>
-        <p class="log-note rv">纪录来自上方成绩栏的官方成绩：同一赛事同一模式取最高分。名次为当年该组别的官方排名，缩写：W = 世界名次 / 总数 · AS = 亚洲名次 / 总数 · CN = 中国名次 / 总数，2026 年 11 月 30 日据 CQWW / CQ WPX 官方成绩与证书页核实。CQ WPX CW 纪录为 B7C 2024 年多人单机低功率组 5,257,652 分，目前仍是该组别中国纪录；2024 年 CQ WPX SSB（BD7DT）官方最终成绩 4,545,780 分，未超过 2023 年纪录。</p>
       </section>
 
       <section id="calendar">
@@ -711,7 +735,6 @@
             <a class="btn ghost" href="https://cqww.com/exportscoretable.php?page=&yr=2019&cat=MSL&order=score&size=100&mode=CW" target="_blank" rel="noopener">CQWW 官方成绩页 ↗</a>
           </div>
         </div>
-        <p class="log-note rv">日历来源：potacat.com 竞赛日历与 SDXA 2026–27 赛季表，2026 年 11 月 29 日核实；个别比赛的起止时刻以各自主办方规则为准，规则链接见每条。</p>
       </section>
 
       <section id="logsearch">
@@ -727,7 +750,6 @@
             </label>
             <button class="btn" type="submit">查询日志</button>
           </form>
-          <p class="log-note">本站内嵌两份官方公开日志：<span class="mono">B7C</span> · CQ WPX SSB 2023（3,184 条 QSO）与 <span class="mono">BD7DT</span> · CQWW CW 2019（1,665 条 QSO），共 4,849 条。输入呼号即可查询是否与俱乐部通过联；不在这两份日志中的通联查不到，全部通联记录请以 LoTW 确认为准。</p>
           <div class="log-results" id="logResults">
             <p class="log-summary" id="logSummary"></p>
             <table class="log-table">
@@ -753,12 +775,33 @@
         </div>
         <div class="members" id="memberList"></div>
         <p class="empty" id="memberEmpty">没有这个呼号的成员记录。</p>
-        <p class="log-note rv">上台动态来自公开接口 PSKReporter（全球接收站网络，与 DX cluster / RBN 同为公开 spots 来源）：页面打开时查询各成员近 24 小时被接收站抓到的信号（频率、模式、时间 UTC）。成员多在竞赛周末集中上台，非比赛日没有记录属正常情况。</p>
+      </section>
+
+      <section id="gconair">
+        <div class="sec-head rv">
+          <span class="idx">08</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span>
+          <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
+        </div>
+        <div class="by-list rv">
+          <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-utc">UTC 时间</span></div>
+          <div id="gcGrid"></div>
+        </div>
+        <p class="empty" id="gcEmpty"></p>
+        <div class="toolbar rv" style="margin-top:.9rem;margin-bottom:0">
+          <button class="btn ghost" type="button" id="gcRefresh" style="margin-left:auto">刷新</button>
+        </div>
+        <h3 class="sp-title rv"><span class="sp-title-t">中国电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
+        <p class="sp-sub rv">中国大陆 / 香港 / 台湾电台给别人发的 spot——谁在给谁报台，一眼看清。</p>
+        <div class="by-list rv">
+          <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
+          <div id="spGrid"></div>
+        </div>
+        <p class="empty" id="spEmpty"></p>
       </section>
 
       <section id="propagation">
         <div class="sec-head rv">
-          <span class="idx">08</span><h2>传播预测</h2><span class="en">Propagation</span>
+          <span class="idx">09</span><h2>传播预测</h2><span class="en">Propagation</span>
           <span class="note" id="propNote">正在获取太阳活动数据…</span>
         </div>
         <div class="prop-grid">
@@ -773,7 +816,6 @@
             <p style="margin:.7rem 0 0;color:var(--ink-dim);font-size:.82rem" id="propGeomag">地磁状态：—</p>
           </div>
         </div>
-        <p class="log-note rv">数据打开页面时实时获取：优先 HamQSL 太阳数据（N0NBH 汇总，含各波段昼/夜状况评级），不可达时回落 NOAA SWPC（美国空间天气预报中心）的 SFI / K / A 实测值，波段状况按指数简易估算。更精细的逐时传播预测可用 <a href="https://www.voacap.com/hf/" target="_blank" rel="noopener">VOACAP Online ↗</a> 与 <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL 太阳数据页 ↗</a>。</p>
         <div class="card rv" style="margin-top:1rem">
           <h3 style="margin:0 0 .3rem;font-size:1.02rem;font-weight:900">灰线地图 · Gray Line</h3>
           <p style="margin:0 0 .8rem;color:var(--ink-soft);font-size:.92rem">实时昼夜分界线（灰线）：沿灰线方向，电离层 D 层吸收消失、F 层仍在反射，是低波段 DX 的黄金窗口。图中暗部为夜晚，橙线为晨昏线，红点为太阳直射点，青点为长沙台站位置；每分钟按当前 UTC 时间重算。</p>
@@ -791,14 +833,14 @@
 
       <section id="dxpeditions">
         <div class="sec-head rv">
-          <span class="idx">09</span><h2>DX 远征动态</h2><span class="en">DXpeditions</span>
-          <span class="note">数据核对于 2026-11-29 · 来源见栏末</span>
+          <span class="idx">10</span><h2>DX 远征动态</h2><span class="en">DXpeditions</span>
+          <span class="note">数据核对于 2026-11-29</span>
         </div>
 
         <div class="logbox rv" style="margin-bottom:1rem">
           <div class="live-head">
             <h3>稀有字头实时动态</h3>
-            <span class="note" id="rareNote">滚动到此处时自动查询 DX Summit 实时 spots…</span>
+            <span class="note" id="rareNote">滚动到此处时自动查询实时 spots…</span>
             <button class="btn ghost" type="button" id="rareRefresh">刷新</button>
           </div>
           <div class="log-results" id="rareResults">
@@ -808,16 +850,14 @@
             </table>
           </div>
           <p class="empty" id="rareEmpty"></p>
-          <p class="log-note">实时抓取 DX Summit（DX cluster 聚合）最新 spots，过滤出下方远征呼号与稀有字头：谁正在什么频率、什么模式上发射，一目了然。每 5 分钟自动刷新一次，也可手动刷新；暂时没人上台时会如实显示空状态。</p>
         </div>
 
         <div class="dxps" id="dxpList"></div>
-        <p class="log-note rv">远征计划数据来源：<a href="https://www.ng3k.com/misc/adxoc.html" target="_blank" rel="noopener">NG3K DX 远征日历 ↗</a>、DX-World、<a href="https://potacat.com/dxpeditions" target="_blank" rel="noopener">potacat.com/dxpeditions ↗</a>，核对于 2026 年 11 月 29 日；状态（进行中 / 即将开始 / 已结束）按当前日期自动判定，临出发计划可能变更，以各远征队官网为准。</p>
       </section>
 
       <section id="activities">
         <div class="sec-head rv">
-          <span class="idx">10</span><h2>俱乐部活动</h2><span class="en">Activities</span>
+          <span class="idx">11</span><h2>俱乐部活动</h2><span class="en">Activities</span>
           <span class="note">年度固定安排，具体日期以俱乐部通知为准</span>
         </div>
         <div class="acts">
@@ -847,9 +887,8 @@
 
         <div class="posts-head rv" id="postsArchive">
           <h3>竞赛帖子存档</h3><span class="en">Contest Posts</span>
-          <span class="src">转自哈罗CQ · BG7BES</span>
         </div>
-        <p class="posts-sub rv">BG7BES 在哈罗CQ论坛记录的 17 次参赛实况，按比赛时间从新到旧排列；成绩为帖中截图记录，官方最终成绩见上方「竞赛成绩」板块。</p>
+        <p class="posts-sub rv">俱乐部 17 次参赛实况记录，按比赛时间从新到旧排列；成绩为帖中截图记录，官方最终成绩见上方「竞赛成绩」板块。</p>
         <div class="posts" id="postList">
 
           <article class="post-card rv">
@@ -882,7 +921,7 @@
                 <figcaption>SpiderBeam 特写（原帖照片）</figcaption>
               </figure>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WW SSB · 2025 年 10 月</span></div>
+            <div class="p-src"><span>CQ WW SSB · 2025 年 10 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -904,7 +943,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX SSB · 2024 年 3 月</span></div>
+            <div class="p-src"><span>CQ WPX SSB · 2024 年 3 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -932,7 +971,7 @@
                 <figcaption>草地上的竹竿天线阵列（原帖照片）</figcaption>
               </figure>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX CW · 2023 年 5 月</span></div>
+            <div class="p-src"><span>CQ WPX CW · 2023 年 5 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -954,7 +993,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>WAPC SSB · 2022 年 4 月</span></div>
+            <div class="p-src"><span>WAPC SSB · 2022 年 4 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -978,7 +1017,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WW SSB / CW · 2021 年 10–11 月</span></div>
+            <div class="p-src"><span>CQ WW SSB / CW · 2021 年 10–11 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1000,7 +1039,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ All Asia SSB · 2021 年 9 月</span></div>
+            <div class="p-src"><span>CQ All Asia SSB · 2021 年 9 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1022,7 +1061,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX CW · 2021 年 5 月</span></div>
+            <div class="p-src"><span>CQ WPX CW · 2021 年 5 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1044,7 +1083,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX SSB · 2021 年 3 月</span></div>
+            <div class="p-src"><span>CQ WPX SSB · 2021 年 3 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1076,7 +1115,7 @@
                 <figcaption>高杆、倒 L 与远处的八木塔（原帖照片）</figcaption>
               </figure>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WW CW · 2020 年 11 月</span></div>
+            <div class="p-src"><span>CQ WW CW · 2020 年 11 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1105,7 +1144,7 @@
                 <figcaption>雾中的多副八木天线（原帖照片）</figcaption>
               </figure>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX SSB · 2020 年 3 月</span></div>
+            <div class="p-src"><span>CQ WPX SSB · 2020 年 3 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1127,7 +1166,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WW CW · 2019 年 11 月</span></div>
+            <div class="p-src"><span>CQ WW CW · 2019 年 11 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1149,7 +1188,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ All Asia SSB · 2019 年 9 月</span></div>
+            <div class="p-src"><span>CQ All Asia SSB · 2019 年 9 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1172,7 +1211,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>IARU HF · 2019 年 7 月</span></div>
+            <div class="p-src"><span>IARU HF · 2019 年 7 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1195,7 +1234,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX CW · 2019 年 5 月</span></div>
+            <div class="p-src"><span>CQ WPX CW · 2019 年 5 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1217,7 +1256,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WPX SSB · 2019 年 3 月</span></div>
+            <div class="p-src"><span>CQ WPX SSB · 2019 年 3 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1246,7 +1285,7 @@
                 <figcaption>山丘上的两座天线塔与八木阵列（原帖照片）</figcaption>
               </figure>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ WW SSB · 2018 年 10 月</span></div>
+            <div class="p-src"><span>CQ WW SSB · 2018 年 10 月</span></div>
           </article>
 
           <article class="post-card rv">
@@ -1268,7 +1307,7 @@
                 </table>
               </div>
             </div>
-            <div class="p-src"><span class="from">转自哈罗CQ BG7BES</span><span>CQ All Asia SSB · 2018 年 9 月</span></div>
+            <div class="p-src"><span>CQ All Asia SSB · 2018 年 9 月</span></div>
           </article>
 
         </div>
@@ -1314,7 +1353,7 @@
 
       <section id="guestbook">
         <div class="sec-head rv">
-          <span class="idx">11</span><h2>访客留言板</h2><span class="en">Guestbook</span>
+          <span class="idx">12</span><h2>访客留言板</h2><span class="en">Guestbook</span>
         </div>
         <div class="card rv">
           <p id="guestbookDesc">无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐</p>
@@ -1346,7 +1385,7 @@
 
       <section id="qsl">
         <div class="sec-head rv">
-          <span class="idx">12</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
+          <span class="idx">13</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
         </div>
         <div class="qsl rv">
           <div>
@@ -1403,19 +1442,19 @@
           "rx.desc": "点下面的接收机，新窗口打开即自动调到 14.270 MHz USB，可直接收听 20 米波段；接收机由全球爱好者免费共享，忙时请换一台。",
           "rx.listenNow": "一键收听 14.270", "rx.online": "在线", "rx.slotsFree": "空位", "rx.full": "满员", "rx.offline": "离线", "rx.statusPrefix": "接收机状态每 15 分钟自动检查 · 更新于 ",
           "rx.loc1": "香港", "rx.loc2": "台湾屏东", "rx.loc3": "日本横滨", "rx.loc4": "越南河内", "rx.loc5": "荷兰", "guestbook.desc": "无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐", "guestbook.note": "留言须知：留言内容由发布者本人负责，请勿发布违法违规内容，俱乐部有权删除不当留言。",
-          "results.note": "官方最终成绩 · CQWW / CQ WPX / IARU / JARL · 2026-11-30 核实", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29 · 来源见栏末", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
+          "results.note": "官方最终成绩 · CQWW / CQ WPX / IARU / JARL · 2026-11-30 核实", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
           "about.p1": "湘野DX俱乐部（Hunan Field DX Club）成立于 2017 年 3 月，由一群热衷于 DX 远程通联的业余无线电爱好者在湖南长沙创立。俱乐部的初衷很简单：通过电波，结交世界各地的火腿朋友。",
           "about.p2": "俱乐部以参加全球各类业余无线电竞赛为核心活动——CQ World Wide DX Contest（CQWW）与 CQ WPX Contest 是每年雷打不动的主战场，竞赛呼号 <span class='mono'>B7C</span>、俱乐部呼号 <span class='mono'>BD7DT</span> 多人轮换操作，在 48 小时里向全世界喊话。在一次次比赛中，成员打磨个人操作技能，也持续升级团队的电台与天线配置。",
           "about.p3": "俱乐部的全部通联都会上传到 ARRL 的 LoTW（Logbook of the World）确认。期待在波段上与你相遇——73！",
           "about.note": "注：本栏目文字整理自 QRZ.com 上 BD7DT 页面的俱乐部简介（Biography），为中文转述；英文原文请见 <a href='https://www.qrz.com/db/BD7DT' target='_blank' rel='noopener'>QRZ.com/db/BD7DT</a>。",
           "fact.club": "湘野DX俱乐部", "fact.qth": "湖南 · 长沙", "fact.founded": "2017 年 3 月", "fact.qsl": "全部上传 LoTW",
           "station.h": "台站介绍 · Station",
-          "station.p": "以下参数摘自俱乐部 2024 年 CQ WPX SSB 公开日志（<span class='mono'>BD7DT</span>，cqwpx.com 公开日志库）的 Cabrillo 头信息，是目前公开可核实的最近一份台站记录：",
+          "station.p": "俱乐部台站参数如下：",
           "st.fixed": "固定台 · FIXED", "st.tx": "单发信机 · ONE", "st.power": "低功率组 · LOW", "st.assisted": "有辅助 · ASSISTED",
           "equip.h": "设备明细 · Equipment",
           "equip.p": "公开日志的头信息里没有填写电台、功放与天线的具体型号，以下项目待俱乐部补充后更新：",
           "eq.radio": "RADIO 电台", "eq.amp": "AMPLIFIER 功放", "eq.ant": "ANTENNAS 天线", "eq.tower": "TOWER 铁塔", "eq.todo": "待俱乐部补充",
-          "equip.note": "注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准。台站参数来源：<a href='https://cqwpx.com/publiclogs/2024ph/bd7dt.log' target='_blank' rel='noopener'>CQ WPX 2024 SSB 公开日志 · BD7DT ↗</a>",
+          "equip.note": "注：功率组别因场次而异——2023 年 CQ WPX SSB 俱乐部以高功率组参赛（见成绩栏 B7C 组别），各场以当场日志为准",
           "results.ph": "查成绩：年份、赛事或呼号，如 2023 / WPX / B7C", "results.empty": "没有匹配的成绩，换个关键词试试。", "results.filterLabel": "按赛事筛选", "cd.aria": "下一场比赛倒计时",
           "records.foot": "纪录来自上方成绩栏的官方成绩：同一赛事同一模式取最高分。名次为当年该组别的官方排名，缩写：W = 世界名次 / 总数 · AS = 亚洲名次 / 总数 · CN = 中国名次 / 总数，2026 年 11 月 30 日据 CQWW / CQ WPX 官方成绩与证书页核实。CQ WPX CW 纪录为 B7C 2024 年多人单机低功率组 5,257,652 分，目前仍是该组别中国纪录；2024 年 CQ WPX SSB（BD7DT）官方最终成绩 4,545,780 分，未超过 2023 年纪录。",
           "cd.d": "DAYS 天", "cd.h": "HRS 时", "cd.m": "MIN 分", "cd.s": "SEC 秒",
@@ -1435,7 +1474,7 @@
           "gray.p": "实时昼夜分界线（灰线）：沿灰线方向，电离层 D 层吸收消失、F 层仍在反射，是低波段 DX 的黄金窗口。图中暗部为夜晚，橙线为晨昏线，红点为太阳直射点，青点为长沙台站位置；每分钟按当前 UTC 时间重算。",
           "gray.alt": "世界地图（等距圆柱投影），其上叠加实时昼夜分界线",
           "gray.utcHtml": "当前 UTC <span class='mono' id='grayUtc'>—</span>", "gray.sunHtml": "太阳直射点 <span class='mono' id='graySun'>—</span>", "gray.staHtml": "台站 <span class='mono'>长沙 · OL67DN</span>",
-          "rare.h": "稀有字头实时动态", "rareNote.init": "滚动到此处时自动查询 DX Summit 实时 spots…", "rare.refresh": "刷新",
+          "rare.h": "稀有字头实时动态", "rareNote.init": "滚动到此处时自动查询实时 spots…", "rare.refresh": "刷新",
           "rare.th1": "呼号", "rare.th2": "DXCC 实体", "rare.th3": "频率", "rare.th4": "模式", "rare.th5": "时间 (UTC)", "rare.th6": "报告台",
           "rare.note": "实时抓取 DX Summit（DX cluster 聚合）最新 spots，过滤出下方远征呼号与稀有字头：谁正在什么频率、什么模式上发射，一目了然。每 5 分钟自动刷新一次，也可手动刷新；暂时没人上台时会如实显示空状态。",
           "dxp.foot": "远征计划数据来源：<a href='https://www.ng3k.com/misc/adxoc.html' target='_blank' rel='noopener'>NG3K DX 远征日历 ↗</a>、DX-World、<a href='https://potacat.com/dxpeditions' target='_blank' rel='noopener'>potacat.com/dxpeditions ↗</a>，核对于 2026 年 11 月 29 日；状态（进行中 / 即将开始 / 已结束）按当前日期自动判定，临出发计划可能变更，以各远征队官网为准。",
@@ -1463,12 +1502,21 @@
           "dxp.active": "进行中", "dxp.upcoming": "即将开始", "dxp.ended": "已结束", "dxp.startsIn": "{n} 天后开始", "dxp.daysLeft": "剩 {n} 天", "dxp.date": "日期", "dxp.bands": "波段/模式", "dxp.until": "至 {d}", "dxp.groupActive": "进行中", "dxp.groupUpcoming": "即将开始", "dxp.showEnded": "显示已结束的远征（{n}）", "dxp.hideEnded": "隐藏已结束的远征", "dxp.noneActive": "目前没有进行中的远征。", "dxp.noneUpcoming": "暂无已排期的远征。", "onair.title": "成员正在上台",
           "log.enter": "先输入要查询的呼号。", "log.notfound": "未找到与 {q} 的通联记录——它不在本站内嵌的两份日志（B7C · CQ WPX SSB 2023 / BD7DT · CQWW CW 2019）中。其他场次的通联请以 LoTW 确认为准。", "log.found": "✓ 找到 {n} 条与 {q} 的通联记录", "log.more": "仅显示前 {cap} 条，共 {n} 条。",
           "mem.onair": "On Air · 近 24h 被抓到", "mem.live": "正在上台 · LIVE", "mem.none": "暂无上台记录", "mem.rx": "接收站", "mem.photoAlt": "{call} 成员照片",
-          "spot.ok": "spots 数据 · PSKReporter 公开接口 · 本次打开页面时查询（{t}）", "spot.fail": "spots 接口暂时不可达 · 显示为暂无上台记录",
+          "spot.ok": "上台动态 · 本次打开页面时查询（{t}）", "spot.fail": "spots 接口暂时不可达 · 显示为暂无上台记录",
           "prop.good": "好", "prop.fair": "一般", "prop.poor": "差",
           "band.sub1": "低波段 · 夜通天下", "band.sub2": "主力 DX 波段", "band.sub3": "看太阳脸色", "band.sub4": "高波段 · 开则大热闹",
           "geomag.prefix": "地磁状态：", "geomag.g5": "地磁暴（G 级扰动，HF 传播明显受损）", "geomag.g4": "地磁暴边缘（高波段衰落加重）", "geomag.g3": "地磁活跃（极区路径不稳）", "geomag.g2": "地磁略扰（总体可用）", "geomag.g1": "地磁平静（传播条件稳定）",
-          "prop.srcHam": "太阳数据 · HamQSL (N0NBH)", "prop.srcNoaa": "太阳数据 · NOAA SWPC（波段状况为简易估算）", "prop.fetched": " · 本次打开页面时获取（{t}）", "prop.fail": "太阳数据接口暂时不可达 · 可点下方 VOACAP / HamQSL 链接查看",
-          "rare.loading": "正在查询 DX Summit 实时 spots…", "rare.empty": "最新 1,000 条 spots 里暂时没有稀有字头 / 远征台上台——他们多在各自时区白天与周末活跃，过会儿再刷新看看。", "rare.ok": "DX Summit 实时 spots · 命中 {n} 个稀有台 · 更新于 {t}", "rare.failEmpty": "DX Summit 接口暂时不可达，稍后点「刷新」重试。", "rare.failNote": "实时 spots 查询失败",
+          "prop.srcHam": "太阳数据 · 实时获取", "prop.srcNoaa": "太阳数据 · 实时获取（波段状况为简易估算）", "prop.fetched": " · 本次打开页面时获取（{t}）", "prop.fail": "太阳数据接口暂时不可达",
+          "nav.gc": "BY在线电台", "sec.gc": "BY在线电台", "gcNote.init": "滚动到此处时自动查询实时 spots…", "gc.refresh": "刷新", "gc.thCall": "呼号", "gc.thFreq": "频率 MHz", "gc.srcLine": "DX Summit 实时 spots · 最近 1 小时 · SSB / CW · 每 2 分钟自动刷新", "gc.thUtc": "UTC 时间", "sec.sp": "中国电台发出的 Spot", "sp.sub": "中国大陆 / 香港 / 台湾电台给别人发的 spot——谁在给谁报台，一眼看清。", "sp.thSpotter": "发出 Spot", "sp.thFreq": "频率 MHz", "sp.thDx": "被 Spot 呼号", "sp.thUtc": "UTC 时间", "sp.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾电台发出的 SSB / CW spot。", "sp.note": "数据与上方同源（DX Summit 实时 spots）：只列最近 1 小时内由中国大陆、香港、台湾电台发出的 SSB / CW spot，被 spot 的电台不限呼号；与上方列表同频刷新（每 2 分钟）。",
+          "gc.statTotal": "近期被 spot 的电台 · SSB / CW 合计", "gc.statCn": "中国大陆 · B 字头全部前缀", "gc.statHk": "香港 · VR2", "gc.statTw": "台湾 · BV / BM–BX",
+          "gc.mapTitle": "波段分布 · 谁在哪个波段主叫", "gc.mapFoot": "每行是一个波段，标记位置就是该台的实际频率——哪个波段有人、扎堆在哪一段，一眼看清。",
+          "gc.fAllModes": "全部模式", "gc.fAllRegions": "全部地区", "gc.fCn": "大陆", "gc.fHk": "香港", "gc.fTw": "台湾",
+          "gc.regionCn": "大陆", "gc.regionHk": "香港", "gc.regionTw": "台湾",
+          "gc.note": "数据来自 DX Summit 实时 spots：只显示最近 1 小时内被 spot 的中国大陆、香港、台湾电台（全部前缀，SSB / CW），每台只列呼号、频率和 UTC 时间，每 2 分钟自动刷新。",
+          "gc.loading": "正在查询实时 spots…", "gc.ok": "近 1 小时 {n} 台在线 · 更新于 {t}", "gc.failNote": "实时 spots 查询失败", "gc.failEmpty": "实时 spots 接口暂时不可达，稍后点「刷新」重试。",
+          "gc.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾的 SSB / CW 电台被 spot，过会儿再刷新看看。", "gc.emptyFilter": "当前筛选下暂时没有电台，换个模式 / 地区看看。",
+          "gc.live": "正在主叫", "gc.recent": "近期活跃", "gc.earlier": "稍早 spot", "gc.justNow": "刚刚", "gc.minAgo": "{n} 分钟前", "gc.hAgo": "{h} 小时前", "gc.hmAgo": "{h} 小时 {m} 分前", "gc.by": "spot 由 {by} 发出",
+          "rare.loading": "正在查询实时 spots…", "rare.empty": "最新 1,000 条 spots 里暂时没有稀有字头 / 远征台上台——他们多在各自时区白天与周末活跃，过会儿再刷新看看。", "rare.ok": "实时 spots · 命中 {n} 个稀有台 · 更新于 {t}", "rare.failEmpty": "实时 spots 接口暂时不可达，稍后点「刷新」重试。", "rare.failNote": "实时 spots 查询失败",
           "gray.sunFmt": "纬度 {lat}° · 经度 {lon}°", "gray.station": "长沙 BD7DT"
         },
         en: {
@@ -1484,19 +1532,19 @@
           "rx.desc": "Click a receiver below — it opens pre-tuned to 14.270 MHz USB so you can listen to the 20 m band right away. Receivers are shared free by hams worldwide; if one is busy, try another.",
           "rx.listenNow": "Listen now · 14.270", "rx.online": "Online", "rx.slotsFree": "slots free", "rx.full": "Full", "rx.offline": "Offline", "rx.statusPrefix": "Receiver status checked every 15 min · Updated ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwan", "rx.loc3": "Yokohama, Japan", "rx.loc4": "Hanoi, Vietnam", "rx.loc5": "Netherlands", "guestbook.desc": "No login needed — just leave your name (callsign welcome) to post and reply. All radio friends are welcome.", "guestbook.note": "Please note: messages are the sole responsibility of their posters. Do not post unlawful or inappropriate content; the club may remove such messages.",
-          "results.note": "Official final scores · CQWW / CQ WPX / IARU / JARL · verified 2026-11-30", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29 · sources at the end of this section", "activities.note": "Fixed annual schedule; exact dates per club announcements",
+          "results.note": "Official final scores · CQWW / CQ WPX / IARU / JARL · verified 2026-11-30", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29", "activities.note": "Fixed annual schedule; exact dates per club announcements",
           "about.p1": "The Hunan Field DX Club was founded in March 2017 in Changsha, Hunan, by a group of amateur radio enthusiasts devoted to DX — long-distance contacts. The idea behind the club is simple: make friends with hams all over the world through radio waves.",
           "about.p2": "Contesting is the club's core activity — the CQ World Wide DX Contest (CQWW) and the CQ WPX Contest are our unmissable annual battlegrounds. Operating in rotation under the contest callsign <span class='mono'>B7C</span> and the club callsign <span class='mono'>BD7DT</span>, members take turns at the radio for 48 hours, calling the whole world. Contest after contest, members sharpen their operating skills while the team keeps upgrading its station and antennas.",
           "about.p3": "All of the club's contacts are uploaded to ARRL's LoTW (Logbook of the World) for verification. We look forward to meeting you on the bands — 73!",
           "about.note": "Note: The text in this section is adapted from the club biography on BD7DT's page on QRZ.com. For the original text, see <a href='https://www.qrz.com/db/BD7DT' target='_blank' rel='noopener'>QRZ.com/db/BD7DT</a>.",
           "fact.club": "Hunan Field DX Club", "fact.qth": "Changsha, Hunan", "fact.founded": "March 2017", "fact.qsl": "All uploaded to LoTW",
           "station.h": "Station",
-          "station.p": "The parameters below come from the Cabrillo header of the club's 2024 CQ WPX SSB public log (<span class='mono'>BD7DT</span>, from the cqwpx.com public log archive) — the most recent publicly verifiable station record:",
+          "station.p": "Club station parameters:",
           "st.fixed": "Fixed station · FIXED", "st.tx": "Single transmitter · ONE", "st.power": "Low power · LOW", "st.assisted": "Assisted · ASSISTED",
           "equip.h": "Equipment",
           "equip.p": "The public log header does not list specific radio, amplifier or antenna models; the items below will be updated once the club provides them:",
           "eq.radio": "RADIO", "eq.amp": "AMPLIFIER", "eq.ant": "ANTENNAS", "eq.tower": "TOWER", "eq.todo": "To be added by the club",
-          "equip.note": "Note: the power category varies by contest — in CQ WPX SSB 2023 the club entered the high-power category (see the B7C entry in the results); each contest follows its own log. Station data source: <a href='https://cqwpx.com/publiclogs/2024ph/bd7dt.log' target='_blank' rel='noopener'>CQ WPX 2024 SSB public log · BD7DT ↗</a>",
+          "equip.note": "Note: the power category varies by contest — in CQ WPX SSB 2023 the club entered the high-power category (see the B7C entry in the results); each contest follows its own log",
           "results.ph": "Search by year, contest or callsign, e.g. 2023 / WPX / B7C", "results.empty": "No matching results — try another keyword.", "results.filterLabel": "Filter by contest", "cd.aria": "Countdown to the next contest",
           "records.foot": "Records are drawn from the official scores in the results section above: for the same contest and mode, the highest score counts. Rankings are the official standings for that category in that year. Abbreviations: W = world rank / entries · AS = Asia rank / entries · CN = China rank / entries. Verified against official CQWW / CQ WPX results and certificate pages on 30 Nov 2026. The CQ WPX CW record — B7C's 5,257,652 points in the 2024 multi-op single-transmitter low-power category — is still the China record for that category; the 2024 CQ WPX SSB official final score (BD7DT, 4,545,780) does not exceed the 2023 record.",
           "cd.d": "DAYS", "cd.h": "HRS", "cd.m": "MIN", "cd.s": "SEC",
@@ -1516,7 +1564,7 @@
           "gray.p": "The live day/night terminator (gray line): along the gray line, absorption in the ionosphere's D layer disappears while the F layer still reflects — the golden window for low-band DX. Dark areas are night, the orange line is the terminator, the red dot is the subsolar point and the cyan dot marks the Changsha station; it is recomputed every minute from the current UTC time.",
           "gray.alt": "World map (equirectangular projection) with the live day/night terminator overlaid",
           "gray.utcHtml": "Current UTC <span class='mono' id='grayUtc'>—</span>", "gray.sunHtml": "Subsolar point <span class='mono' id='graySun'>—</span>", "gray.staHtml": "Station <span class='mono'>Changsha · OL67DN</span>",
-          "rare.h": "Rare Prefixes — Live", "rareNote.init": "Live DX Summit spots load automatically when you scroll here…", "rare.refresh": "Refresh",
+          "rare.h": "Rare Prefixes — Live", "rareNote.init": "Live spots load automatically when you scroll here…", "rare.refresh": "Refresh",
           "rare.th1": "Callsign", "rare.th2": "DXCC entity", "rare.th3": "Frequency", "rare.th4": "Mode", "rare.th5": "Time (UTC)", "rare.th6": "Spotted by",
           "rare.note": "Live spots from DX Summit (a DX cluster aggregator), filtered to the DXpedition callsigns and rare prefixes below: see at a glance who is transmitting on which frequency and in which mode. It auto-refreshes every 5 minutes and can also be refreshed manually; when nobody is on air, an honest empty state is shown.",
           "dxp.foot": "DXpedition data sources: <a href='https://www.ng3k.com/misc/adxoc.html' target='_blank' rel='noopener'>NG3K DXpedition calendar ↗</a>, DX-World and <a href='https://potacat.com/dxpeditions' target='_blank' rel='noopener'>potacat.com/dxpeditions ↗</a>, verified on 29 Nov 2026. Status (on air / upcoming / ended) is determined automatically from today's date; plans may change before departure — check each team's official site.",
@@ -1544,12 +1592,21 @@
           "dxp.active": "On air", "dxp.upcoming": "Upcoming", "dxp.ended": "Ended", "dxp.startsIn": "Starts in {n} d", "dxp.daysLeft": "{n} d left", "dxp.date": "Dates", "dxp.bands": "Bands / Modes", "dxp.until": "Until {d}", "dxp.groupActive": "On air now", "dxp.groupUpcoming": "Upcoming", "dxp.showEnded": "Show ended DXpeditions ({n})", "dxp.hideEnded": "Hide ended DXpeditions", "dxp.noneActive": "No DXpeditions on air right now.", "dxp.noneUpcoming": "No upcoming DXpeditions scheduled.", "onair.title": "Members on air now",
           "log.enter": "Enter a callsign to search first.", "log.notfound": "No contact with {q} found — it is not in the two logs embedded on this site (B7C · CQ WPX SSB 2023 / BD7DT · CQWW CW 2019). For contacts from other contests, LoTW verification is authoritative.", "log.found": "✓ Found {n} contact(s) with {q}", "log.more": "Showing the first {cap} of {n}.",
           "mem.onair": "On Air · spotted in last 24 h", "mem.live": "ON AIR NOW", "mem.none": "No spots yet", "mem.rx": "RX by", "mem.photoAlt": "{call} member photo",
-          "spot.ok": "Spots data · PSKReporter public feed · queried when this page was opened ({t})", "spot.fail": "Spots feed unreachable for now · shown as no activity",
+          "spot.ok": "On-air activity · queried when this page was opened ({t})", "spot.fail": "Spots feed unreachable for now · shown as no activity",
           "prop.good": "Good", "prop.fair": "Fair", "prop.poor": "Poor",
           "band.sub1": "Low bands · night owls", "band.sub2": "Main DX bands", "band.sub3": "Depends on the sun", "band.sub4": "High bands · lively when open",
           "geomag.prefix": "Geomagnetic: ", "geomag.g5": "Geomagnetic storm (G-scale disturbance; HF propagation clearly degraded)", "geomag.g4": "Near storm level (heavier fading on the high bands)", "geomag.g3": "Active (polar paths unstable)", "geomag.g2": "Slightly unsettled (generally usable)", "geomag.g1": "Quiet (stable conditions)",
-          "prop.srcHam": "Solar data · HamQSL (N0NBH)", "prop.srcNoaa": "Solar data · NOAA SWPC (band conditions are rough estimates)", "prop.fetched": " · fetched when this page was opened ({t})", "prop.fail": "Solar data feed unreachable for now · use the VOACAP / HamQSL links below",
-          "rare.loading": "Querying live DX Summit spots…", "rare.empty": "None of the latest 1,000 spots is a rare prefix / DXpedition station right now — they are mostly active in their own daytime and on weekends; refresh again later.", "rare.ok": "DX Summit live spots · {n} rare stations matched · updated {t}", "rare.failEmpty": "DX Summit is unreachable for now — hit Refresh later to retry.", "rare.failNote": "Live spots query failed",
+          "prop.srcHam": "Solar data · live", "prop.srcNoaa": "Solar data · live (band conditions are rough estimates)", "prop.fetched": " · fetched when this page was opened ({t})", "prop.fail": "Solar data feed unreachable for now",
+          "nav.gc": "BY On Air", "sec.gc": "BY Stations On Air", "gcNote.init": "Live spots load automatically when you scroll here…", "gc.refresh": "Refresh", "gc.thCall": "Callsign", "gc.thFreq": "Frequency MHz", "gc.srcLine": "DX Summit live spots · last 1 hour · SSB / CW · auto-refresh every 2 min", "gc.thUtc": "UTC Time", "sec.sp": "Spots Sent by BY Stations", "sp.sub": "Spots that mainland China / Hong Kong / Taiwan stations sent for others — see at a glance who is spotting whom.", "sp.thSpotter": "Spotter", "sp.thFreq": "Frequency MHz", "sp.thDx": "Spotted Call", "sp.thUtc": "UTC Time", "sp.emptyAll": "No SSB / CW spot sent by a mainland China / Hong Kong / Taiwan station in the last hour.", "sp.note": "Same source as above (live DX Summit spots): only SSB / CW spots sent in the last hour by mainland China, Hong Kong or Taiwan stations; the spotted station can be any callsign. Refreshes together with the list above (every 2 minutes).",
+          "gc.statTotal": "Stations spotted recently · SSB / CW total", "gc.statCn": "Mainland China · all B prefixes", "gc.statHk": "Hong Kong · VR2", "gc.statTw": "Taiwan · BV / BM–BX",
+          "gc.mapTitle": "Band map · who is calling CQ where", "gc.mapFoot": "Each row is one band; a marker's position is the station's actual frequency — see at a glance which bands are busy and where stations pile up.",
+          "gc.fAllModes": "All modes", "gc.fAllRegions": "All regions", "gc.fCn": "Mainland", "gc.fHk": "Hong Kong", "gc.fTw": "Taiwan",
+          "gc.regionCn": "Mainland CN", "gc.regionHk": "Hong Kong", "gc.regionTw": "Taiwan",
+          "gc.note": "Data comes from live DX Summit spots: only mainland China, Hong Kong and Taiwan stations spotted in the last hour (all prefixes, SSB / CW) are shown — callsign, frequency and UTC time only, auto-refreshed every 2 minutes.",
+          "gc.loading": "Querying live spots…", "gc.ok": "{n} stations in the last hour · updated {t}", "gc.failNote": "Live spots query failed", "gc.failEmpty": "Live spots are unreachable for now — hit Refresh later to retry.",
+          "gc.emptyAll": "No mainland China / Hong Kong / Taiwan SSB or CW station has been spotted in the last hour — check back later.", "gc.emptyFilter": "No stations under the current filter — try another mode / region.",
+          "gc.live": "Calling CQ now", "gc.recent": "Active recently", "gc.earlier": "Spotted earlier", "gc.justNow": "just now", "gc.minAgo": "{n} min ago", "gc.hAgo": "{h} h ago", "gc.hmAgo": "{h} h {m} min ago", "gc.by": "spotted by {by}",
+          "rare.loading": "Querying live spots…", "rare.empty": "None of the latest 1,000 spots is a rare prefix / DXpedition station right now — they are mostly active in their own daytime and on weekends; refresh again later.", "rare.ok": "Live spots · {n} rare stations matched · updated {t}", "rare.failEmpty": "Live spots are unreachable for now — hit Refresh later to retry.", "rare.failNote": "Live spots query failed",
           "gray.sunFmt": "Lat {lat}° · Lon {lon}°", "gray.station": "Changsha BD7DT"
         },
         ja: {
@@ -1565,19 +1622,19 @@
           "rx.desc": "下の受信機をクリックすると 14.270 MHz USB に自動で同調して開きます。20m バンドをすぐ受信できます。受信機は世界のアマチュアが無料で公開しています。混んでいる場合は別の受信機をお試しください。",
           "rx.listenNow": "今すぐ受信 · 14.270", "rx.online": "オンライン", "rx.slotsFree": "空き", "rx.full": "満員", "rx.offline": "オフライン", "rx.statusPrefix": "受信機の状態は15分ごとに自動確認 · 更新 ",
           "rx.loc1": "香港", "rx.loc2": "台湾・屏東", "rx.loc3": "日本・横浜", "rx.loc4": "ベトナム・ハノイ", "rx.loc5": "オランダ", "guestbook.desc": "ログイン不要 — 名前（コールサイン歓迎）を入れるだけで投稿・返信できます。無線仲間の皆さん、ぜひどうぞ。", "guestbook.note": "投稿にあたって：投稿内容については投稿者本人が責任を負います。違法・不適切な内容は投稿しないでください。クラブは不適切な投稿を削除できます。",
-          "results.note": "公式最終成績 · CQWW / CQ WPX / IARU / JARL · 2026-11-30確認", "records.note": "大会＋モード別、本サイトで確認済みの最高成績", "calendar.note": "時刻はすべてUTC · カレンダーは2026-11-29確認", "log.note": "B7C / BD7DTとの交信記録を確認", "dxp.note": "データは2026-11-29確認 · 出典は欄末", "activities.note": "年間の固定スケジュール。具体的な日程はクラブの通知に従います",
+          "results.note": "公式最終成績 · CQWW / CQ WPX / IARU / JARL · 2026-11-30確認", "records.note": "大会＋モード別、本サイトで確認済みの最高成績", "calendar.note": "時刻はすべてUTC · カレンダーは2026-11-29確認", "log.note": "B7C / BD7DTとの交信記録を確認", "dxp.note": "データは2026-11-29確認", "activities.note": "年間の固定スケジュール。具体的な日程はクラブの通知に従います",
           "about.p1": "湘野DXクラブ（Hunan Field DX Club）は2017年3月、DX（遠距離通信）を愛するアマチュア無線家たちによって湖南省長沙市に設立されました。クラブの原点はシンプルです。電波を通じて世界中のハムと友達になること。",
           "about.p2": "クラブの中心活動はコンテストへの参加です。CQ World Wide DX Contest（CQWW）とCQ WPX Contestは毎年欠かせない主戦場で、コンテストコール <span class='mono'>B7C</span> とクラブコール <span class='mono'>BD7DT</span> を使い、メンバーが交代で48時間運用し、世界中に呼びかけます。大会を重ねるごとに個人の技量を磨き、チームの設備とアンテナも進化させ続けています。",
           "about.p3": "クラブの交信はすべてARRLのLoTW（Logbook of the World）にアップロードして確認しています。バンドでお会いできるのを楽しみにしています。73！",
           "about.note": "注：本欄の文章はQRZ.comのBD7DTページに掲載されたクラブ紹介（Biography）をもとに翻訳・転述したものです。原文は <a href='https://www.qrz.com/db/BD7DT' target='_blank' rel='noopener'>QRZ.com/db/BD7DT</a> をご覧ください。",
           "fact.club": "湘野DXクラブ", "fact.qth": "湖南省・長沙市", "fact.founded": "2017年3月", "fact.qsl": "すべてLoTWへアップロード",
           "station.h": "ステーション紹介",
-          "station.p": "以下のパラメータは、クラブの2024年CQ WPX SSB公開ログ（<span class='mono'>BD7DT</span>、cqwpx.com公開ログ庫）のCabrilloヘッダー情報から引用した、現在公開確認できる最新のステーション記録です：",
+          "station.p": "クラブ局のパラメータは以下のとおりです：",
           "st.fixed": "固定局 · FIXED", "st.tx": "送信機1台 · ONE", "st.power": "ローパワー部門 · LOW", "st.assisted": "アシステッド · ASSISTED",
           "equip.h": "設備詳細",
           "equip.p": "公開ログのヘッダーには無線機・リニアアンプ・アンテナの具体的な型番が記載されていないため、以下の項目はクラブからの情報提供後に更新します：",
           "eq.radio": "RADIO 無線機", "eq.amp": "AMPLIFIER リニアアンプ", "eq.ant": "ANTENNAS アンテナ", "eq.tower": "TOWER タワー", "eq.todo": "クラブからの情報待ち",
-          "equip.note": "注：パワー部門は大会ごとに異なります。2023年CQ WPX SSBではハイパワー部門で参加しました（成績欄のB7Cの部門を参照）。各大会は当該ログが優先します。出典：<a href='https://cqwpx.com/publiclogs/2024ph/bd7dt.log' target='_blank' rel='noopener'>CQ WPX 2024 SSB公開ログ · BD7DT ↗</a>",
+          "equip.note": "注：パワー部門は大会ごとに異なります。2023年CQ WPX SSBではハイパワー部門で参加しました（成績欄のB7Cの部門を参照）。各大会は当該ログが優先します",
           "results.ph": "年・大会名・コールサインで検索 例：2023 / WPX / B7C", "results.empty": "該当する成績がありません。キーワードを変えてみてください。", "results.filterLabel": "大会で絞り込み", "cd.aria": "次のコンテストまでのカウントダウン",
           "records.foot": "記録は上記の成績欄にある公式成績から選出しています。同一大会・同一モードでは最高スコアを採用。順位は当該年の当該部門における公式順位です。略号：W = 世界順位 / 参加数 · AS = アジア順位 / 参加数 · CN = 中国順位 / 参加数。2026年11月30日にCQWW / CQ WPX公式成績と証明書ページで確認。CQ WPX CWの記録はB7Cが2024年のマルチオペ・シングル送信機・ローパワー部門で記録した5,257,652点で、現在も同部門の中国記録です。2024年CQ WPX SSB（BD7DT）の公式最終成績は4,545,780点で、2023年の記録には届いていません。",
           "cd.d": "DAYS 日", "cd.h": "HRS 時間", "cd.m": "MIN 分", "cd.s": "SEC 秒",
@@ -1597,7 +1654,7 @@
           "gray.p": "リアルタイムの昼夜境界線（グレイライン）：グレイラインに沿う方向では、電離層D層の吸収が消え、F層はまだ反射しているため、ローバンドDXの絶好の機会となります。暗部は夜、オレンジの線は明暗境界線、赤い点は太陽直下点、シアンの点は長沙局の位置です。現在のUTC時刻から毎分再計算します。",
           "gray.alt": "世界地図（正距円筒図法）にリアルタイムの昼夜境界線を重ねた図",
           "gray.utcHtml": "現在のUTC <span class='mono' id='grayUtc'>—</span>", "gray.sunHtml": "太陽直下点 <span class='mono' id='graySun'>—</span>", "gray.staHtml": "局 <span class='mono'>長沙 · OL67DN</span>",
-          "rare.h": "レアプレフィックス速報", "rareNote.init": "ここまでスクロールするとDX Summitのリアルタイムspotsを自動取得します…", "rare.refresh": "更新",
+          "rare.h": "レアプレフィックス速報", "rareNote.init": "ここまでスクロールするとリアルタイムspotsを自動取得します…", "rare.refresh": "更新",
           "rare.th1": "コールサイン", "rare.th2": "DXCCエンティティ", "rare.th3": "周波数", "rare.th4": "モード", "rare.th5": "時刻 (UTC)", "rare.th6": "スポッター",
           "rare.note": "DX Summit（DXクラスター集約）の最新spotsをリアルタイム取得し、下記のペディションのコールサインとレアプレフィックスで絞り込みます。誰がどの周波数・どのモードで出ているかが一目で分かります。5分ごとに自動更新され、手動更新も可能です。誰も出ていない場合は空の状態をそのまま表示します。",
           "dxp.foot": "ペディション計画の出典：<a href='https://www.ng3k.com/misc/adxoc.html' target='_blank' rel='noopener'>NG3K DXペディションカレンダー ↗</a>、DX-World、<a href='https://potacat.com/dxpeditions' target='_blank' rel='noopener'>potacat.com/dxpeditions ↗</a>（2026年11月29日確認）。ステータス（運用中 / 開始予定 / 終了）は当日の日付から自動判定します。出発前に計画が変わる場合があるため、各チームの公式サイトをご確認ください。",
@@ -1625,12 +1682,21 @@
           "dxp.active": "運用中", "dxp.upcoming": "開始予定", "dxp.ended": "終了", "dxp.startsIn": "あと{n}日で開始", "dxp.daysLeft": "残り{n}日", "dxp.date": "日程", "dxp.bands": "バンド・モード", "dxp.until": "{d}まで", "dxp.groupActive": "運用中", "dxp.groupUpcoming": "開始予定", "dxp.showEnded": "終了したペディションを表示（{n}）", "dxp.hideEnded": "終了したペディションを隠す", "dxp.noneActive": "現在運用中のペディションはありません。", "dxp.noneUpcoming": "予定されているペディションはありません。", "onair.title": "メンバー運用中",
           "log.enter": "まず検索するコールサインを入力してください。", "log.notfound": "{q}との交信記録は見つかりませんでした。本サイトに組み込まれた2件のログ（B7C · CQ WPX SSB 2023 / BD7DT · CQWW CW 2019）には含まれていません。他の大会の交信はLoTWの確認が正式です。", "log.found": "✓ {q}との交信記録が{n}件見つかりました", "log.more": "全{n}件中、最初の{cap}件を表示しています。",
           "mem.onair": "On Air · 過去24hに受信", "mem.live": "運用中 · LIVE", "mem.none": "運用記録なし", "mem.rx": "受信局", "mem.photoAlt": "{call}のメンバー写真",
-          "spot.ok": "spotsデータ · PSKReporter公開フィード · このページを開いた時点の照会（{t}）", "spot.fail": "spotsフィードに一時的に接続できません · 運用記録なしとして表示",
+          "spot.ok": "運用状況 · このページを開いた時点の照会（{t}）", "spot.fail": "spotsフィードに一時的に接続できません · 運用記録なしとして表示",
           "prop.good": "良好", "prop.fair": "普通", "prop.poor": "不良",
           "band.sub1": "ローバンド · 夜の主役", "band.sub2": "DXの主力バンド", "band.sub3": "太陽次第", "band.sub4": "ハイバンド · 開けば賑やか",
           "geomag.prefix": "地磁気状態：", "geomag.g5": "地磁気嵐（Gスケールの擾乱、HF伝搬は明らかに悪化）", "geomag.g4": "嵐の縁（ハイバンドのフェージングが増加）", "geomag.g3": "地磁気活発（極域パスは不安定）", "geomag.g2": "やや擾乱（概ね使用可能）", "geomag.g1": "地磁気静穏（伝搬条件は安定）",
-          "prop.srcHam": "太陽データ · HamQSL (N0NBH)", "prop.srcNoaa": "太陽データ · NOAA SWPC（バンド状態は簡易推定）", "prop.fetched": " · このページを開いた時点で取得（{t}）", "prop.fail": "太陽データに一時的に接続できません · 下のVOACAP / HamQSLリンクをご覧ください",
-          "rare.loading": "DX Summitのリアルタイムspotsを照会中…", "rare.empty": "最新の1,000件のspotsにレアプレフィックス／ペディション局は含まれていません。彼らは自国時間の日中と週末に活発です。しばらくしてから更新してみてください。", "rare.ok": "DX Summitリアルタイムspots · レア局{n}件 · {t}更新", "rare.failEmpty": "DX Summitに一時的に接続できません。後ほど「更新」を押して再試行してください。", "rare.failNote": "リアルタイムspotsの取得に失敗",
+          "prop.srcHam": "太陽データ · リアルタイム取得", "prop.srcNoaa": "太陽データ · リアルタイム取得（バンド状態は簡易推定）", "prop.fetched": " · このページを開いた時点で取得（{t}）", "prop.fail": "太陽データに一時的に接続できません",
+          "nav.gc": "BYライブ", "sec.gc": "BY局 運用中", "gcNote.init": "ここまでスクロールするとリアルタイムspotsを自動取得します…", "gc.refresh": "更新", "gc.thCall": "コールサイン", "gc.thFreq": "周波数 MHz", "gc.srcLine": "DX Summitリアルタイムspots · 過去1時間 · SSB / CW · 2分ごとに自動更新", "gc.thUtc": "UTC時刻", "sec.sp": "中国局が送ったSpot", "sp.sub": "中国本土・香港・台湾の局が他の局のために送ったspotです。誰が誰をspotしたかが一目で分かります。", "sp.thSpotter": "Spot送信局", "sp.thFreq": "周波数 MHz", "sp.thDx": "Spotされた局", "sp.thUtc": "UTC時刻", "sp.emptyAll": "過去1時間に中国本土・香港・台湾の局が送ったSSB / CW spotはありません。", "sp.note": "上と同じデータソース（DX Summitリアルタイムspots）です。過去1時間に中国本土・香港・台湾の局が送ったSSB / CW spotのみ表示し、spotされた局はどのコールサインでも構いません。上のリストと同時に更新されます（2分ごと）。",
+          "gc.statTotal": "最近spotされた局数 · SSB / CW 合計", "gc.statCn": "中国本土 · Bプレフィックス全て", "gc.statHk": "香港 · VR2", "gc.statTw": "台湾 · BV / BM–BX",
+          "gc.mapTitle": "バンドマップ · 誰がどのバンドでCQ中か", "gc.mapFoot": "各行が1バンドで、マーカーの位置がその局の実際の周波数です。どのバンドに誰がいるか一目で分かります。",
+          "gc.fAllModes": "全モード", "gc.fAllRegions": "全地域", "gc.fCn": "本土", "gc.fHk": "香港", "gc.fTw": "台湾",
+          "gc.regionCn": "中国本土", "gc.regionHk": "香港", "gc.regionTw": "台湾",
+          "gc.note": "データはDX Summitのリアルタイムspotsです。過去1時間にspotされた中国本土・香港・台湾の局（全プレフィックス、SSB / CW）のみを、コールサイン・周波数・UTC時刻だけで表示します。2分ごとに自動更新します。",
+          "gc.loading": "リアルタイムspotsを照会中…", "gc.ok": "過去1時間に {n}局 · {t}更新", "gc.failNote": "リアルタイムspotsの取得に失敗", "gc.failEmpty": "リアルタイムspotsに一時的に接続できません。後ほど「更新」を押して再試行してください。",
+          "gc.emptyAll": "過去1時間に中国本土／香港／台湾のSSB・CW局はspotされていません。しばらくしてから更新してみてください。", "gc.emptyFilter": "現在のフィルターでは局がありません。モード／地域を変えてみてください。",
+          "gc.live": "CQ中", "gc.recent": "最近アクティブ", "gc.earlier": "少し前のspot", "gc.justNow": "たった今", "gc.minAgo": "{n}分前", "gc.hAgo": "{h}時間前", "gc.hmAgo": "{h}時間{m}分前", "gc.by": "spot：{by}",
+          "rare.loading": "リアルタイムspotsを照会中…", "rare.empty": "最新の1,000件のspotsにレアプレフィックス／ペディション局は含まれていません。彼らは自国時間の日中と週末に活発です。しばらくしてから更新してみてください。", "rare.ok": "リアルタイムspots · レア局{n}件 · {t}更新", "rare.failEmpty": "リアルタイムspotsに一時的に接続できません。後ほど「更新」を押して再試行してください。", "rare.failNote": "リアルタイムspotsの取得に失敗",
           "gray.sunFmt": "緯度 {lat}° · 経度 {lon}°", "gray.station": "長沙 BD7DT"
         },
         es: {
@@ -1646,19 +1712,19 @@
           "rx.desc": "Haz clic en un receptor: se abre sintonizado en 14.270 MHz USB para escuchar la banda de 20 m al instante. Los receptores los comparten gratis radioaficionados de todo el mundo; si uno está ocupado, prueba otro.",
           "rx.listenNow": "Escuchar ahora · 14.270", "rx.online": "En línea", "rx.slotsFree": "libres", "rx.full": "Completo", "rx.offline": "Sin conexión", "rx.statusPrefix": "Estado comprobado cada 15 min · Actualizado ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwán", "rx.loc3": "Yokohama, Japón", "rx.loc4": "Hanói, Vietnam", "rx.loc5": "Países Bajos", "guestbook.desc": "Sin iniciar sesión: deja tu nombre (con indicativo si quieres) para publicar y responder. Todos los amigos de la radio son bienvenidos.", "guestbook.note": "Nota: los mensajes son responsabilidad exclusiva de sus autores. No publiques contenido ilegal o inapropiado; el club podrá eliminarlo.",
-          "results.note": "Puntuaciones finales oficiales · CQWW / CQ WPX / IARU / JARL · verificado el 2026-11-30", "records.note": "Mejor puntuación verificada del sitio por concurso y modo", "calendar.note": "Todas las horas en UTC · calendario verificado el 2026-11-29", "log.note": "Consulta tus contactos con B7C / BD7DT", "dxp.note": "Datos verificados el 2026-11-29 · fuentes al final de la sección", "activities.note": "Programa anual fijo; las fechas exactas, según los avisos del club",
+          "results.note": "Puntuaciones finales oficiales · CQWW / CQ WPX / IARU / JARL · verificado el 2026-11-30", "records.note": "Mejor puntuación verificada del sitio por concurso y modo", "calendar.note": "Todas las horas en UTC · calendario verificado el 2026-11-29", "log.note": "Consulta tus contactos con B7C / BD7DT", "dxp.note": "Datos verificados el 2026-11-29", "activities.note": "Programa anual fijo; las fechas exactas, según los avisos del club",
           "about.p1": "El Hunan Field DX Club fue fundado en marzo de 2017 en Changsha, Hunan, por un grupo de radioaficionados apasionados por el DX, los contactos a larga distancia. La idea del club es sencilla: hacer amigos entre radioaficionados de todo el mundo a través de las ondas de radio.",
           "about.p2": "La actividad principal del club son los concursos: el CQ World Wide DX Contest (CQWW) y el CQ WPX Contest son nuestro campo de batalla anual imprescindible. Con el indicativo de concurso <span class='mono'>B7C</span> y el del club <span class='mono'>BD7DT</span>, los miembros se turnan ante la radio durante 48 horas llamando al mundo entero. Concurso tras concurso, cada uno pule su técnica de operación mientras el equipo sigue mejorando la estación y las antenas.",
           "about.p3": "Todos los contactos del club se suben a LoTW (Logbook of the World) de la ARRL para su verificación. Esperamos encontrarte en las bandas. ¡73!",
           "about.note": "Nota: el texto de esta sección es una adaptación de la presentación del club publicada en la página de BD7DT en QRZ.com; el texto original está en <a href='https://www.qrz.com/db/BD7DT' target='_blank' rel='noopener'>QRZ.com/db/BD7DT</a>.",
           "fact.club": "Hunan Field DX Club", "fact.qth": "Changsha, Hunan", "fact.founded": "Marzo de 2017", "fact.qsl": "Todo subido a LoTW",
           "station.h": "La estación",
-          "station.p": "Los parámetros siguientes proceden de la cabecera Cabrillo del log público del club en el CQ WPX SSB 2024 (<span class='mono'>BD7DT</span>, archivo público de cqwpx.com): es el registro de estación verificable públicamente más reciente:",
+          "station.p": "Parámetros de la estación del club:",
           "st.fixed": "Estación fija · FIXED", "st.tx": "Un solo transmisor · ONE", "st.power": "Baja potencia · LOW", "st.assisted": "Asistida · ASSISTED",
           "equip.h": "Equipos",
           "equip.p": "La cabecera del log público no indica los modelos concretos de radio, amplificador ni antenas; los siguientes puntos se actualizarán cuando el club facilite los datos:",
           "eq.radio": "RADIO", "eq.amp": "AMPLIFICADOR", "eq.ant": "ANTENAS", "eq.tower": "TORRE", "eq.todo": "Pendiente de datos del club",
-          "equip.note": "Nota: la categoría de potencia varía según el concurso: en el CQ WPX SSB 2023 el club participó en alta potencia (véase la categoría de B7C en los resultados); cada concurso se rige por su propio log. Fuente de los datos de la estación: <a href='https://cqwpx.com/publiclogs/2024ph/bd7dt.log' target='_blank' rel='noopener'>Log público CQ WPX 2024 SSB · BD7DT ↗</a>",
+          "equip.note": "Nota: la categoría de potencia varía según el concurso: en el CQ WPX SSB 2023 el club participó en alta potencia (véase la categoría de B7C en los resultados); cada concurso se rige por su propio log",
           "results.ph": "Busca por año, concurso o indicativo: 2023 / WPX / B7C", "results.empty": "Sin resultados: prueba con otra palabra clave.", "results.filterLabel": "Filtrar por concurso", "cd.aria": "Cuenta atrás para el próximo concurso",
           "records.foot": "Los récords proceden de las puntuaciones oficiales de la sección de resultados: para el mismo concurso y modo cuenta la puntuación más alta. Las posiciones son la clasificación oficial de esa categoría en ese año. Abreviaturas: W = posición mundial / participantes · AS = posición en Asia / participantes · CN = posición en China / participantes. Verificado con los resultados oficiales y las páginas de certificados de CQWW / CQ WPX el 30 de noviembre de 2026. El récord de CQ WPX CW —los 5.257.652 puntos de B7C en 2024 en la categoría multioperador, un transmisor, baja potencia— sigue siendo el récord de China de esa categoría; la puntuación final oficial del CQ WPX SSB 2024 (BD7DT, 4.545.780) no supera el récord de 2023.",
           "cd.d": "DÍAS", "cd.h": "HORAS", "cd.m": "MIN", "cd.s": "SEG",
@@ -1678,7 +1744,7 @@
           "gray.p": "El terminador día/noche en tiempo real (línea gris): en la dirección de la línea gris, la absorción de la capa D de la ionosfera desaparece mientras la capa F sigue reflejando: es la ventana dorada para el DX en bandas bajas. Las zonas oscuras son de noche, la línea naranja es el terminador, el punto rojo es el punto subsolar y el punto cian marca la estación de Changsha; se recalcula cada minuto a partir de la hora UTC actual.",
           "gray.alt": "Mapa mundial (proyección equirectangular) con el terminador día/noche en tiempo real superpuesto",
           "gray.utcHtml": "UTC actual <span class='mono' id='grayUtc'>—</span>", "gray.sunHtml": "Punto subsolar <span class='mono' id='graySun'>—</span>", "gray.staHtml": "Estación <span class='mono'>Changsha · OL67DN</span>",
-          "rare.h": "Prefijos raros en directo", "rareNote.init": "Los spots en directo de DX Summit se cargan automáticamente al llegar aquí…", "rare.refresh": "Actualizar",
+          "rare.h": "Prefijos raros en directo", "rareNote.init": "Los spots en directo se cargan automáticamente al llegar aquí…", "rare.refresh": "Actualizar",
           "rare.th1": "Indicativo", "rare.th2": "Entidad DXCC", "rare.th3": "Frecuencia", "rare.th4": "Modo", "rare.th5": "Hora (UTC)", "rare.th6": "Reportado por",
           "rare.note": "Spots en directo de DX Summit (agregador de DX cluster), filtrados por los indicativos de expedición y prefijos raros de abajo: de un vistazo, quién está transmitiendo, en qué frecuencia y en qué modo. Se actualiza automáticamente cada 5 minutos y también se puede actualizar a mano; cuando no hay nadie en el aire, se muestra honestamente el estado vacío.",
           "dxp.foot": "Fuentes de los datos de expediciones: <a href='https://www.ng3k.com/misc/adxoc.html' target='_blank' rel='noopener'>calendario de expediciones DX de NG3K ↗</a>, DX-World y <a href='https://potacat.com/dxpeditions' target='_blank' rel='noopener'>potacat.com/dxpeditions ↗</a>, verificados el 29 de noviembre de 2026. El estado (en el aire / próxima / terminada) se determina automáticamente según la fecha de hoy; los planes pueden cambiar antes de la salida: consulta la web oficial de cada equipo.",
@@ -1706,12 +1772,21 @@
           "dxp.active": "En el aire", "dxp.upcoming": "Próxima", "dxp.ended": "Terminada", "dxp.startsIn": "Empieza en {n} días", "dxp.daysLeft": "Quedan {n} días", "dxp.date": "Fecha", "dxp.bands": "Bandas/Modos", "dxp.until": "Hasta el {d}", "dxp.groupActive": "En el aire", "dxp.groupUpcoming": "Próximas", "dxp.showEnded": "Mostrar expediciones terminadas ({n})", "dxp.hideEnded": "Ocultar expediciones terminadas", "dxp.noneActive": "No hay expediciones en el aire ahora mismo.", "dxp.noneUpcoming": "No hay expediciones programadas.", "onair.title": "Miembros en el aire ahora",
           "log.enter": "Primero escribe el indicativo a buscar.", "log.notfound": "No se encontró ningún contacto con {q}: no está en los dos logs incorporados a este sitio (B7C · CQ WPX SSB 2023 / BD7DT · CQWW CW 2019). Para contactos de otros concursos, la referencia válida es la verificación en LoTW.", "log.found": "✓ Se encontraron {n} contactos con {q}", "log.more": "Mostrando los primeros {cap} de {n}.",
           "mem.onair": "On Air · detectado en 24 h", "mem.live": "EN EL AIRE AHORA", "mem.none": "Sin actividad registrada", "mem.rx": "Recibido por", "mem.photoAlt": "Foto de {call}",
-          "spot.ok": "Datos de spots · feed público de PSKReporter · consultado al abrir esta página ({t})", "spot.fail": "Feed de spots no disponible temporalmente · se muestra sin actividad",
+          "spot.ok": "Actividad en el aire · consultado al abrir esta página ({t})", "spot.fail": "Feed de spots no disponible temporalmente · se muestra sin actividad",
           "prop.good": "Buena", "prop.fair": "Regular", "prop.poor": "Mala",
           "band.sub1": "Bandas bajas · reinas de la noche", "band.sub2": "Bandas DX principales", "band.sub3": "Dependen del Sol", "band.sub4": "Bandas altas · animadas cuando abren",
           "geomag.prefix": "Estado geomagnético: ", "geomag.g5": "Tormenta geomagnética (perturbación de escala G; propagación HF claramente degradada)", "geomag.g4": "Cerca de tormenta (más desvanecimientos en bandas altas)", "geomag.g3": "Activo (rutas polares inestables)", "geomag.g2": "Ligeramente perturbado (en general utilizable)", "geomag.g1": "Tranquilo (condiciones estables)",
-          "prop.srcHam": "Datos solares · HamQSL (N0NBH)", "prop.srcNoaa": "Datos solares · NOAA SWPC (estado de bandas estimado)", "prop.fetched": " · obtenido al abrir esta página ({t})", "prop.fail": "Datos solares no disponibles temporalmente · usa los enlaces de VOACAP / HamQSL de abajo",
-          "rare.loading": "Consultando spots en directo de DX Summit…", "rare.empty": "Entre los últimos 1.000 spots no hay ahora ninguna estación de prefijo raro / expedición: suelen estar activas de día en su zona horaria y los fines de semana; vuelve a actualizar más tarde.", "rare.ok": "Spots en directo de DX Summit · {n} estaciones raras · actualizado a las {t}", "rare.failEmpty": "DX Summit no responde temporalmente; pulsa «Actualizar» más tarde para reintentarlo.", "rare.failNote": "Falló la consulta de spots en directo",
+          "prop.srcHam": "Datos solares · en directo", "prop.srcNoaa": "Datos solares · en directo (estado de bandas estimado)", "prop.fetched": " · obtenido al abrir esta página ({t})", "prop.fail": "Datos solares no disponibles temporalmente",
+          "nav.gc": "BY en vivo", "sec.gc": "Estaciones BY en el aire", "gcNote.init": "Los spots en directo se cargan automáticamente al llegar aquí…", "gc.refresh": "Actualizar", "gc.thCall": "Indicativo", "gc.thFreq": "Frecuencia MHz", "gc.srcLine": "Spots en directo de DX Summit · última hora · SSB / CW · actualización automática cada 2 min", "gc.thUtc": "Hora UTC", "sec.sp": "Spots enviados por estaciones BY", "sp.sub": "Spots que las estaciones de China continental, Hong Kong y Taiwán enviaron para otras: de un vistazo, quién reporta a quién.", "sp.thSpotter": "Emisor del spot", "sp.thFreq": "Frecuencia MHz", "sp.thDx": "Indicativo reportado", "sp.thUtc": "Hora UTC", "sp.emptyAll": "En la última hora ninguna estación de China continental, Hong Kong o Taiwán ha enviado spots SSB / CW.", "sp.note": "La misma fuente que arriba (spots en directo de DX Summit): solo spots SSB / CW enviados en la última hora por estaciones de China continental, Hong Kong o Taiwán; la estación reportada puede ser cualquier indicativo. Se actualiza junto con la lista superior (cada 2 minutos).",
+          "gc.statTotal": "Estaciones reportadas recientemente · total SSB / CW", "gc.statCn": "China continental · todos los prefijos B", "gc.statHk": "Hong Kong · VR2", "gc.statTw": "Taiwán · BV / BM–BX",
+          "gc.mapTitle": "Mapa de bandas · quién llama CQ y dónde", "gc.mapFoot": "Cada fila es una banda; la posición de cada marcador es la frecuencia real de la estación: de un vistazo, qué bandas están activas y dónde se concentran.",
+          "gc.fAllModes": "Todos los modos", "gc.fAllRegions": "Todas las regiones", "gc.fCn": "Continental", "gc.fHk": "Hong Kong", "gc.fTw": "Taiwán",
+          "gc.regionCn": "China cont.", "gc.regionHk": "Hong Kong", "gc.regionTw": "Taiwán",
+          "gc.note": "Los datos proceden de los spots en directo de DX Summit: solo se muestran estaciones de China continental, Hong Kong y Taiwán reportadas en la última hora (todos los prefijos, SSB / CW), solo con indicativo, frecuencia y hora UTC, con actualización automática cada 2 minutos.",
+          "gc.loading": "Consultando spots en directo…", "gc.ok": "Spots en directo · {n} estaciones en la última hora · actualizado a las {t}", "gc.failNote": "Falló la consulta de spots en directo", "gc.failEmpty": "Los spots en directo no responden temporalmente; pulsa «Actualizar» más tarde para reintentarlo.",
+          "gc.emptyAll": "En la última hora no se ha reportado ninguna estación SSB / CW de China continental, Hong Kong o Taiwán; vuelve a actualizar más tarde.", "gc.emptyFilter": "No hay estaciones con el filtro actual: prueba otro modo / región.",
+          "gc.live": "Llamando CQ ahora", "gc.recent": "Activa recientemente", "gc.earlier": "Spot anterior", "gc.justNow": "ahora mismo", "gc.minAgo": "hace {n} min", "gc.hAgo": "hace {h} h", "gc.hmAgo": "hace {h} h {m} min", "gc.by": "reportada por {by}",
+          "rare.loading": "Consultando spots en directo…", "rare.empty": "Entre los últimos 1.000 spots no hay ahora ninguna estación de prefijo raro / expedición: suelen estar activas de día en su zona horaria y los fines de semana; vuelve a actualizar más tarde.", "rare.ok": "Spots en directo · {n} estaciones raras · actualizado a las {t}", "rare.failEmpty": "Los spots en directo no responden temporalmente; pulsa «Actualizar» más tarde para reintentarlo.", "rare.failNote": "Falló la consulta de spots en directo",
           "gray.sunFmt": "Lat. {lat}° · Lon. {lon}°", "gray.station": "Changsha BD7DT"
         }
       };
@@ -1787,7 +1862,7 @@
       }
       var BINDINGS = [
         [".nav-brand", "brandHtml", "html"],
-        [".nav-links a[href='#about']", "nav.about"], [".nav-links a[href='#results']", "nav.results"], [".nav-links a[href='#records']", "nav.records"], [".nav-links a[href='#calendar']", "nav.calendar"], [".nav-links a[href='#logsearch']", "nav.log"], [".nav-links a[href='#members']", "nav.members"], [".nav-links a[href='#propagation']", "nav.prop"], [".nav-links a[href='#listen']", "nav.listen"], [".nav-links a[href='#dxpeditions']", "nav.dxp"], [".nav-links a[href='#activities']", "nav.activities"], [".nav-links a[href='#qsl']", "nav.qsl"],
+        [".nav-links a[href='#about']", "nav.about"], [".nav-links a[href='#results']", "nav.results"], [".nav-links a[href='#records']", "nav.records"], [".nav-links a[href='#calendar']", "nav.calendar"], [".nav-links a[href='#logsearch']", "nav.log"], [".nav-links a[href='#members']", "nav.members"], [".nav-links a[href='#gconair']", "nav.gc"], [".nav-links a[href='#propagation']", "nav.prop"], [".nav-links a[href='#listen']", "nav.listen"], [".nav-links a[href='#dxpeditions']", "nav.dxp"], [".nav-links a[href='#activities']", "nav.activities"], [".nav-links a[href='#qsl']", "nav.qsl"],
         [".hero-calls .call-chip:nth-child(1)", "chip.contest", "html"], [".hero-calls .call-chip:nth-child(2)", "chip.club", "html"], [".hero-calls .call-chip:nth-child(3)", "chip.grid", "html"],
         [".hero h1", "hero.title", "html"], [".hero .lede", "hero.lede"],
         [".hero-facts .f:nth-child(1) .v", "fact.loc"], [".hero-facts .f:nth-child(3) .v", "fact.zone", "html"], [".hero-facts .f:nth-child(5) .v", "fact.members", "html"],
@@ -1797,7 +1872,7 @@
         ["#rxGrid .rx-card:nth-child(1) .rx-loc", "rx.loc1"], ["#rxGrid .rx-card:nth-child(2) .rx-loc", "rx.loc2"], ["#rxGrid .rx-card:nth-child(3) .rx-loc", "rx.loc3"], ["#rxGrid .rx-card:nth-child(4) .rx-loc", "rx.loc4"], ["#rxGrid .rx-card:nth-child(5) .rx-loc", "rx.loc5"],
         ["#dxpeditions .sec-head h2", "sec.dxp"], ["#activities .sec-head h2", "sec.activities"], ["#qsl .sec-head h2", "sec.qsl"], ["#guestbook .sec-head h2", "sec.guestbook"], ["#guestbookDesc", "guestbook.desc"], ["#guestbookNote", "guestbook.note"],
         ["#results .sec-head .note", "results.note"], ["#records .sec-head .note", "records.note"], ["#calendar .sec-head .note", "calendar.note"], ["#logsearch .sec-head .note", "log.note"], ["#dxpeditions .sec-head .note", "dxp.note"], ["#activities .sec-head .note", "activities.note"],
-        [".about-grid > .card:first-of-type > p:nth-of-type(1)", "about.p1"], [".about-grid > .card:first-of-type > p:nth-of-type(2)", "about.p2", "html"], [".about-grid > .card:first-of-type > p:nth-of-type(3)", "about.p3"], [".about-grid > .card:first-of-type > p:nth-of-type(4)", "about.note", "html"],
+        [".about-grid > .card:first-of-type > p:nth-of-type(1)", "about.p1"], [".about-grid > .card:first-of-type > p:nth-of-type(2)", "about.p2", "html"], [".about-grid > .card:first-of-type > p:nth-of-type(3)", "about.p3"],
         [".about-grid > .card:last-of-type .fact-list li:nth-child(1) .v", "fact.club"], [".about-grid > .card:last-of-type .fact-list li:nth-child(5) .v", "fact.qth"], [".about-grid > .card:last-of-type .fact-list li:nth-child(8) .v", "fact.founded"], [".about-grid > .card:last-of-type .fact-list li:nth-child(9) .v", "fact.qsl"],
         [".station-grid > .card:nth-child(1) h3", "station.h"], [".station-grid > .card:nth-child(1) > p", "station.p", "html"],
         [".station-grid > .card:nth-child(1) .fact-list li:nth-child(1) .v", "st.fixed"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(2) .v", "st.tx"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(3) .v", "st.power"], [".station-grid > .card:nth-child(1) .fact-list li:nth-child(4) .v", "st.assisted"],
@@ -1806,20 +1881,20 @@
         [".station-grid > .card:nth-child(2) .fact-list li .v", "eq.todo"],
         [".station-grid > .card:nth-child(2) > p:nth-of-type(2)", "equip.note", "html"],
         ["#resultSearch", "results.ph", "ph"], ["#resultSearch", "results.ph", "aria"], ["#resultEmpty", "results.empty"], [".chips", "results.filterLabel", "aria"],
-        ["#records > .log-note", "records.foot"],
         [".cd-clock .cd-unit:nth-child(1) .u", "cd.d"], [".cd-clock .cd-unit:nth-child(2) .u", "cd.h"], [".cd-clock .cd-unit:nth-child(3) .u", "cd.m"], [".cd-clock .cd-unit:nth-child(4) .u", "cd.s"], [".cd-clock", "cd.aria", "aria"],
-        ["#calendar .card h3", "sb.h"], ["#calendar .card p", "sb.p", "html"], [".score-links a:nth-child(2)", "sb.wpx"], [".score-links a:nth-child(3)", "sb.cqww"], ["#calendar > .log-note", "calendar.foot"],
-        ["#logInput", "log.ph", "ph"], ["#logInput", "log.ph", "aria"], [".log-form .btn", "log.btn"], ["#logsearch .logbox > .log-note", "log.desc", "html"],
+        ["#calendar .card h3", "sb.h"], ["#calendar .card p", "sb.p", "html"], [".score-links a:nth-child(2)", "sb.wpx"], [".score-links a:nth-child(3)", "sb.cqww"],
+        ["#logInput", "log.ph", "ph"], ["#logInput", "log.ph", "aria"], [".log-form .btn", "log.btn"],
         ["#logsearch .log-table th:nth-child(1)", "log.th1"], ["#logsearch .log-table th:nth-child(2)", "log.th2"], ["#logsearch .log-table th:nth-child(3)", "log.th3"], ["#logsearch .log-table th:nth-child(4)", "log.th4"], ["#logsearch .log-table th:nth-child(5)", "log.th5"], ["#logsearch .log-table th:nth-child(6)", "log.th6"],
-        ["#spotNote", "spotNote.init"], ["#memberSearch", "members.ph", "ph"], ["#memberSearch", "members.ph", "aria"], ["#memberEmpty", "members.empty"], ["#members > .log-note", "members.note"],
+        ["#spotNote", "spotNote.init"], ["#memberSearch", "members.ph", "ph"], ["#memberSearch", "members.ph", "aria"], ["#memberEmpty", "members.empty"],
+        ["#gconair .sec-head h2", "sec.gc"], ["#gcNote", "gcNote.init"], ["#gcRefresh", "gc.refresh"],
+        [".gc-th-call", "gc.thCall"], [".gc-th-freq", "gc.thFreq"], [".gc-th-utc", "gc.thUtc"],
+        [".sp-title-t", "sec.sp"], [".sp-sub", "sp.sub"], [".sp-th-spotter", "sp.thSpotter"], [".sp-th-freq", "sp.thFreq"], [".sp-th-dx", "sp.thDx"], [".sp-th-utc", "sp.thUtc"],
         ["#propNote", "propNote.init"], [".prop-indices .prop-idx:nth-child(1) .lbl", "prop.sfi"], [".prop-indices .prop-idx:nth-child(2) .lbl", "prop.a"], [".prop-indices .prop-idx:nth-child(3) .lbl", "prop.k"],
         [".pb-head span:nth-child(1)", "pb.band"], [".pb-head span:nth-child(2)", "pb.day"], [".pb-head span:nth-child(3)", "pb.night"], ["#propGeomag", "geomag.init"],
-        ["#propagation > .log-note", "prop.note", "html"],
         ["#propagation .card:not(.prop-bands) h3", "gray.h"], ["#propagation .card:not(.prop-bands) > p", "gray.p"], [".gray-wrap img", "gray.alt", "alt"],
         [".gray-meta > span:nth-child(1)", "gray.utcHtml", "html"], [".gray-meta > span:nth-child(2)", "gray.sunHtml", "html"], [".gray-meta > span:nth-child(3)", "gray.staHtml", "html"],
         [".live-head h3", "rare.h"], ["#rareNote", "rareNote.init"], ["#rareRefresh", "rare.refresh"],
         ["#rareResults th:nth-child(1)", "rare.th1"], ["#rareResults th:nth-child(2)", "rare.th2"], ["#rareResults th:nth-child(3)", "rare.th3"], ["#rareResults th:nth-child(4)", "rare.th4"], ["#rareResults th:nth-child(5)", "rare.th5"], ["#rareResults th:nth-child(6)", "rare.th6"],
-        ["#dxpeditions .logbox > .log-note", "rare.note"], ["#dxpeditions > .log-note", "dxp.foot", "html"],
         [".acts .cal li:nth-child(1) h3", "act1.h"], [".acts .cal li:nth-child(1) p", "act1.p", "html"], [".acts .cal li:nth-child(2) h3", "act2.h"], [".acts .cal li:nth-child(2) p", "act2.p", "html"], [".acts .cal li:nth-child(3) h3", "act3.h"], [".acts .cal li:nth-child(3) p", "act3.p", "html"], [".acts .cal li:nth-child(4) h3", "act4.h"], [".acts .cal li:nth-child(4) p", "act4.p", "html"], [".acts .cal li:nth-child(5) h3", "act5.h"], [".acts .cal li:nth-child(5) p", "act5.p", "html"],
         [".acts .cal li:nth-child(-n+4) .when .lbl", "act.lastweekend"], [".acts .cal li:nth-child(5) .when .m", "act.allyear"], [".acts .cal li:nth-child(5) .when .lbl", "act.irregular"],
         [".act-photos figure:nth-child(1) img", "cap1.alt", "alt"], [".act-photos figure:nth-child(1) figcaption", "cap1"], [".act-photos figure:nth-child(2) img", "cap2.alt", "alt"], [".act-photos figure:nth-child(2) figcaption", "cap2"],
@@ -2496,6 +2571,142 @@
       }, { rootMargin: "300px" });
       rareObs.observe(document.getElementById("dxpeditions"));
 
+      /* ---------- BY在线电台 + 中国电台发出的 Spot（SSB / CW · 最近 1 小时 · 每 2 分钟刷新） ---------- */
+      var GC_WINDOW_MIN = 60; /* 最近 1 小时 */
+      var gcRows = [];        /* 被 spot 的 BY 台 {call, freq, ts, timeStr} */
+      var spRows = [];        /* BY 台发出的 spot {spotter, freq, dx, ts, timeStr} */
+      var gcLoaded = false, gcBusy = false, gcStarted = false;
+      function gcRegionOf(s) {
+        var c = (s.dx_country || "").toLowerCase();
+        if (c.indexOf("hong kong") >= 0) return "HK";
+        if (c.indexOf("taiwan") >= 0) return "TW";
+        if (c.indexOf("china") >= 0) return "CN";
+        var call = (s.dx_call || "").toUpperCase();
+        if (/^VR/.test(call)) return "HK";
+        if (/^BV/.test(call)) return "TW";
+        if (/^B[A-Z0-9]/.test(call)) return "CN";
+        return null;
+      }
+      /* 接口不返回 spotter 的国家，只能按呼号前缀判断：VR2 香港；BM–BX 台湾；其余 B 字头大陆 */
+      function spRegionOf(call) {
+        var c = (call || "").toUpperCase().replace(/-@$/, "").split("/")[0];
+        if (/^VR/.test(c)) return "HK";
+        if (/^B[MNOPQUVWX]/.test(c)) return "TW";
+        if (/^B[A-Z0-9]/.test(c)) return "CN";
+        return null;
+      }
+      function gcAgeMin(ts) { return Math.max(0, Math.round((Date.now() - ts) / 60000)); }
+      function utcTimeOf(t) { return (t || "").slice(11, 16); }
+      function freqCell(fq, freq) {
+        fq.appendChild(document.createTextNode((freq / 1000).toFixed(3)));
+        var un = document.createElement("span"); un.className = "unit"; un.textContent = "MHz"; fq.appendChild(un);
+      }
+      function renderGc() {
+        var grid = document.getElementById("gcGrid");
+        var empty = document.getElementById("gcEmpty");
+        grid.innerHTML = "";
+        empty.classList.remove("show");
+        if (!gcRows.length) {
+          if (gcLoaded) { empty.textContent = t("gc.emptyAll"); empty.classList.add("show"); }
+          return;
+        }
+        gcRows.forEach(function (r) {
+          var row = document.createElement("div");
+          row.className = "by-row";
+          var call = document.createElement("span"); call.className = "by-call"; call.textContent = r.call;
+          var fq = document.createElement("span"); fq.className = "by-freq"; freqCell(fq, r.freq);
+          var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
+          row.appendChild(call); row.appendChild(fq); row.appendChild(tm);
+          grid.appendChild(row);
+        });
+      }
+      function renderSp() {
+        var grid = document.getElementById("spGrid");
+        var empty = document.getElementById("spEmpty");
+        grid.innerHTML = "";
+        empty.classList.remove("show");
+        if (!spRows.length) {
+          if (gcLoaded) { empty.textContent = t("sp.emptyAll"); empty.classList.add("show"); }
+          return;
+        }
+        spRows.forEach(function (r) {
+          var row = document.createElement("div");
+          row.className = "sp-row";
+          var sc = document.createElement("span"); sc.className = "by-call"; sc.textContent = r.spotter;
+          var fq = document.createElement("span"); fq.className = "by-freq"; freqCell(fq, r.freq);
+          var dx = document.createElement("span"); dx.className = "by-dx"; dx.textContent = r.dx;
+          var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
+          row.appendChild(sc); row.appendChild(fq); row.appendChild(dx); row.appendChild(tm);
+          grid.appendChild(row);
+        });
+      }
+      function loadGc() {
+        if (gcBusy) return;
+        gcBusy = true;
+        var note = document.getElementById("gcNote");
+        window.__gcNote = { k: "gc.loading" };
+        note.textContent = t("gc.loading");
+        fetchT("https://www.dxsummit.fi/api/v1/spots?limit=1000", 12000).then(function (r) { return r.json(); }).then(function (spots) {
+          var seen = {}, rows = [], seenSp = {}, srows = [];
+          spots.forEach(function (s) {
+            var ts = new Date((s.time || "") + "Z").getTime();
+            if (!ts || gcAgeMin(ts) > GC_WINDOW_MIN) return;
+            var mode = spotMode(s);
+            if (mode !== "SSB" && mode !== "CW") return;
+            var timeStr = utcTimeOf(s.time);
+            var dxCall = (s.dx_call || "").toUpperCase();
+            /* 列表 1：BY 台被 spot（每台只取最新一条） */
+            if (dxCall && !seen[dxCall] && gcRegionOf(s)) {
+              seen[dxCall] = true;
+              rows.push({ call: dxCall, freq: s.frequency, ts: ts, timeStr: timeStr });
+            }
+            /* 列表 2：BY 台发出的 spot（被 spot 的台不限呼号） */
+            var spotter = (s.de_call || "").toUpperCase().replace(/-@$/, "");
+            if (spotter && dxCall && spRegionOf(spotter)) {
+              var key = spotter + "|" + dxCall + "|" + s.frequency;
+              if (!seenSp[key]) {
+                seenSp[key] = true;
+                srows.push({ spotter: spotter.split("/")[0], freq: s.frequency, dx: dxCall, ts: ts, timeStr: timeStr });
+              }
+            }
+          });
+          rows.sort(function (a, b) { return b.ts - a.ts; });
+          gcRows = rows.slice(0, 60);
+          srows.sort(function (a, b) { return b.ts - a.ts; });
+          spRows = srows.slice(0, 60);
+          gcLoaded = true;
+          renderGc();
+          renderSp();
+          var now = new Date();
+          var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
+          window.__gcNote = { k: "gc.ok", v: { n: gcRows.length, t: hh + ":" + mm } };
+          note.textContent = tf(window.__gcNote.k, window.__gcNote.v);
+        }).catch(function () {
+          var empty = document.getElementById("gcEmpty");
+          var spEmpty = document.getElementById("spEmpty");
+          if (!gcLoaded) {
+            empty.textContent = t("gc.failEmpty"); empty.classList.add("show");
+            spEmpty.textContent = t("gc.failEmpty"); spEmpty.classList.add("show");
+          }
+          window.__gcNote = { k: "gc.failNote" };
+          note.textContent = t("gc.failNote");
+        }).then(function () { gcBusy = false; });
+      }
+      document.getElementById("gcRefresh").addEventListener("click", loadGc);
+      renderGc();
+      renderSp();
+      var gcObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting && !gcStarted) {
+            gcStarted = true;
+            loadGc();
+            setInterval(loadGc, 120000);
+            gcObs.disconnect();
+          }
+        });
+      }, { rootMargin: "300px" });
+      gcObs.observe(document.getElementById("gconair"));
+
 
       /* ---------- 俱乐部纪录墙 ---------- */
       function renderRecords() {
@@ -2740,6 +2951,10 @@
         else if (!propStarted) document.getElementById("propNote").textContent = t("propNote.init");
         if (window.__rareNote) document.getElementById("rareNote").textContent = tf(window.__rareNote.k, window.__rareNote.v || {});
         else if (!rareStarted) document.getElementById("rareNote").textContent = t("rareNote.init");
+        if (window.__gcNote) document.getElementById("gcNote").textContent = tf(window.__gcNote.k, window.__gcNote.v || {});
+        else if (!gcStarted) document.getElementById("gcNote").textContent = t("gcNote.init");
+        renderGc();
+        renderSp();
       };
 
       /* ---------- 入场动效 ---------- */
