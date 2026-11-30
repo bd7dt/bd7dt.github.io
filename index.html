@@ -690,8 +690,29 @@
           <span class="idx">10</span><h2>访客留言板</h2><span class="en">Guestbook</span>
         </div>
         <div class="card rv">
-          <p id="guestbookDesc">用 GitHub 账号登录即可留言、回复和点赞，欢迎各路电台朋友来坐坐</p>
-          <div id="giscusWrap"></div>
+          <p id="guestbookDesc">无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐</p>
+          <div id="graphcomment" style="min-height: 450px;"></div>
+          <script>
+            /* ===== 访客留言板 · GraphComment 官方嵌入代码（免登录） ===== */
+            var __semio__params = {
+              graphcommentId: "bd7dt",
+              behaviour: {
+                uid: "guestbook"
+              }
+            };
+            function __semio__onload() {
+              __semio__gc_graphlogin(__semio__params);
+            }
+            (function () {
+              var gc = document.createElement("script");
+              gc.type = "text/javascript";
+              gc.async = true;
+              gc.onload = __semio__onload;
+              gc.defer = true;
+              gc.src = "https://integration.graphcomment.com/gc_graphlogin.js?" + Date.now();
+              (document.getElementsByTagName("head")[0] || document.getElementsByTagName("body")[0]).appendChild(gc);
+            })();
+          </script>
         </div>
       </section>
 
@@ -749,7 +770,7 @@
           "hero.lede": "一群热爱 DX 远程通联的湖南火腿，2017 年 3 月在长沙结社。从湘野的田埂与山丘出发，用电波结交全世界——CQWW 与 CQ WPX 的 48 小时里，波段上见。",
           "fact.loc": "长沙 · 湖南", "fact.zone": "<span class='mono'>24</span> 区", "fact.members": "<span class='mono'>12</span> 人",
           "stat.1": "历史最佳成绩 · CQ WPX SSB 2023（B7C）", "stat.2": "本站可查 QSO · 两份官方公开日志", "stat.3": "次 CQWW / CQ WPX 完赛记录（2019–2024）", "stat.4": "俱乐部成员 · 长沙 OL67DN", "visit.total": "累计访问", "visit.visitors": "累计访客", "visit.online": "实时在线",
-          "sec.about": "俱乐部介绍", "sec.results": "竞赛成绩", "sec.records": "俱乐部纪录墙", "sec.calendar": "竞赛日历与倒计时", "sec.log": "日志查询", "sec.members": "成员与上台动态", "sec.prop": "传播预测", "sec.dxp": "DX 远征动态", "sec.activities": "俱乐部活动", "sec.qsl": "QSL 与联系", "sec.guestbook": "访客留言板", "guestbook.desc": "用 GitHub 账号登录即可留言、回复和点赞，欢迎各路电台朋友来坐坐",
+          "sec.about": "俱乐部介绍", "sec.results": "竞赛成绩", "sec.records": "俱乐部纪录墙", "sec.calendar": "竞赛日历与倒计时", "sec.log": "日志查询", "sec.members": "成员与上台动态", "sec.prop": "传播预测", "sec.dxp": "DX 远征动态", "sec.activities": "俱乐部活动", "sec.qsl": "QSL 与联系", "sec.guestbook": "访客留言板", "guestbook.desc": "无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐",
           "results.note": "数据来自 CQWW / CQ WPX 官方成绩库", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29 · 来源见栏末", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
           "about.p1": "湘野DX俱乐部（Hunan Field DX Club）成立于 2017 年 3 月，由一群热衷于 DX 远程通联的业余无线电爱好者在湖南长沙创立。俱乐部的初衷很简单：通过电波，结交世界各地的火腿朋友。",
           "about.p2": "俱乐部以参加全球各类业余无线电竞赛为核心活动——CQ World Wide DX Contest（CQWW）与 CQ WPX Contest 是每年雷打不动的主战场，竞赛呼号 <span class='mono'>B7C</span>、俱乐部呼号 <span class='mono'>BD7DT</span> 多人轮换操作，在 48 小时里向全世界喊话。在一次次比赛中，成员打磨个人操作技能，也持续升级团队的电台与天线配置。",
@@ -827,7 +848,7 @@
           "hero.lede": "A group of Hunan hams who love working DX, founded in Changsha in March 2017. From the fields and hills of Hunan we make friends all over the world by radio — see you on the bands during the 48 hours of CQWW and CQ WPX.",
           "fact.loc": "Changsha · Hunan", "fact.zone": "Zone <span class='mono'>24</span>", "fact.members": "<span class='mono'>12</span> members",
           "stat.1": "Best score ever · CQ WPX SSB 2023 (B7C)", "stat.2": "QSOs searchable here · two official public logs", "stat.3": "CQWW / CQ WPX contest finishes (2019–2024)", "stat.4": "Club members · Changsha OL67DN", "visit.total": "Total visits", "visit.visitors": "Total visitors", "visit.online": "Online now",
-          "sec.about": "About the Club", "sec.results": "Contest Results", "sec.records": "Club Records", "sec.calendar": "Contest Calendar & Countdown", "sec.log": "Log Search", "sec.members": "Members · On Air", "sec.prop": "Propagation", "sec.dxp": "DXpeditions", "sec.activities": "Activities", "sec.qsl": "QSL & Contact", "sec.guestbook": "Guestbook", "guestbook.desc": "Sign in with GitHub to leave a message, reply and react. All radio friends are welcome.",
+          "sec.about": "About the Club", "sec.results": "Contest Results", "sec.records": "Club Records", "sec.calendar": "Contest Calendar & Countdown", "sec.log": "Log Search", "sec.members": "Members · On Air", "sec.prop": "Propagation", "sec.dxp": "DXpeditions", "sec.activities": "Activities", "sec.qsl": "QSL & Contact", "sec.guestbook": "Guestbook", "guestbook.desc": "No login needed — just leave your name (callsign welcome) to post and reply. All radio friends are welcome.",
           "results.note": "From the official CQWW / CQ WPX score databases", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29 · sources at the end of this section", "activities.note": "Fixed annual schedule; exact dates per club announcements",
           "about.p1": "The Hunan Field DX Club was founded in March 2017 in Changsha, Hunan, by a group of amateur radio enthusiasts devoted to DX — long-distance contacts. The idea behind the club is simple: make friends with hams all over the world through radio waves.",
           "about.p2": "Contesting is the club's core activity — the CQ World Wide DX Contest (CQWW) and the CQ WPX Contest are our unmissable annual battlegrounds. Operating in rotation under the contest callsign <span class='mono'>B7C</span> and the club callsign <span class='mono'>BD7DT</span>, members take turns at the radio for 48 hours, calling the whole world. Contest after contest, members sharpen their operating skills while the team keeps upgrading its station and antennas.",
@@ -905,7 +926,7 @@
           "hero.lede": "DX遠距離通信を愛する湖南省のハムたちが、2017年3月に長沙で結成したクラブです。湖南の野山から電波で世界中とつながります。CQWWとCQ WPXの48時間、バンドでお会いしましょう。",
           "fact.loc": "長沙・湖南省", "fact.zone": "ゾーン <span class='mono'>24</span>", "fact.members": "メンバー <span class='mono'>12</span> 名",
           "stat.1": "クラブ最高スコア · CQ WPX SSB 2023（B7C）", "stat.2": "サイトで検索できるQSO · 公式公開ログ2件分", "stat.3": "CQWW / CQ WPX 完走記録（2019–2024）", "stat.4": "クラブメンバー · 長沙 OL67DN", "visit.total": "累計アクセス", "visit.visitors": "累計訪問者", "visit.online": "オンライン中",
-          "sec.about": "クラブ紹介", "sec.results": "コンテスト成績", "sec.records": "クラブ記録ウォール", "sec.calendar": "コンテストカレンダーとカウントダウン", "sec.log": "ログ検索", "sec.members": "メンバーと運用状況", "sec.prop": "伝搬予報", "sec.dxp": "DXペディション", "sec.activities": "クラブ活動", "sec.qsl": "QSLと連絡先", "sec.guestbook": "ゲストブック", "guestbook.desc": "GitHub アカウントでログインして、メッセージや返信、リアクションができます。無線仲間の皆さん、ぜひどうぞ。",
+          "sec.about": "クラブ紹介", "sec.results": "コンテスト成績", "sec.records": "クラブ記録ウォール", "sec.calendar": "コンテストカレンダーとカウントダウン", "sec.log": "ログ検索", "sec.members": "メンバーと運用状況", "sec.prop": "伝搬予報", "sec.dxp": "DXペディション", "sec.activities": "クラブ活動", "sec.qsl": "QSLと連絡先", "sec.guestbook": "ゲストブック", "guestbook.desc": "ログイン不要 — 名前（コールサイン歓迎）を入れるだけで投稿・返信できます。無線仲間の皆さん、ぜひどうぞ。",
           "results.note": "CQWW / CQ WPX公式成績データベースより", "records.note": "大会＋モード別、本サイトで確認済みの最高成績", "calendar.note": "時刻はすべてUTC · カレンダーは2026-11-29確認", "log.note": "B7C / BD7DTとの交信記録を確認", "dxp.note": "データは2026-11-29確認 · 出典は欄末", "activities.note": "年間の固定スケジュール。具体的な日程はクラブの通知に従います",
           "about.p1": "湘野DXクラブ（Hunan Field DX Club）は2017年3月、DX（遠距離通信）を愛するアマチュア無線家たちによって湖南省長沙市に設立されました。クラブの原点はシンプルです。電波を通じて世界中のハムと友達になること。",
           "about.p2": "クラブの中心活動はコンテストへの参加です。CQ World Wide DX Contest（CQWW）とCQ WPX Contestは毎年欠かせない主戦場で、コンテストコール <span class='mono'>B7C</span> とクラブコール <span class='mono'>BD7DT</span> を使い、メンバーが交代で48時間運用し、世界中に呼びかけます。大会を重ねるごとに個人の技量を磨き、チームの設備とアンテナも進化させ続けています。",
@@ -983,7 +1004,7 @@
           "hero.lede": "Un grupo de radioaficionados de Hunan apasionados por el DX, fundado en Changsha en marzo de 2017. Desde los campos y las colinas de Hunan hacemos amigos en todo el mundo a través de la radio: nos escuchamos en las bandas durante las 48 horas del CQWW y el CQ WPX.",
           "fact.loc": "Changsha · Hunan", "fact.zone": "Zona <span class='mono'>24</span>", "fact.members": "<span class='mono'>12</span> miembros",
           "stat.1": "Mejor puntuación histórica · CQ WPX SSB 2023 (B7C)", "stat.2": "QSO consultables aquí · dos logs públicos oficiales", "stat.3": "participaciones completadas en CQWW / CQ WPX (2019–2024)", "stat.4": "Miembros del club · Changsha OL67DN", "visit.total": "Visitas totales", "visit.visitors": "Visitantes totales", "visit.online": "En línea ahora",
-          "sec.about": "Sobre el club", "sec.results": "Resultados de concursos", "sec.records": "Salón de récords", "sec.calendar": "Calendario de concursos y cuenta atrás", "sec.log": "Buscar en el log", "sec.members": "Miembros y actividad", "sec.prop": "Propagación", "sec.dxp": "Expediciones DX", "sec.activities": "Actividades", "sec.qsl": "QSL y contacto", "sec.guestbook": "Libro de visitas", "guestbook.desc": "Inicia sesión con GitHub para dejar un mensaje, responder y reaccionar. Todos los amigos de la radio son bienvenidos.",
+          "sec.about": "Sobre el club", "sec.results": "Resultados de concursos", "sec.records": "Salón de récords", "sec.calendar": "Calendario de concursos y cuenta atrás", "sec.log": "Buscar en el log", "sec.members": "Miembros y actividad", "sec.prop": "Propagación", "sec.dxp": "Expediciones DX", "sec.activities": "Actividades", "sec.qsl": "QSL y contacto", "sec.guestbook": "Libro de visitas", "guestbook.desc": "Sin iniciar sesión: deja tu nombre (con indicativo si quieres) para publicar y responder. Todos los amigos de la radio son bienvenidos.",
           "results.note": "Datos de las bases oficiales de resultados de CQWW / CQ WPX", "records.note": "Mejor puntuación verificada del sitio por concurso y modo", "calendar.note": "Todas las horas en UTC · calendario verificado el 2026-11-29", "log.note": "Consulta tus contactos con B7C / BD7DT", "dxp.note": "Datos verificados el 2026-11-29 · fuentes al final de la sección", "activities.note": "Programa anual fijo; las fechas exactas, según los avisos del club",
           "about.p1": "El Hunan Field DX Club fue fundado en marzo de 2017 en Changsha, Hunan, por un grupo de radioaficionados apasionados por el DX, los contactos a larga distancia. La idea del club es sencilla: hacer amigos entre radioaficionados de todo el mundo a través de las ondas de radio.",
           "about.p2": "La actividad principal del club son los concursos: el CQ World Wide DX Contest (CQWW) y el CQ WPX Contest son nuestro campo de batalla anual imprescindible. Con el indicativo de concurso <span class='mono'>B7C</span> y el del club <span class='mono'>BD7DT</span>, los miembros se turnan ante la radio durante 48 horas llamando al mundo entero. Concurso tras concurso, cada uno pule su técnica de operación mientras el equipo sigue mejorando la estación y las antenas.",
@@ -1175,39 +1196,11 @@
         if (save) { try { localStorage.setItem("bd7dt-lang", l); } catch (e) {} }
         applyStatic();
         if (typeof window.__rerender === "function") window.__rerender();
-        if (typeof window.__loadGiscus === "function") window.__loadGiscus();
       }
       document.querySelectorAll(".lang-switch button").forEach(function (btn) {
         btn.addEventListener("click", function () { setLang(btn.getAttribute("data-lang"), true); });
       });
       applyStatic();
-
-      /* ===== 访客留言板 · Giscus（GitHub Discussions）
-         data-lang 随当前界面语言：zh→zh-CN、en→en、ja→ja、es→es；
-         setLang 切换语言时会调用 __loadGiscus 重新加载组件。 ===== */
-      var GISCUS_LANG = { zh: "zh-CN", en: "en", ja: "ja", es: "es" };
-      window.__loadGiscus = function () {
-        var wrap = document.getElementById("giscusWrap");
-        if (!wrap) return;
-        wrap.innerHTML = "";
-        var s = document.createElement("script");
-        s.src = "https://giscus.app/client.js";
-        s.setAttribute("data-repo", "bd7dt/bd7dt.github.io");
-        s.setAttribute("data-repo-id", "R_kgDOWAygoQ");
-        s.setAttribute("data-category", "Announcements");
-        s.setAttribute("data-category-id", "DIC_kwDOWAygoc4DMRm-");
-        s.setAttribute("data-mapping", "pathname");
-        s.setAttribute("data-strict", "0");
-        s.setAttribute("data-reactions-enabled", "1");
-        s.setAttribute("data-emit-metadata", "0");
-        s.setAttribute("data-input-position", "bottom");
-        s.setAttribute("data-theme", "dark");
-        s.setAttribute("data-lang", GISCUS_LANG[LANG] || "zh-CN");
-        s.setAttribute("crossorigin", "anonymous");
-        s.async = true;
-        wrap.appendChild(s);
-      };
-      window.__loadGiscus();
     </script>
 
     <script>
@@ -2115,6 +2108,9 @@
         document.head.appendChild(bszScript);
 
         /* 实时在线：Ably presence，频道 bd7dt-online。
+           使用新版 SDK ably.min-3.js（全局对象 AblyPubSub）：旧版
+           ably.min-1.js 与当前账户不兼容（错误 40168 MAU pricing），
+           新版改用 AblyPubSub.createClient 连接。
            使用的密钥 bd7dt-web 是 Ably 后台专门新建的受限密钥：能力仅
            Subscribe + Presence（无 Publish / History / Admin），且资源
            限制为仅 bd7dt-online 一个频道——即使被提取也只能订阅这一个
@@ -2123,32 +2119,38 @@
         var onlineEl = document.getElementById("vsOnline");
         function showOnline(n) { if (onlineEl) onlineEl.textContent = fmt(n); }
         function initAbly() {
-          if (typeof Ably === "undefined") { if (onlineEl) onlineEl.textContent = "—"; return; }
+          if (typeof AblyPubSub === "undefined") { if (onlineEl) onlineEl.textContent = "—"; return; }
           try {
-            var realtime = new Ably.Realtime({
+            var realtime = AblyPubSub.createClient({
               key: "s7j9ug.JuDj9A:bIz8P1oK-K-Rk3fOgLhm-puOLzkgqXYAZXJFA6mATD4",
               clientId: "web-" + Math.random().toString(36).slice(2, 10)
             });
             var channel = realtime.channels.get("bd7dt-online");
             function refresh() {
-              channel.presence.get(function (err, members) {
-                if (!err && members) showOnline(members.length);
-              });
+              try {
+                var r = channel.presence.get();
+                if (r && typeof r.then === "function") {
+                  r.then(function (members) { if (members) showOnline(members.length); }, function () {});
+                }
+              } catch (e) {}
             }
             realtime.connection.on("connected", function () {
-              channel.presence.enter();
+              try {
+                var ep = channel.presence.enter();
+                if (ep && typeof ep.catch === "function") ep.catch(function () {});
+              } catch (e) {}
               refresh();
             });
             realtime.connection.on("failed", function () {
               if (onlineEl) onlineEl.textContent = "—";
             });
-            channel.presence.subscribe(["enter", "leave", "present", "update"], refresh);
+            channel.presence.subscribe(function () { refresh(); });
           } catch (e) {
             if (onlineEl) onlineEl.textContent = "—";
           }
         }
         var ablyScript = document.createElement("script");
-        ablyScript.src = "https://cdn.ably.com/lib/ably.min-1.js";
+        ablyScript.src = "https://cdn.ably.com/lib/ably.min-3.js";
         ablyScript.onload = initAbly;
         ablyScript.onerror = function () { if (onlineEl) onlineEl.textContent = "—"; };
         document.head.appendChild(ablyScript);
