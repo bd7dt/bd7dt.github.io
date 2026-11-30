@@ -358,10 +358,13 @@
 
       /* ---------- BY on air (simple callsign + frequency list) ---------- */
       .by-list { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-      .by-head, .by-row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; padding: .75rem 1.25rem; }
+      .by-head, .by-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 1rem; align-items: baseline; padding: .75rem 1.25rem; }
       .by-head { font-family: "JetBrains Mono", monospace; font-size: .72rem; letter-spacing: .14em; color: var(--ink-dim); text-transform: uppercase; border-bottom: 1px solid var(--line-bright); }
-      .by-head .gc-th-freq, .by-head .gc-th-utc { text-align: right; }
+      .by-head .gc-th-freq, .by-head .gc-th-spotter, .by-head .gc-th-utc { text-align: right; }
       .by-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .by-row .by-spotter { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 1.02rem; color: var(--amber); letter-spacing: .01em; white-space: nowrap; }
+      .by-row, .sp-row { row-gap: .3rem; }
+      .spot-info { grid-column: 1 / -1; font-size: .84rem; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
       /* ---------- spotter list (spots sent by BY stations) ---------- */
       .sp-title { font-size: 1.28rem; font-weight: 900; margin: 2.2rem 0 .3rem; }
       .sp-title .en { font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-dim); margin-left: .7rem; font-weight: 700; }
@@ -375,7 +378,7 @@
       .sp-row .by-dx { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.08rem; color: var(--amber); letter-spacing: .01em; }
       .sp-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .88rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
       .sp-note { color: var(--ink-soft); font-size: .88rem; margin: .85rem 0 0; }
-      @media (max-width: 560px) { .by-head, .by-row, .sp-head, .sp-row { padding-left: .8rem; padding-right: .8rem; } .sp-row .by-call, .sp-row .by-freq, .sp-row .by-dx { font-size: .98rem; } }
+      @media (max-width: 560px) { .by-head, .by-row, .sp-head, .sp-row { padding-left: .8rem; padding-right: .8rem; gap: .6rem; } .sp-row .by-call, .sp-row .by-freq, .sp-row .by-dx { font-size: .98rem; } .by-row .by-call { font-size: 1.12rem; } .by-row .by-freq { font-size: 1.12rem; } .by-row .by-spotter { font-size: .92rem; } }
       .by-row + .by-row { border-top: 1px dashed var(--line); }
       .by-row .by-call { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; letter-spacing: .01em; }
       .by-row .by-freq { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; color: var(--cyan); font-variant-numeric: tabular-nums; }
@@ -811,7 +814,7 @@
           <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
         </div>
         <div class="by-list rv">
-          <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-utc">UTC 时间</span></div>
+          <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-spotter">发出 Spot</span><span class="gc-th-utc">UTC 时间</span></div>
           <div id="gcGrid"></div>
         </div>
         <p class="empty" id="gcEmpty"></p>
@@ -1923,7 +1926,7 @@
         ["#logsearch .log-table th:nth-child(1)", "log.th1"], ["#logsearch .log-table th:nth-child(2)", "log.th2"], ["#logsearch .log-table th:nth-child(3)", "log.th3"], ["#logsearch .log-table th:nth-child(4)", "log.th4"], ["#logsearch .log-table th:nth-child(5)", "log.th5"], ["#logsearch .log-table th:nth-child(6)", "log.th6"],
         ["#spotNote", "spotNote.init"], ["#memberSearch", "members.ph", "ph"], ["#memberSearch", "members.ph", "aria"], ["#memberEmpty", "members.empty"],
         ["#gconair .sec-head h2", "sec.gc"], ["#gcNote", "gcNote.init"], ["#gcRefresh", "gc.refresh"],
-        [".gc-th-call", "gc.thCall"], [".gc-th-freq", "gc.thFreq"], [".gc-th-utc", "gc.thUtc"],
+        [".gc-th-call", "gc.thCall"], [".gc-th-freq", "gc.thFreq"], [".gc-th-spotter", "sp.thSpotter"], [".gc-th-utc", "gc.thUtc"],
         [".sp-title-t", "sec.sp"], [".sp-sub", "sp.sub"], [".sp-th-spotter", "sp.thSpotter"], [".sp-th-freq", "sp.thFreq"], [".sp-th-dx", "sp.thDx"], [".sp-th-utc", "sp.thUtc"],
         ["#propNote", "propNote.init"], [".prop-indices .prop-idx:nth-child(1) .lbl", "prop.sfi"], [".prop-indices .prop-idx:nth-child(2) .lbl", "prop.a"], [".prop-indices .prop-idx:nth-child(3) .lbl", "prop.k"],
         [".pb-head span:nth-child(1)", "pb.band"], [".pb-head span:nth-child(2)", "pb.day"], [".pb-head span:nth-child(3)", "pb.night"], ["#propGeomag", "geomag.init"],
@@ -2615,8 +2618,8 @@
 
       /* ---------- BY在线电台 + BY电台发出的 Spot（SSB / CW / 数字模式 · 最近 1 小时 · 每 2 分钟刷新） ---------- */
       var GC_WINDOW_MIN = 60; /* 最近 1 小时 */
-      var gcRows = [];        /* 被 spot 的 BY 台 {call, freq, ts, timeStr} */
-      var spRows = [];        /* BY 台发出的 spot {spotter, freq, dx, ts, timeStr} */
+      var gcRows = [];        /* 被 spot 的 BY 台 {call, freq, spotter, info, ts, timeStr} */
+      var spRows = [];        /* BY 台发出的 spot {spotter, freq, dx, info, ts, timeStr} */
       var gcLoaded = false, gcBusy = false, gcStarted = false;
       function gcRegionOf(s) {
         var c = (s.dx_country || "").toLowerCase();
@@ -2657,8 +2660,10 @@
           row.className = "by-row";
           var call = document.createElement("span"); call.className = "by-call"; call.textContent = r.call;
           var fq = document.createElement("span"); fq.className = "by-freq"; freqCell(fq, r.freq);
+          var sp = document.createElement("span"); sp.className = "by-spotter"; sp.textContent = r.spotter || "—";
           var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
-          row.appendChild(call); row.appendChild(fq); row.appendChild(tm);
+          row.appendChild(call); row.appendChild(fq); row.appendChild(sp); row.appendChild(tm);
+          if (r.info) { var inf = document.createElement("span"); inf.className = "spot-info"; inf.textContent = r.info; row.appendChild(inf); }
           grid.appendChild(row);
         });
       }
@@ -2679,6 +2684,7 @@
           var dx = document.createElement("span"); dx.className = "by-dx"; dx.textContent = r.dx;
           var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
           row.appendChild(sc); row.appendChild(fq); row.appendChild(dx); row.appendChild(tm);
+          if (r.info) { var inf = document.createElement("span"); inf.className = "spot-info"; inf.textContent = r.info; row.appendChild(inf); }
           grid.appendChild(row);
         });
       }
@@ -2700,7 +2706,7 @@
             /* 列表 1：BY 台被 spot（每台只取最新一条） */
             if (dxCall && !seen[dxCall] && gcRegionOf(s)) {
               seen[dxCall] = true;
-              rows.push({ call: dxCall, freq: s.frequency, ts: ts, timeStr: timeStr });
+              rows.push({ call: dxCall, freq: s.frequency, spotter: (s.de_call || "").toUpperCase().replace(/-@$/, "").split("/")[0], info: (s.info || "").trim(), ts: ts, timeStr: timeStr });
             }
             /* 列表 2：BY 台发出的 spot（被 spot 的台不限呼号） */
             var spotter = (s.de_call || "").toUpperCase().replace(/-@$/, "");
@@ -2708,7 +2714,7 @@
               var key = spotter + "|" + dxCall + "|" + s.frequency;
               if (!seenSp[key]) {
                 seenSp[key] = true;
-                srows.push({ spotter: spotter.split("/")[0], freq: s.frequency, dx: dxCall, ts: ts, timeStr: timeStr });
+                srows.push({ spotter: spotter.split("/")[0], freq: s.frequency, dx: dxCall, info: (s.info || "").trim(), ts: ts, timeStr: timeStr });
               }
             }
           });
