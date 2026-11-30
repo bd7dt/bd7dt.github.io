@@ -277,6 +277,20 @@
       .rx-card .rx-call { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; color: var(--cyan); letter-spacing: .01em; }
       .rx-card .rx-loc { color: var(--ink-soft); font-size: .92rem; font-weight: 700; }
       .rx-card .rx-freq { font-family: "JetBrains Mono", monospace; font-size: .82rem; font-weight: 700; color: var(--amber); letter-spacing: .06em; margin-top: .35rem; }
+      .rx-listen-btn { display: inline-flex; align-items: center; gap: .6rem; font: inherit; font-weight: 900; font-size: 1.08rem; cursor: pointer; background: var(--cyan); color: #04222b; border: 1px solid var(--cyan); border-radius: 6px; padding: .8rem 1.7rem; margin-bottom: 1rem; box-shadow: var(--glow); }
+      .rx-listen-btn:hover { background: #7deeff; }
+      .rx-listen-btn .rx-play { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid #04222b; flex: none; }
+      .rx-badge { display: inline-flex; align-items: center; gap: .45rem; align-self: flex-start; font-size: .8rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line); margin-top: .45rem; }
+      .rx-badge[hidden] { display: none; }
+      .rx-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-dim); display: inline-block; flex: none; }
+      .rx-badge.is-free { color: var(--green); border-color: rgba(82,255,168,.4); background: rgba(82,255,168,.08); }
+      .rx-badge.is-free i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+      .rx-badge.is-full { color: var(--amber); border-color: rgba(255,180,84,.4); background: rgba(255,180,84,.08); }
+      .rx-badge.is-full i { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+      .rx-badge.is-off { color: var(--ink-dim); border-color: var(--line); background: rgba(95,116,136,.08); }
+      .rx-badge.is-off i { background: var(--ink-dim); }
+      .rx-status-line { margin: .85rem 0 0; color: var(--ink-dim); font-size: .8rem; }
+      .rx-status-line[hidden] { display: none; }
 
       /* ---------- dxpeditions ---------- */
       .dxps { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
@@ -643,33 +657,40 @@
           <span class="idx">08</span><h2>在线收听 · 14.270 MHz</h2><span class="en">Listen Live · WebSDR / KiwiSDR</span>
         </div>
         <p class="rv" id="rxDesc" style="margin:0 0 1rem;color:var(--ink-soft);font-size:.95rem;max-width:56rem">点下面的接收机，新窗口打开即自动调到 14.270 MHz USB，可直接收听 20 米波段；接收机由全球爱好者免费共享，忙时请换一台。</p>
+        <button class="rx-listen-btn rv" type="button" id="rxListenBtn"><span class="rx-play" aria-hidden="true"></span><span id="rxListenBtnText">一键收听 14.270</span></button>
         <div class="rx-grid" id="rxGrid">
-          <a class="rx-card rv" href="http://vr2bg.proxy.kiwisdr.com:8073/?f=14270usb" target="_blank" rel="noopener">
+          <a class="rx-card rv" data-rx="vr2bg" data-loc-key="rx.loc1" href="http://vr2bg.proxy.kiwisdr.com:8073/?f=14270usb" target="_blank" rel="noopener">
             <span class="rx-call">VR2BG</span>
             <span class="rx-loc">香港</span>
+            <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
             <span class="rx-freq">14.270 USB ↗</span>
           </a>
-          <a class="rx-card rv" href="http://bv7au.ddns.net:8073/?f=14270usb" target="_blank" rel="noopener">
+          <a class="rx-card rv" data-rx="bv7au" data-loc-key="rx.loc2" href="http://bv7au.ddns.net:8073/?f=14270usb" target="_blank" rel="noopener">
             <span class="rx-call">BV7AU</span>
             <span class="rx-loc">台湾屏东</span>
+            <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
             <span class="rx-freq">14.270 USB ↗</span>
           </a>
-          <a class="rx-card rv" href="http://59.129.216.68:8073/?f=14270usb" target="_blank" rel="noopener">
+          <a class="rx-card rv" data-rx="jj1lib" data-loc-key="rx.loc3" href="http://59.129.216.68:8073/?f=14270usb" target="_blank" rel="noopener">
             <span class="rx-call">JJ1LIB</span>
             <span class="rx-loc">日本横滨</span>
+            <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
             <span class="rx-freq">14.270 USB ↗</span>
           </a>
-          <a class="rx-card rv" href="http://1.54.217.161:8073/?f=14270usb" target="_blank" rel="noopener">
+          <a class="rx-card rv" data-rx="vnswl" data-loc-key="rx.loc4" href="http://1.54.217.161:8073/?f=14270usb" target="_blank" rel="noopener">
             <span class="rx-call">VN/SWL</span>
             <span class="rx-loc">越南河内</span>
+            <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
             <span class="rx-freq">14.270 USB ↗</span>
           </a>
-          <a class="rx-card rv" href="http://websdr.ewi.utwente.nl:8901/?tune=14270usb" target="_blank" rel="noopener">
+          <a class="rx-card rv" data-rx="utwente" data-loc-key="rx.loc5" href="http://websdr.ewi.utwente.nl:8901/?tune=14270usb" target="_blank" rel="noopener">
             <span class="rx-call">UTwente</span>
             <span class="rx-loc">荷兰</span>
+            <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
             <span class="rx-freq">14.270 USB ↗</span>
           </a>
         </div>
+        <p class="rx-status-line" id="rxStatusLine" hidden></p>
       </section>
 
       <section id="dxpeditions">
@@ -816,6 +837,7 @@
           "stat.1": "历史最佳成绩 · CQ WPX SSB 2023（B7C）", "stat.2": "本站可查 QSO · 两份官方公开日志", "stat.3": "次 CQWW / CQ WPX 完赛记录（2019–2024）", "stat.4": "俱乐部成员 · 长沙 OL67DN", "visit.total": "累计访问", "visit.visitors": "累计访客", "visit.online": "实时在线",
           "sec.about": "俱乐部介绍", "sec.results": "竞赛成绩", "sec.records": "俱乐部纪录墙", "sec.calendar": "竞赛日历与倒计时", "sec.log": "日志查询", "sec.members": "成员与上台动态", "sec.prop": "传播预测", "sec.listen": "在线收听 · 14.270 MHz", "sec.dxp": "DX 远征动态", "sec.activities": "俱乐部活动", "sec.qsl": "QSL 与联系", "sec.guestbook": "访客留言板",
           "rx.desc": "点下面的接收机，新窗口打开即自动调到 14.270 MHz USB，可直接收听 20 米波段；接收机由全球爱好者免费共享，忙时请换一台。",
+          "rx.listenNow": "一键收听 14.270", "rx.online": "在线", "rx.slotsFree": "空位", "rx.full": "满员", "rx.offline": "离线", "rx.statusPrefix": "接收机状态每 15 分钟自动检查 · 更新于 ",
           "rx.loc1": "香港", "rx.loc2": "台湾屏东", "rx.loc3": "日本横滨", "rx.loc4": "越南河内", "rx.loc5": "荷兰", "guestbook.desc": "无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐",
           "results.note": "数据来自 CQWW / CQ WPX 官方成绩库", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29 · 来源见栏末", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
           "about.p1": "湘野DX俱乐部（Hunan Field DX Club）成立于 2017 年 3 月，由一群热衷于 DX 远程通联的业余无线电爱好者在湖南长沙创立。俱乐部的初衷很简单：通过电波，结交世界各地的火腿朋友。",
@@ -896,6 +918,7 @@
           "stat.1": "Best score ever · CQ WPX SSB 2023 (B7C)", "stat.2": "QSOs searchable here · two official public logs", "stat.3": "CQWW / CQ WPX contest finishes (2019–2024)", "stat.4": "Club members · Changsha OL67DN", "visit.total": "Total visits", "visit.visitors": "Total visitors", "visit.online": "Online now",
           "sec.about": "About the Club", "sec.results": "Contest Results", "sec.records": "Club Records", "sec.calendar": "Contest Calendar & Countdown", "sec.log": "Log Search", "sec.members": "Members · On Air", "sec.prop": "Propagation", "sec.listen": "Listen Live · 14.270 MHz", "sec.dxp": "DXpeditions", "sec.activities": "Activities", "sec.qsl": "QSL & Contact", "sec.guestbook": "Guestbook",
           "rx.desc": "Click a receiver below — it opens pre-tuned to 14.270 MHz USB so you can listen to the 20 m band right away. Receivers are shared free by hams worldwide; if one is busy, try another.",
+          "rx.listenNow": "Listen now · 14.270", "rx.online": "Online", "rx.slotsFree": "slots free", "rx.full": "Full", "rx.offline": "Offline", "rx.statusPrefix": "Receiver status checked every 15 min · Updated ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwan", "rx.loc3": "Yokohama, Japan", "rx.loc4": "Hanoi, Vietnam", "rx.loc5": "Netherlands", "guestbook.desc": "No login needed — just leave your name (callsign welcome) to post and reply. All radio friends are welcome.",
           "results.note": "From the official CQWW / CQ WPX score databases", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29 · sources at the end of this section", "activities.note": "Fixed annual schedule; exact dates per club announcements",
           "about.p1": "The Hunan Field DX Club was founded in March 2017 in Changsha, Hunan, by a group of amateur radio enthusiasts devoted to DX — long-distance contacts. The idea behind the club is simple: make friends with hams all over the world through radio waves.",
@@ -976,6 +999,7 @@
           "stat.1": "クラブ最高スコア · CQ WPX SSB 2023（B7C）", "stat.2": "サイトで検索できるQSO · 公式公開ログ2件分", "stat.3": "CQWW / CQ WPX 完走記録（2019–2024）", "stat.4": "クラブメンバー · 長沙 OL67DN", "visit.total": "累計アクセス", "visit.visitors": "累計訪問者", "visit.online": "オンライン中",
           "sec.about": "クラブ紹介", "sec.results": "コンテスト成績", "sec.records": "クラブ記録ウォール", "sec.calendar": "コンテストカレンダーとカウントダウン", "sec.log": "ログ検索", "sec.members": "メンバーと運用状況", "sec.prop": "伝搬予報", "sec.listen": "オンライン受信 · 14.270 MHz", "sec.dxp": "DXペディション", "sec.activities": "クラブ活動", "sec.qsl": "QSLと連絡先", "sec.guestbook": "ゲストブック",
           "rx.desc": "下の受信機をクリックすると 14.270 MHz USB に自動で同調して開きます。20m バンドをすぐ受信できます。受信機は世界のアマチュアが無料で公開しています。混んでいる場合は別の受信機をお試しください。",
+          "rx.listenNow": "今すぐ受信 · 14.270", "rx.online": "オンライン", "rx.slotsFree": "空き", "rx.full": "満員", "rx.offline": "オフライン", "rx.statusPrefix": "受信機の状態は15分ごとに自動確認 · 更新 ",
           "rx.loc1": "香港", "rx.loc2": "台湾・屏東", "rx.loc3": "日本・横浜", "rx.loc4": "ベトナム・ハノイ", "rx.loc5": "オランダ", "guestbook.desc": "ログイン不要 — 名前（コールサイン歓迎）を入れるだけで投稿・返信できます。無線仲間の皆さん、ぜひどうぞ。",
           "results.note": "CQWW / CQ WPX公式成績データベースより", "records.note": "大会＋モード別、本サイトで確認済みの最高成績", "calendar.note": "時刻はすべてUTC · カレンダーは2026-11-29確認", "log.note": "B7C / BD7DTとの交信記録を確認", "dxp.note": "データは2026-11-29確認 · 出典は欄末", "activities.note": "年間の固定スケジュール。具体的な日程はクラブの通知に従います",
           "about.p1": "湘野DXクラブ（Hunan Field DX Club）は2017年3月、DX（遠距離通信）を愛するアマチュア無線家たちによって湖南省長沙市に設立されました。クラブの原点はシンプルです。電波を通じて世界中のハムと友達になること。",
@@ -1056,6 +1080,7 @@
           "stat.1": "Mejor puntuación histórica · CQ WPX SSB 2023 (B7C)", "stat.2": "QSO consultables aquí · dos logs públicos oficiales", "stat.3": "participaciones completadas en CQWW / CQ WPX (2019–2024)", "stat.4": "Miembros del club · Changsha OL67DN", "visit.total": "Visitas totales", "visit.visitors": "Visitantes totales", "visit.online": "En línea ahora",
           "sec.about": "Sobre el club", "sec.results": "Resultados de concursos", "sec.records": "Salón de récords", "sec.calendar": "Calendario de concursos y cuenta atrás", "sec.log": "Buscar en el log", "sec.members": "Miembros y actividad", "sec.prop": "Propagación", "sec.listen": "Escucha en línea · 14.270 MHz", "sec.dxp": "Expediciones DX", "sec.activities": "Actividades", "sec.qsl": "QSL y contacto", "sec.guestbook": "Libro de visitas",
           "rx.desc": "Haz clic en un receptor: se abre sintonizado en 14.270 MHz USB para escuchar la banda de 20 m al instante. Los receptores los comparten gratis radioaficionados de todo el mundo; si uno está ocupado, prueba otro.",
+          "rx.listenNow": "Escuchar ahora · 14.270", "rx.online": "En línea", "rx.slotsFree": "libres", "rx.full": "Completo", "rx.offline": "Sin conexión", "rx.statusPrefix": "Estado comprobado cada 15 min · Actualizado ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwán", "rx.loc3": "Yokohama, Japón", "rx.loc4": "Hanói, Vietnam", "rx.loc5": "Países Bajos", "guestbook.desc": "Sin iniciar sesión: deja tu nombre (con indicativo si quieres) para publicar y responder. Todos los amigos de la radio son bienvenidos.",
           "results.note": "Datos de las bases oficiales de resultados de CQWW / CQ WPX", "records.note": "Mejor puntuación verificada del sitio por concurso y modo", "calendar.note": "Todas las horas en UTC · calendario verificado el 2026-11-29", "log.note": "Consulta tus contactos con B7C / BD7DT", "dxp.note": "Datos verificados el 2026-11-29 · fuentes al final de la sección", "activities.note": "Programa anual fijo; las fechas exactas, según los avisos del club",
           "about.p1": "El Hunan Field DX Club fue fundado en marzo de 2017 en Changsha, Hunan, por un grupo de radioaficionados apasionados por el DX, los contactos a larga distancia. La idea del club es sencilla: hacer amigos entre radioaficionados de todo el mundo a través de las ondas de radio.",
@@ -1193,7 +1218,7 @@
         [".hero-facts .f:nth-child(1) .v", "fact.loc"], [".hero-facts .f:nth-child(3) .v", "fact.zone", "html"], [".hero-facts .f:nth-child(5) .v", "fact.members", "html"],
         [".stats .stat:nth-child(1) .lbl", "stat.1"], [".stats .stat:nth-child(2) .lbl", "stat.2"], [".stats .stat:nth-child(3) .lbl", "stat.3"], [".stats .stat:nth-child(4) .lbl", "stat.4"],
         [".vstats .stat:nth-child(1) .lbl","visit.total"],[".vstats .stat:nth-child(2) .lbl","visit.visitors"],[".vstats .stat:nth-child(3) .lbl","visit.online"],
-        ["#about .sec-head h2", "sec.about"], ["#results .sec-head h2", "sec.results"], ["#records .sec-head h2", "sec.records"], ["#calendar .sec-head h2", "sec.calendar"], ["#logsearch .sec-head h2", "sec.log"], ["#members .sec-head h2", "sec.members"], ["#propagation .sec-head h2", "sec.prop"], ["#listen .sec-head h2", "sec.listen"], ["#rxDesc", "rx.desc"],
+        ["#about .sec-head h2", "sec.about"], ["#results .sec-head h2", "sec.results"], ["#records .sec-head h2", "sec.records"], ["#calendar .sec-head h2", "sec.calendar"], ["#logsearch .sec-head h2", "sec.log"], ["#members .sec-head h2", "sec.members"], ["#propagation .sec-head h2", "sec.prop"], ["#listen .sec-head h2", "sec.listen"], ["#rxDesc", "rx.desc"], ["#rxListenBtnText", "rx.listenNow"],
         ["#rxGrid .rx-card:nth-child(1) .rx-loc", "rx.loc1"], ["#rxGrid .rx-card:nth-child(2) .rx-loc", "rx.loc2"], ["#rxGrid .rx-card:nth-child(3) .rx-loc", "rx.loc3"], ["#rxGrid .rx-card:nth-child(4) .rx-loc", "rx.loc4"], ["#rxGrid .rx-card:nth-child(5) .rx-loc", "rx.loc5"],
         ["#dxpeditions .sec-head h2", "sec.dxp"], ["#activities .sec-head h2", "sec.activities"], ["#qsl .sec-head h2", "sec.qsl"], ["#guestbook .sec-head h2", "sec.guestbook"], ["#guestbookDesc", "guestbook.desc"],
         ["#results .sec-head .note", "results.note"], ["#records .sec-head .note", "records.note"], ["#calendar .sec-head .note", "calendar.note"], ["#logsearch .sec-head .note", "log.note"], ["#dxpeditions .sec-head .note", "dxp.note"], ["#activities .sec-head .note", "activities.note"],
@@ -2208,6 +2233,116 @@
         ablyScript.onload = initAbly;
         ablyScript.onerror = function () { if (onlineEl) onlineEl.textContent = "—"; };
         document.head.appendChild(ablyScript);
+      })();
+    </script>
+
+    <script>
+      /* ===== 接收机状态徽章 + 一键收听 =====
+         页面加载时拉取 receiver-status 仓库的 status.json（带时间戳防缓存）：
+         每张卡按在线/空位/满员/离线显示徽章，并按可用性排序（有空位在前、
+         其次满员、最后离线，同组保持原顺序）。拉取失败或无数据时不显示
+         徽章、不排序，卡片照常可点；一键收听则打开第一台。 */
+      (function () {
+        var grid = document.getElementById("rxGrid");
+        var btn = document.getElementById("rxListenBtn");
+        var line = document.getElementById("rxStatusLine");
+        if (!grid) return;
+        var cards = Array.prototype.slice.call(grid.querySelectorAll(".rx-card"));
+        var state = {};      // rxId -> { kind: "free"|"full"|"off", free: n|null }
+        var known = false;   // 是否成功拿到状态数据
+        var updatedISO = null;
+
+        function classify(r) {
+          if (!r || typeof r !== "object") return null;
+          if (!r.online) return { kind: "off", free: null };
+          var hasUsers = typeof r.users === "number" && typeof r.users_max === "number";
+          if (hasUsers && r.users >= r.users_max) return { kind: "full", free: 0 };
+          return { kind: "free", free: hasUsers ? (r.users_max - r.users) : null };
+        }
+        function badgeText(st) {
+          if (st.kind === "off") return t("rx.offline");
+          if (st.kind === "full") return t("rx.full");
+          if (st.free == null) return t("rx.online");
+          if (LANG === "zh") return t("rx.online") + " · " + t("rx.slotsFree") + " " + st.free;
+          if (LANG === "ja") return t("rx.online") + " · " + t("rx.slotsFree") + " " + st.free;
+          return t("rx.online") + " · " + st.free + " " + t("rx.slotsFree");
+        }
+        function render() {
+          cards.forEach(function (card) {
+            // 排序后 nth-child 绑定会错位，按卡片自带的 loc-key 重新写地点名
+            var locEl = card.querySelector(".rx-loc");
+            var lk = card.getAttribute("data-loc-key");
+            if (locEl && lk) locEl.textContent = t(lk);
+            var badge = card.querySelector("[data-badge]");
+            if (!badge) return;
+            var st = state[card.getAttribute("data-rx")];
+            if (!known || !st) { badge.hidden = true; return; }
+            badge.hidden = false;
+            badge.className = "rx-badge is-" + st.kind;
+            var txt = badge.querySelector("[data-badge-text]");
+            if (txt) txt.textContent = badgeText(st);
+          });
+          if (line) {
+            if (known && updatedISO) {
+              var d = new Date(updatedISO);
+              if (!isNaN(d.getTime())) {
+                var loc = { zh: "zh-CN", en: "en-US", ja: "ja-JP", es: "es-ES" }[LANG] || undefined;
+                line.textContent = t("rx.statusPrefix") + d.toLocaleString(loc);
+                line.hidden = false;
+              } else { line.hidden = true; }
+            } else { line.hidden = true; }
+          }
+        }
+        function sortCards() {
+          var rank = { free: 0, full: 1, off: 2 };
+          var decorated = cards.map(function (card, i) {
+            var st = state[card.getAttribute("data-rx")];
+            return { card: card, i: i, r: st ? rank[st.kind] : 3 };
+          });
+          decorated.sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); });
+          decorated.forEach(function (d) { grid.appendChild(d.card); });
+        }
+        if (btn) {
+          btn.addEventListener("click", function () {
+            var target = null;
+            if (known) {
+              for (var i = 0; i < grid.children.length; i++) {
+                var c = grid.children[i];
+                var st = state[c.getAttribute("data-rx")];
+                if (st && st.kind === "free") { target = c; break; }
+              }
+              if (!target) target = grid.querySelector(".rx-card");
+            } else {
+              target = cards[0] || null;
+            }
+            if (target) window.open(target.href, "_blank", "noopener");
+          });
+        }
+        // 语言切换时重绘徽章与状态行（链上已有的 __rerender）
+        var prevRerender = window.__rerender;
+        window.__rerender = function () {
+          if (typeof prevRerender === "function") prevRerender();
+          render();
+        };
+        render();
+        try {
+          fetch("https://raw.githubusercontent.com/bd7dt/receiver-status/main/status.json?t=" + Date.now(), { cache: "no-store" })
+            .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
+            .then(function (data) {
+              if (!data || !data.receivers) return;
+              var any = false;
+              cards.forEach(function (card) {
+                var st = classify(data.receivers[card.getAttribute("data-rx")]);
+                if (st) { state[card.getAttribute("data-rx")] = st; any = true; }
+              });
+              if (!any) return;
+              known = true;
+              updatedISO = data.updated || null;
+              sortCards();
+              render();
+            })
+            .catch(function () { /* 状态不可达：不显示徽章，卡片照常可点 */ });
+        } catch (e) {}
       })();
     </script>
   </body>
