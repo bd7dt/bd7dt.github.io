@@ -660,6 +660,13 @@
       <div class="stat green rv"><div class="num"><span class="odot" aria-hidden="true"></span><span id="vsOnline">—</span></div><div class="lbl">实时在线</div></div>
     </div>
 
+    <!-- 不蒜子 Busuanzi 官方约定的计数接收区：container/value 两级 span 的 ID
+         必须与官方脚本约定完全一致，且元素要先于脚本存在于页面中，官方脚本
+         才能把 site_pv / site_uv 填进来。接收区本身屏幕外隐藏，数值由页面
+         底部统计脚本读出后展示到上方三张卡。官方脚本紧跟其后以静态标签加载。 -->
+    <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;"><span id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv"></span></span></div>
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
     <main id="main">
       <section id="about">
         <div class="sec-head rv">
@@ -1478,7 +1485,7 @@
           "stat.1": "历史最佳成绩 · CQ WPX SSB 2023（B7C）", "stat.2": "本站可查 QSO · 两份官方公开日志", "stat.3": "次 CQWW / CQ WPX 完赛记录（2018–2025）· 全部竞赛共 23 次", "stat.4": "俱乐部成员 · 长沙 OL67DN", "visit.total": "累计访问", "visit.visitors": "累计访客", "visit.online": "实时在线", "visit.cap": "访问统计 · Site Traffic", "qb.aria": "快捷入口", "qb.log": "查我的通联日志", "qb.by": "BY 在线电台", "qb.prop": "传播怎么样", "qb.rx": "收听 14.270", "qb.next": "下一场竞赛",
           "sec.about": "俱乐部介绍", "sec.results": "竞赛成绩", "sec.records": "俱乐部纪录墙", "sec.calendar": "竞赛日历与倒计时", "sec.log": "日志查询", "sec.members": "成员与上台动态", "sec.prop": "传播预测", "sec.listen": "在线收听 · 14.270 MHz", "sec.dxp": "DX 远征动态", "sec.activities": "俱乐部活动", "sec.qsl": "QSL 与联系", "sec.guestbook": "访客留言板",
           "rx.desc": "点一台接收机，新窗口打开即调到 14.270 MHz USB，直接收听 20 米波段。接收机由全球爱好者免费共享，满员时换一台即可。",
-          "rx.listenNow": "一键收听 14.270", "rx.online": "在线", "rx.slotsFree": "空位", "rx.full": "满员", "rx.offline": "离线", "rx.statusPrefix": "接收机状态每 15 分钟自动检查 · 更新于 ",
+          "rx.listenNow": "一键收听 14.270", "rx.online": "在线", "rx.slotsFree": "空位", "rx.full": "满员", "rx.offline": "离线", "rx.statusPrefix": "接收机状态每 5 分钟自动刷新 · 更新于 ",
           "rx.loc1": "香港", "rx.loc2": "台湾屏东", "rx.loc3": "日本横滨", "rx.loc4": "越南河内", "rx.loc5": "荷兰", "guestbook.desc": "无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐", "guestbook.note": "留言须知：留言内容由发布者本人负责，请勿发布违法违规内容，俱乐部有权删除不当留言。",
           "results.note": "官方最终成绩 · CQWW / CQ WPX / IARU / JARL · 2026-11-30 核实", "records.note": "按赛事 + 模式，取本站已核实成绩中的最佳", "calendar.note": "时间均为 UTC · 日历核对于 2026-11-29", "log.note": "查你与 B7C / BD7DT 的通联记录", "dxp.note": "数据核对于 2026-11-29", "activities.note": "年度固定安排，具体日期以俱乐部通知为准",
           "about.p1": "湘野DX俱乐部（Hunan Field DX Club）成立于 2017 年 3 月，由一群热衷于 DX 远程通联的业余无线电爱好者在湖南长沙创立。俱乐部的初衷很简单：通过电波，结交世界各地的火腿朋友。",
@@ -1568,7 +1575,7 @@
           "stat.1": "Best score ever · CQ WPX SSB 2023 (B7C)", "stat.2": "QSOs searchable here · two official public logs", "stat.3": "CQWW / CQ WPX finishes (2018–2025) · 23 contest entries in total", "stat.4": "Club members · Changsha OL67DN", "visit.total": "Total visits", "visit.visitors": "Total visitors", "visit.online": "Online now", "visit.cap": "Site Traffic", "qb.aria": "Quick links", "qb.log": "Check my log", "qb.by": "BY stations on air", "qb.prop": "How is propagation?", "qb.rx": "Listen · 14.270", "qb.next": "Next contest",
           "sec.about": "About the Club", "sec.results": "Contest Results", "sec.records": "Club Records", "sec.calendar": "Contest Calendar & Countdown", "sec.log": "Log Search", "sec.members": "Members · On Air", "sec.prop": "Propagation", "sec.listen": "Listen Live · 14.270 MHz", "sec.dxp": "DXpeditions", "sec.activities": "Activities", "sec.qsl": "QSL & Contact", "sec.guestbook": "Guestbook",
           "rx.desc": "Click a receiver — it opens pre-tuned to 14.270 MHz USB for the 20 m band. Receivers are shared free by hams worldwide; if one is full, try another.",
-          "rx.listenNow": "Listen now · 14.270", "rx.online": "Online", "rx.slotsFree": "slots free", "rx.full": "Full", "rx.offline": "Offline", "rx.statusPrefix": "Receiver status checked every 15 min · Updated ",
+          "rx.listenNow": "Listen now · 14.270", "rx.online": "Online", "rx.slotsFree": "slots free", "rx.full": "Full", "rx.offline": "Offline", "rx.statusPrefix": "Receiver status refreshed every 5 min · Updated ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwan", "rx.loc3": "Yokohama, Japan", "rx.loc4": "Hanoi, Vietnam", "rx.loc5": "Netherlands", "guestbook.desc": "No login needed — just leave your name (callsign welcome) to post and reply. All radio friends are welcome.", "guestbook.note": "Please note: messages are the sole responsibility of their posters. Do not post unlawful or inappropriate content; the club may remove such messages.",
           "results.note": "Official final scores · CQWW / CQ WPX / IARU / JARL · verified 2026-11-30", "records.note": "Best verified score on this site per contest + mode", "calendar.note": "All times UTC · calendar verified 2026-11-29", "log.note": "Check your contacts with B7C / BD7DT", "dxp.note": "Data verified 2026-11-29", "activities.note": "Fixed annual schedule; exact dates per club announcements",
           "about.p1": "The Hunan Field DX Club was founded in March 2017 in Changsha, Hunan, by a group of amateur radio enthusiasts devoted to DX — long-distance contacts. The idea behind the club is simple: make friends with hams all over the world through radio waves.",
@@ -1658,7 +1665,7 @@
           "stat.1": "クラブ最高スコア · CQ WPX SSB 2023（B7C）", "stat.2": "サイトで検索できるQSO · 公式公開ログ2件分", "stat.3": "CQWW / CQ WPX 完走記録（2018–2025）· 全コンテスト通算23回", "stat.4": "クラブメンバー · 長沙 OL67DN", "visit.total": "累計アクセス", "visit.visitors": "累計訪問者", "visit.online": "オンライン中", "visit.cap": "アクセス統計 · Site Traffic", "qb.aria": "クイックリンク", "qb.log": "自分のログを確認", "qb.by": "BY局オンライン", "qb.prop": "伝搬状況は？", "qb.rx": "受信 · 14.270", "qb.next": "次のコンテスト",
           "sec.about": "クラブ紹介", "sec.results": "コンテスト成績", "sec.records": "クラブ記録ウォール", "sec.calendar": "コンテストカレンダーとカウントダウン", "sec.log": "ログ検索", "sec.members": "メンバーと運用状況", "sec.prop": "伝搬予報", "sec.listen": "オンライン受信 · 14.270 MHz", "sec.dxp": "DXペディション", "sec.activities": "クラブ活動", "sec.qsl": "QSLと連絡先", "sec.guestbook": "ゲストブック",
           "rx.desc": "下の受信機をクリックすると 14.270 MHz USB に自動で同調して開きます。20m バンドをすぐ受信できます。受信機は世界のアマチュアが無料で公開しています。混んでいる場合は別の受信機をお試しください。",
-          "rx.listenNow": "今すぐ受信 · 14.270", "rx.online": "オンライン", "rx.slotsFree": "空き", "rx.full": "満員", "rx.offline": "オフライン", "rx.statusPrefix": "受信機の状態は15分ごとに自動確認 · 更新 ",
+          "rx.listenNow": "今すぐ受信 · 14.270", "rx.online": "オンライン", "rx.slotsFree": "空き", "rx.full": "満員", "rx.offline": "オフライン", "rx.statusPrefix": "受信機の状態は5分ごとに自動更新 · 更新 ",
           "rx.loc1": "香港", "rx.loc2": "台湾・屏東", "rx.loc3": "日本・横浜", "rx.loc4": "ベトナム・ハノイ", "rx.loc5": "オランダ", "guestbook.desc": "ログイン不要 — 名前（コールサイン歓迎）を入れるだけで投稿・返信できます。無線仲間の皆さん、ぜひどうぞ。", "guestbook.note": "投稿にあたって：投稿内容については投稿者本人が責任を負います。違法・不適切な内容は投稿しないでください。クラブは不適切な投稿を削除できます。",
           "results.note": "公式最終成績 · CQWW / CQ WPX / IARU / JARL · 2026-11-30確認", "records.note": "大会＋モード別、本サイトで確認済みの最高成績", "calendar.note": "時刻はすべてUTC · カレンダーは2026-11-29確認", "log.note": "B7C / BD7DTとの交信記録を確認", "dxp.note": "データは2026-11-29確認", "activities.note": "年間の固定スケジュール。具体的な日程はクラブの通知に従います",
           "about.p1": "湘野DXクラブ（Hunan Field DX Club）は2017年3月、DX（遠距離通信）を愛するアマチュア無線家たちによって湖南省長沙市に設立されました。クラブの原点はシンプルです。電波を通じて世界中のハムと友達になること。",
@@ -1748,7 +1755,7 @@
           "stat.1": "Mejor puntuación histórica · CQ WPX SSB 2023 (B7C)", "stat.2": "QSO consultables aquí · dos logs públicos oficiales", "stat.3": "participaciones completadas en CQWW / CQ WPX (2018–2025) · 23 participaciones en total", "stat.4": "Miembros del club · Changsha OL67DN", "visit.total": "Visitas totales", "visit.visitors": "Visitantes totales", "visit.online": "En línea ahora", "visit.cap": "Tráfico del sitio · Site Traffic", "qb.aria": "Accesos rápidos", "qb.log": "Consultar mi log", "qb.by": "Estaciones BY en el aire", "qb.prop": "¿Cómo está la propagación?", "qb.rx": "Escuchar · 14.270", "qb.next": "Próximo concurso",
           "sec.about": "Sobre el club", "sec.results": "Resultados de concursos", "sec.records": "Salón de récords", "sec.calendar": "Calendario de concursos y cuenta atrás", "sec.log": "Buscar en el log", "sec.members": "Miembros y actividad", "sec.prop": "Propagación", "sec.listen": "Escucha en línea · 14.270 MHz", "sec.dxp": "Expediciones DX", "sec.activities": "Actividades", "sec.qsl": "QSL y contacto", "sec.guestbook": "Libro de visitas",
           "rx.desc": "Haz clic en un receptor: se abre sintonizado en 14.270 MHz USB para escuchar la banda de 20 m al instante. Los receptores los comparten gratis radioaficionados de todo el mundo; si uno está ocupado, prueba otro.",
-          "rx.listenNow": "Escuchar ahora · 14.270", "rx.online": "En línea", "rx.slotsFree": "libres", "rx.full": "Completo", "rx.offline": "Sin conexión", "rx.statusPrefix": "Estado comprobado cada 15 min · Actualizado ",
+          "rx.listenNow": "Escuchar ahora · 14.270", "rx.online": "En línea", "rx.slotsFree": "libres", "rx.full": "Completo", "rx.offline": "Sin conexión", "rx.statusPrefix": "Estado actualizado cada 5 min · Actualizado ",
           "rx.loc1": "Hong Kong", "rx.loc2": "Pingtung, Taiwán", "rx.loc3": "Yokohama, Japón", "rx.loc4": "Hanói, Vietnam", "rx.loc5": "Países Bajos", "guestbook.desc": "Sin iniciar sesión: deja tu nombre (con indicativo si quieres) para publicar y responder. Todos los amigos de la radio son bienvenidos.", "guestbook.note": "Nota: los mensajes son responsabilidad exclusiva de sus autores. No publiques contenido ilegal o inapropiado; el club podrá eliminarlo.",
           "results.note": "Puntuaciones finales oficiales · CQWW / CQ WPX / IARU / JARL · verificado el 2026-11-30", "records.note": "Mejor puntuación verificada del sitio por concurso y modo", "calendar.note": "Todas las horas en UTC · calendario verificado el 2026-11-29", "log.note": "Consulta tus contactos con B7C / BD7DT", "dxp.note": "Datos verificados el 2026-11-29", "activities.note": "Programa anual fijo; las fechas exactas, según los avisos del club",
           "about.p1": "El Hunan Field DX Club fue fundado en marzo de 2017 en Changsha, Hunan, por un grupo de radioaficionados apasionados por el DX, los contactos a larga distancia. La idea del club es sencilla: hacer amigos entre radioaficionados de todo el mundo a través de las ondas de radio.",
@@ -3037,43 +3044,77 @@
           }
           requestAnimationFrame(step);
         }
-        /* 累计访问（site_pv）/ 累计访客（site_uv）：不蒜子官方脚本会把数值
-           填入 #busuanzi_value_site_pv / #busuanzi_value_site_uv。这里先放一个
-           屏幕外隐藏的接收区，轮询读到数字后用滚动动画展示到统计卡；
-           约 12 秒仍读不到（服务不可达）则保持「—」占位。 */
-        var bszBox = document.createElement("div");
-        bszBox.setAttribute("aria-hidden", "true");
-        bszBox.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;";
-        bszBox.innerHTML =
-          '<span id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv"></span></span>' +
-          '<span id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv"></span></span>';
-        document.body.appendChild(bszBox);
-
+        /* 累计访问（site_pv）/ 累计访客（site_uv）：计数接收区
+           #busuanzi_value_site_pv / #busuanzi_value_site_uv 已按官方约定写死在
+           三张统计卡下方的静态 HTML 里，官方脚本（静态 <script async> 标签，
+           紧跟接收区）会把数值填入这两个 span。这里轮询读到数字后用滚动
+           动画展示到统计卡。
+           兜底：官方脚本只请求一次且该免费服务时有抖动——若约 5 秒后 span
+           仍为空，改由本段代码直接向同一个官方计数接口发 JSONP 请求（与
+           官方脚本相同的回调机制、按同一 Referer 计数），最多再试 2 次
+           （约 14 秒、26 秒）；全部失败则保持「—」占位，不填任何自造数字。 */
         var bszDone = { vsTotal: false, vsVisitors: false };
+        function bszFill(elId, v) {
+          if (bszDone[elId]) return;
+          var el = document.getElementById(elId);
+          if (!el || typeof v !== "number" || isNaN(v)) return;
+          bszDone[elId] = true;
+          countUp(el, v);
+        }
         function bszRead(srcId, elId) {
           if (bszDone[elId]) return;
           var src = document.getElementById(srcId);
-          var el = document.getElementById(elId);
-          if (!src || !el) return;
+          if (!src) return;
           var v = parseInt((src.textContent || "").replace(/[^\d]/g, ""), 10);
-          if (!isNaN(v)) { bszDone[elId] = true; countUp(el, v); }
+          if (!isNaN(v)) bszFill(elId, v);
+        }
+        function bszPoll() {
+          bszRead("busuanzi_value_site_pv", "vsTotal");
+          bszRead("busuanzi_value_site_uv", "vsVisitors");
+          return bszDone.vsTotal && bszDone.vsVisitors;
+        }
+        var bszJsonpTries = 0;
+        function bszJsonp() {
+          if (bszPoll() || bszJsonpTries >= 3) return;
+          bszJsonpTries++;
+          var cb = "BszFallbackCb_" + bszJsonpTries + "_" + Date.now().toString(36);
+          var tag = document.createElement("script");
+          var settled = false;
+          var killer = setTimeout(function () { settle(false); }, 8000);
+          function settle(ok) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(killer);
+            try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+            if (tag.parentNode) tag.parentNode.removeChild(tag);
+            if (!ok && !bszPoll() && bszJsonpTries < 3) {
+              setTimeout(bszJsonp, bszJsonpTries === 1 ? 4000 : 7000);
+            }
+          }
+          window[cb] = function (data) {
+            if (data) {
+              if (typeof data.site_pv === "number") bszFill("vsTotal", data.site_pv);
+              if (typeof data.site_uv === "number") bszFill("vsVisitors", data.site_uv);
+            }
+            settle(bszDone.vsTotal && bszDone.vsVisitors);
+          };
+          tag.async = true;
+          tag.referrerPolicy = "no-referrer-when-downgrade";
+          tag.src = "https://busuanzi.ibruce.info/busuanzi?jsonpCallback=" + cb;
+          tag.onerror = function () { settle(false); };
+          document.head.appendChild(tag);
         }
         var bszTries = 0;
         var bszTimer = setInterval(function () {
           bszTries++;
-          bszRead("busuanzi_value_site_pv", "vsTotal");
-          bszRead("busuanzi_value_site_uv", "vsVisitors");
-          if ((bszDone.vsTotal && bszDone.vsVisitors) || bszTries >= 40) {
+          if (bszPoll() || bszTries >= 150) {
             clearInterval(bszTimer);
             ["vsTotal", "vsVisitors"].forEach(function (id) {
               if (!bszDone[id]) { var el = document.getElementById(id); if (el) el.textContent = "—"; }
             });
           }
         }, 300);
-        var bszScript = document.createElement("script");
-        bszScript.async = true;
-        bszScript.src = "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js";
-        document.head.appendChild(bszScript);
+        setTimeout(bszJsonp, 5000);
 
         /* 实时在线（Ably presence）：加入 bd7dt-online 频道的 presence 集合，
            人数随成员进出实时刷新。SDK 用 ably.min-3.js 的 AblyPubSub.createClient，
@@ -3215,34 +3256,42 @@
           render();
         };
         render();
-        try {
-          fetch("https://raw.githubusercontent.com/bd7dt/receiver-status/main/status.json?t=" + Date.now(), { cache: "no-store" })
-            .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
-            .then(function (data) {
-              if (!data || !Array.isArray(data.receivers) || !data.receivers.length) return;
-              var list = data.receivers.filter(function (r) {
-                return r && typeof r === "object" && r.name && r.listen_url;
-              });
-              // 接口已按 dist_km 排好，这里再稳定排一次兜底
-              var decorated = list.map(function (r, i) { return { r: r, i: i, d: isNum(r.dist_km) ? r.dist_km : Infinity }; });
-              decorated.sort(function (a, b) { return (a.d - b.d) || (a.i - b.i); });
-              var avail = [], full = [];
-              decorated.forEach(function (d) {
-                if (!d.r.online) return;
-                var c = classify(d.r);
-                if (c.kind === "full") full.push({ r: d.r, kind: "full", free: 0 });
-                else avail.push({ r: d.r, kind: "free", free: c.free });
-              });
-              var sel = avail.slice(0, 5);
-              if (sel.length < 5) sel = sel.concat(full.slice(0, 5 - sel.length));
-              if (!sel.length) return;
-              selected = sel;
-              updatedISO = data.updated || null;
-              dynamic = true;
-              render();
-            })
-            .catch(function () { /* 拉取失败：保留写死的 5 台卡照常可点 */ });
-        } catch (e) {}
+        var rxBusy = false;
+        function loadRxStatus() {
+          if (rxBusy) return;
+          rxBusy = true;
+          try {
+            fetch("https://raw.githubusercontent.com/bd7dt/receiver-status/main/status.json?t=" + Date.now(), { cache: "no-store" })
+              .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
+              .then(function (data) {
+                rxBusy = false;
+                if (!data || !Array.isArray(data.receivers) || !data.receivers.length) return;
+                var list = data.receivers.filter(function (r) {
+                  return r && typeof r === "object" && r.name && r.listen_url;
+                });
+                // 接口已按 dist_km 排好，这里再稳定排一次兜底
+                var decorated = list.map(function (r, i) { return { r: r, i: i, d: isNum(r.dist_km) ? r.dist_km : Infinity }; });
+                decorated.sort(function (a, b) { return (a.d - b.d) || (a.i - b.i); });
+                var avail = [], full = [];
+                decorated.forEach(function (d) {
+                  if (!d.r.online) return;
+                  var c = classify(d.r);
+                  if (c.kind === "full") full.push({ r: d.r, kind: "full", free: 0 });
+                  else avail.push({ r: d.r, kind: "free", free: c.free });
+                });
+                var sel = avail.slice(0, 5);
+                if (sel.length < 5) sel = sel.concat(full.slice(0, 5 - sel.length));
+                if (!sel.length) return;
+                selected = sel;
+                updatedISO = data.updated || null;
+                dynamic = true;
+                render();
+              })
+              .catch(function () { rxBusy = false; /* 拉取失败：保留写死的 5 台卡照常可点 */ });
+          } catch (e) { rxBusy = false; }
+        }
+        loadRxStatus();
+        setInterval(loadRxStatus, 300000);
       })();
     </script>
 
