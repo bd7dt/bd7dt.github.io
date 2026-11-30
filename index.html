@@ -364,7 +364,6 @@
       .by-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
       .by-row .by-spotter { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 1.02rem; color: var(--amber); letter-spacing: .01em; white-space: nowrap; }
       .by-row, .sp-row { row-gap: .3rem; }
-      .spot-info { grid-column: 1 / -1; font-size: .84rem; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
       /* ---------- spotter list (spots sent by BY stations) ---------- */
       .sp-title { font-size: 1.28rem; font-weight: 900; margin: 2.2rem 0 .3rem; }
       .sp-title .en { font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-dim); margin-left: .7rem; font-weight: 700; }
@@ -378,6 +377,24 @@
       .sp-row .by-dx { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.08rem; color: var(--amber); letter-spacing: .01em; }
       .sp-row .by-time { font-family: "JetBrains Mono", monospace; font-size: .88rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
       .sp-note { color: var(--ink-soft); font-size: .88rem; margin: .85rem 0 0; }
+      /* ---------- two side-by-side spot columns + pager ---------- */
+      .by-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; }
+      .by-col .sp-title { margin-top: 0; }
+      .by-col .by-head, .by-col .by-row { gap: .6rem; padding-left: .95rem; padding-right: .95rem; }
+      .by-col .by-row .by-call, .by-col .by-row .by-freq { font-size: 1.08rem; }
+      .by-col .by-row .by-spotter { font-size: .9rem; }
+      .by-col .sp-head, .by-col .sp-row { padding-left: .95rem; padding-right: .95rem; }
+      .by-col .sp-row .by-call, .by-col .sp-row .by-freq, .by-col .sp-row .by-dx { font-size: .95rem; }
+      @media (max-width: 980px) { .by-cols { grid-template-columns: 1fr; } .by-col + .by-col { margin-top: 2.2rem; } }
+      .pager { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .65rem; }
+      .pager[hidden] { display: none; }
+      .pager .pg-label { font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-right: .15rem; }
+      .pg-btn { font-family: "JetBrains Mono", monospace; font-size: .82rem; font-weight: 700; cursor: pointer; background: transparent; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 5px; padding: .3rem .65rem; min-height: 2.1rem; min-width: 2.1rem; }
+      .pg-btn:hover:not(:disabled) { border-color: var(--line-bright); color: var(--ink); }
+      .pg-btn.on { background: var(--cyan); border-color: var(--cyan); color: #04222b; }
+      .pg-btn:disabled { opacity: .35; cursor: default; }
+      .pager .pg-nav { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; }
+      .pager .pg-info { font-family: "JetBrains Mono", monospace; font-size: .82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
       @media (max-width: 560px) { .by-head, .by-row, .sp-head, .sp-row { padding-left: .8rem; padding-right: .8rem; gap: .6rem; } .sp-row .by-call, .sp-row .by-freq, .sp-row .by-dx { font-size: .98rem; } .by-row .by-call { font-size: 1.12rem; } .by-row .by-freq { font-size: 1.12rem; } .by-row .by-spotter { font-size: .92rem; } }
       .by-row + .by-row { border-top: 1px dashed var(--line); }
       .by-row .by-call { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 1.3rem; letter-spacing: .01em; }
@@ -827,21 +844,29 @@
           <span class="idx">08</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
           <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
         </div>
-        <div class="by-list rv">
-          <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-spotter">发出 Spot</span><span class="gc-th-utc">UTC 时间</span></div>
-          <div id="gcGrid"></div>
+        <div class="by-cols">
+          <div class="by-col">
+            <div class="by-list rv">
+              <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-spotter">发出 Spot</span><span class="gc-th-utc">UTC 时间</span></div>
+              <div id="gcGrid"></div>
+            </div>
+            <p class="empty" id="gcEmpty"></p>
+            <div class="pager" id="gcPager" hidden></div>
+          </div>
+          <div class="by-col">
+            <h3 class="sp-title rv"><span class="sp-title-t">BY电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
+            <p class="sp-sub rv">BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。</p>
+            <div class="by-list rv">
+              <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
+              <div id="spGrid"></div>
+            </div>
+            <p class="empty" id="spEmpty"></p>
+            <div class="pager" id="spPager" hidden></div>
+          </div>
         </div>
-        <p class="empty" id="gcEmpty"></p>
         <div class="toolbar rv" style="margin-top:.9rem;margin-bottom:0">
           <button class="btn ghost" type="button" id="gcRefresh" style="margin-left:auto">刷新</button>
         </div>
-        <h3 class="sp-title rv"><span class="sp-title-t">BY电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
-        <p class="sp-sub rv">BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。</p>
-        <div class="by-list rv">
-          <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
-          <div id="spGrid"></div>
-        </div>
-        <p class="empty" id="spEmpty"></p>
       </section>
 
       <section id="propagation">
@@ -1552,15 +1577,15 @@
           "band.sub1": "低波段 · 夜通天下", "band.sub2": "主力 DX 波段", "band.sub3": "看太阳脸色", "band.sub4": "高波段 · 开则大热闹",
           "geomag.prefix": "地磁状态：", "geomag.g5": "地磁暴（G 级扰动，HF 传播明显受损）", "geomag.g4": "地磁暴边缘（高波段衰落加重）", "geomag.g3": "地磁活跃（极区路径不稳）", "geomag.g2": "地磁略扰（总体可用）", "geomag.g1": "地磁平静（传播条件稳定）",
           "prop.srcHam": "太阳数据 · 实时获取", "prop.srcNoaa": "太阳数据 · 实时获取（波段状况为简易估算）", "prop.fetched": " · 本次打开页面时获取（{t}）", "prop.fail": "太阳数据接口暂时不可达",
-          "nav.gc": "BY在线电台", "sec.gc": "BY在线电台", "gcNote.init": "滚动到此处时自动查询实时 spots…", "gc.refresh": "刷新", "gc.thCall": "呼号", "gc.thFreq": "频率 MHz", "gc.srcLine": "DX Summit 实时 spots · 最近 1 小时 · SSB / CW / 数字模式 · 每 2 分钟自动刷新", "gc.thUtc": "UTC 时间", "sec.sp": "BY电台发出的 Spot", "sp.sub": "BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。", "sp.thSpotter": "发出 Spot", "sp.thFreq": "频率 MHz", "sp.thDx": "被 Spot 呼号", "sp.thUtc": "UTC 时间", "sp.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾电台发出的 spot。", "sp.note": "数据与上方同源（DX Summit 实时 spots）：只列最近 1 小时内由中国大陆、香港、台湾电台发出的 spot（SSB / CW / 数字模式），被 spot 的电台不限呼号；与上方列表同频刷新（每 2 分钟）。",
+          "nav.gc": "BY在线电台", "sec.gc": "BY在线电台", "gcNote.init": "滚动到此处时自动查询实时 spots…", "gc.refresh": "刷新", "gc.thCall": "呼号", "gc.thFreq": "频率 MHz", "gc.srcLine": "DX Summit 实时 spots · 最近 30 分钟 · SSB / CW / 数字模式 · 每 2 分钟自动刷新", "gc.thUtc": "UTC 时间", "sec.sp": "BY电台发出的 Spot", "sp.sub": "BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。", "sp.thSpotter": "发出 Spot", "sp.thFreq": "频率 MHz", "sp.thDx": "被 Spot 呼号", "sp.thUtc": "UTC 时间", "sp.emptyAll": "最近 30 分钟内暂时没有中国大陆 / 香港 / 台湾电台发出的 spot。", "sp.note": "数据与左列同源（DX Summit 实时 spots）：只列最近 30 分钟内由中国大陆、香港、台湾电台发出的 spot（SSB / CW / 数字模式），被 spot 的电台不限呼号；与左列列表同频刷新（每 2 分钟）。",
           "gc.statTotal": "近期被 spot 的电台 · 全部模式合计", "gc.statCn": "中国大陆 · B 字头全部前缀", "gc.statHk": "香港 · VR2", "gc.statTw": "台湾 · BV / BM–BX",
           "gc.mapTitle": "波段分布 · 谁在哪个波段主叫", "gc.mapFoot": "每行是一个波段，标记位置就是该台的实际频率——哪个波段有人、扎堆在哪一段，一眼看清。",
           "gc.fAllModes": "全部模式", "gc.fAllRegions": "全部地区", "gc.fCn": "大陆", "gc.fHk": "香港", "gc.fTw": "台湾",
           "gc.regionCn": "大陆", "gc.regionHk": "香港", "gc.regionTw": "台湾",
-          "gc.note": "数据来自 DX Summit 实时 spots：只显示最近 1 小时内被 spot 的中国大陆、香港、台湾电台（全部前缀，SSB / CW / 数字模式），每台只列呼号、频率和 UTC 时间，每 2 分钟自动刷新。",
-          "gc.loading": "正在查询实时 spots…", "gc.ok": "近 1 小时 {n} 台在线 · 更新于 {t}", "gc.failNote": "实时 spots 查询失败", "gc.failEmpty": "实时 spots 接口暂时不可达，稍后点「刷新」重试。",
-          "gc.emptyAll": "最近 1 小时内暂时没有中国大陆 / 香港 / 台湾的电台被 spot，过会儿再刷新看看。", "gc.emptyFilter": "当前筛选下暂时没有电台，换个模式 / 地区看看。",
-          "gc.live": "正在主叫", "gc.recent": "近期活跃", "gc.earlier": "稍早 spot", "gc.justNow": "刚刚", "gc.minAgo": "{n} 分钟前", "gc.hAgo": "{h} 小时前", "gc.hmAgo": "{h} 小时 {m} 分前", "gc.by": "spot 由 {by} 发出",
+          "gc.note": "数据来自 DX Summit 实时 spots：只显示最近 30 分钟内被 spot 的中国大陆、香港、台湾电台（全部前缀，SSB / CW / 数字模式），每台只列呼号、频率和 UTC 时间，每 2 分钟自动刷新。",
+          "gc.loading": "正在查询实时 spots…", "gc.ok": "近 30 分钟 {n} 台在线 · 更新于 {t}", "gc.failNote": "实时 spots 查询失败", "gc.failEmpty": "实时 spots 接口暂时不可达，稍后点「刷新」重试。",
+          "gc.emptyAll": "最近 30 分钟内暂时没有中国大陆 / 香港 / 台湾的电台被 spot，过会儿再刷新看看。", "gc.emptyFilter": "当前筛选下暂时没有电台，换个模式 / 地区看看。",
+          "gc.live": "正在主叫", "gc.recent": "近期活跃", "gc.earlier": "稍早 spot", "gc.justNow": "刚刚", "gc.minAgo": "{n} 分钟前", "gc.hAgo": "{h} 小时前", "gc.hmAgo": "{h} 小时 {m} 分前", "gc.by": "spot 由 {by} 发出", "pg.per": "每页", "pg.prev": "上一页", "pg.next": "下一页",
           "rare.loading": "正在查询实时 spots…", "rare.empty": "最新 1,000 条 spots 里暂时没有稀有字头 / 远征台上台——他们多在各自时区白天与周末活跃，过会儿再刷新看看。", "rare.ok": "实时 spots · 命中 {n} 个稀有台 · 更新于 {t}", "rare.failEmpty": "实时 spots 接口暂时不可达，稍后点「刷新」重试。", "rare.failNote": "实时 spots 查询失败",
           "gray.sunFmt": "纬度 {lat}° · 经度 {lon}°", "gray.station": "长沙 BD7DT"
         },
@@ -1642,15 +1667,15 @@
           "band.sub1": "Low bands · night owls", "band.sub2": "Main DX bands", "band.sub3": "Depends on the sun", "band.sub4": "High bands · lively when open",
           "geomag.prefix": "Geomagnetic: ", "geomag.g5": "Geomagnetic storm (G-scale disturbance; HF propagation clearly degraded)", "geomag.g4": "Near storm level (heavier fading on the high bands)", "geomag.g3": "Active (polar paths unstable)", "geomag.g2": "Slightly unsettled (generally usable)", "geomag.g1": "Quiet (stable conditions)",
           "prop.srcHam": "Solar data · live", "prop.srcNoaa": "Solar data · live (band conditions are rough estimates)", "prop.fetched": " · fetched when this page was opened ({t})", "prop.fail": "Solar data feed unreachable for now",
-          "nav.gc": "BY On Air", "sec.gc": "BY Stations On Air", "gcNote.init": "Live spots load automatically when you scroll here…", "gc.refresh": "Refresh", "gc.thCall": "Callsign", "gc.thFreq": "Frequency MHz", "gc.srcLine": "DX Summit live spots · last 1 hour · SSB / CW / digital · auto-refresh every 2 min", "gc.thUtc": "UTC Time", "sec.sp": "Spots Sent by BY Stations", "sp.sub": "Spots sent by BY stations (mainland / Hong Kong / Taiwan) for other stations: who spotted whom, and on what frequency, at a glance.", "sp.thSpotter": "Spotter", "sp.thFreq": "Frequency MHz", "sp.thDx": "Spotted Call", "sp.thUtc": "UTC Time", "sp.emptyAll": "No spot sent by a mainland China / Hong Kong / Taiwan station in the last hour.", "sp.note": "Same source as above (live DX Summit spots): only spots sent in the last hour by mainland China, Hong Kong or Taiwan stations (SSB / CW / digital modes); the spotted station can be any callsign. Refreshes together with the list above (every 2 minutes).",
+          "nav.gc": "BY On Air", "sec.gc": "BY Stations On Air", "gcNote.init": "Live spots load automatically when you scroll here…", "gc.refresh": "Refresh", "gc.thCall": "Callsign", "gc.thFreq": "Frequency MHz", "gc.srcLine": "DX Summit live spots · last 30 min · SSB / CW / digital · auto-refresh every 2 min", "gc.thUtc": "UTC Time", "sec.sp": "Spots Sent by BY Stations", "sp.sub": "Spots sent by BY stations (mainland / Hong Kong / Taiwan) for other stations: who spotted whom, and on what frequency, at a glance.", "sp.thSpotter": "Spotter", "sp.thFreq": "Frequency MHz", "sp.thDx": "Spotted Call", "sp.thUtc": "UTC Time", "sp.emptyAll": "No spot sent by a mainland China / Hong Kong / Taiwan station in the last 30 minutes.", "sp.note": "Same source as the left column (live DX Summit spots): only spots sent in the last 30 minutes by mainland China, Hong Kong or Taiwan stations (SSB / CW / digital modes); the spotted station can be any callsign. Refreshes together with the list on the left (every 2 minutes).",
           "gc.statTotal": "Stations spotted recently · all modes total", "gc.statCn": "Mainland China · all B prefixes", "gc.statHk": "Hong Kong · VR2", "gc.statTw": "Taiwan · BV / BM–BX",
           "gc.mapTitle": "Band map · who is calling CQ where", "gc.mapFoot": "Each row is one band; a marker's position is the station's actual frequency — see at a glance which bands are busy and where stations pile up.",
           "gc.fAllModes": "All modes", "gc.fAllRegions": "All regions", "gc.fCn": "Mainland", "gc.fHk": "Hong Kong", "gc.fTw": "Taiwan",
           "gc.regionCn": "Mainland CN", "gc.regionHk": "Hong Kong", "gc.regionTw": "Taiwan",
-          "gc.note": "Data comes from live DX Summit spots: only mainland China, Hong Kong and Taiwan stations spotted in the last hour (all prefixes, SSB / CW / digital) are shown — callsign, frequency and UTC time only, auto-refreshed every 2 minutes.",
-          "gc.loading": "Querying live spots…", "gc.ok": "{n} stations in the last hour · updated {t}", "gc.failNote": "Live spots query failed", "gc.failEmpty": "Live spots are unreachable for now — hit Refresh later to retry.",
-          "gc.emptyAll": "No mainland China / Hong Kong / Taiwan station has been spotted in the last hour — check back later.", "gc.emptyFilter": "No stations under the current filter — try another mode / region.",
-          "gc.live": "Calling CQ now", "gc.recent": "Active recently", "gc.earlier": "Spotted earlier", "gc.justNow": "just now", "gc.minAgo": "{n} min ago", "gc.hAgo": "{h} h ago", "gc.hmAgo": "{h} h {m} min ago", "gc.by": "spotted by {by}",
+          "gc.note": "Data comes from live DX Summit spots: only mainland China, Hong Kong and Taiwan stations spotted in the last 30 minutes (all prefixes, SSB / CW / digital) are shown — callsign, frequency and UTC time only, auto-refreshed every 2 minutes.",
+          "gc.loading": "Querying live spots…", "gc.ok": "{n} stations in the last 30 min · updated {t}", "gc.failNote": "Live spots query failed", "gc.failEmpty": "Live spots are unreachable for now — hit Refresh later to retry.",
+          "gc.emptyAll": "No mainland China / Hong Kong / Taiwan station has been spotted in the last 30 minutes — check back later.", "gc.emptyFilter": "No stations under the current filter — try another mode / region.",
+          "gc.live": "Calling CQ now", "gc.recent": "Active recently", "gc.earlier": "Spotted earlier", "gc.justNow": "just now", "gc.minAgo": "{n} min ago", "gc.hAgo": "{h} h ago", "gc.hmAgo": "{h} h {m} min ago", "gc.by": "spotted by {by}", "pg.per": "Per page", "pg.prev": "Previous page", "pg.next": "Next page",
           "rare.loading": "Querying live spots…", "rare.empty": "None of the latest 1,000 spots is a rare prefix / DXpedition station right now — they are mostly active in their own daytime and on weekends; refresh again later.", "rare.ok": "Live spots · {n} rare stations matched · updated {t}", "rare.failEmpty": "Live spots are unreachable for now — hit Refresh later to retry.", "rare.failNote": "Live spots query failed",
           "gray.sunFmt": "Lat {lat}° · Lon {lon}°", "gray.station": "Changsha BD7DT"
         },
@@ -1732,15 +1757,15 @@
           "band.sub1": "ローバンド · 夜の主役", "band.sub2": "DXの主力バンド", "band.sub3": "太陽次第", "band.sub4": "ハイバンド · 開けば賑やか",
           "geomag.prefix": "地磁気状態：", "geomag.g5": "地磁気嵐（Gスケールの擾乱、HF伝搬は明らかに悪化）", "geomag.g4": "嵐の縁（ハイバンドのフェージングが増加）", "geomag.g3": "地磁気活発（極域パスは不安定）", "geomag.g2": "やや擾乱（概ね使用可能）", "geomag.g1": "地磁気静穏（伝搬条件は安定）",
           "prop.srcHam": "太陽データ · リアルタイム取得", "prop.srcNoaa": "太陽データ · リアルタイム取得（バンド状態は簡易推定）", "prop.fetched": " · このページを開いた時点で取得（{t}）", "prop.fail": "太陽データに一時的に接続できません",
-          "nav.gc": "BYライブ", "sec.gc": "BY局 運用中", "gcNote.init": "ここまでスクロールするとリアルタイムspotsを自動取得します…", "gc.refresh": "更新", "gc.thCall": "コールサイン", "gc.thFreq": "周波数 MHz", "gc.srcLine": "DX Summitリアルタイムspots · 過去1時間 · SSB / CW / デジタル · 2分ごとに自動更新", "gc.thUtc": "UTC時刻", "sec.sp": "BY局が送ったSpot", "sp.sub": "中国本土・香港・台湾の局が他の局のために送ったspotです。誰が誰をspotしたかが一目で分かります。", "sp.thSpotter": "Spot送信局", "sp.thFreq": "周波数 MHz", "sp.thDx": "Spotされた局", "sp.thUtc": "UTC時刻", "sp.emptyAll": "過去1時間に中国本土・香港・台湾の局が送ったspotはありません。", "sp.note": "上と同じデータソース（DX Summitリアルタイムspots）です。過去1時間に中国本土・香港・台湾の局が送ったspot（SSB / CW / デジタル）のみ表示し、spotされた局はどのコールサインでも構いません。上のリストと同時に更新されます（2分ごと）。",
+          "nav.gc": "BYライブ", "sec.gc": "BY局 運用中", "gcNote.init": "ここまでスクロールするとリアルタイムspotsを自動取得します…", "gc.refresh": "更新", "gc.thCall": "コールサイン", "gc.thFreq": "周波数 MHz", "gc.srcLine": "DX Summitリアルタイムspots · 過去30分 · SSB / CW / デジタル · 2分ごとに自動更新", "gc.thUtc": "UTC時刻", "sec.sp": "BY局が送ったSpot", "sp.sub": "中国本土・香港・台湾の局が他の局のために送ったspotです。誰が誰をspotしたかが一目で分かります。", "sp.thSpotter": "Spot送信局", "sp.thFreq": "周波数 MHz", "sp.thDx": "Spotされた局", "sp.thUtc": "UTC時刻", "sp.emptyAll": "過去30分に中国本土・香港・台湾の局が送ったspotはありません。", "sp.note": "左列と同じデータソース（DX Summitリアルタイムspots）です。過去30分に中国本土・香港・台湾の局が送ったspot（SSB / CW / デジタル）のみ表示し、spotされた局はどのコールサインでも構いません。左のリストと同時に更新されます（2分ごと）。",
           "gc.statTotal": "最近spotされた局数 · 全モード合計", "gc.statCn": "中国本土 · Bプレフィックス全て", "gc.statHk": "香港 · VR2", "gc.statTw": "台湾 · BV / BM–BX",
           "gc.mapTitle": "バンドマップ · 誰がどのバンドでCQ中か", "gc.mapFoot": "各行が1バンドで、マーカーの位置がその局の実際の周波数です。どのバンドに誰がいるか一目で分かります。",
           "gc.fAllModes": "全モード", "gc.fAllRegions": "全地域", "gc.fCn": "本土", "gc.fHk": "香港", "gc.fTw": "台湾",
           "gc.regionCn": "中国本土", "gc.regionHk": "香港", "gc.regionTw": "台湾",
-          "gc.note": "データはDX Summitのリアルタイムspotsです。過去1時間にspotされた中国本土・香港・台湾の局（全プレフィックス、SSB / CW / デジタル）のみを、コールサイン・周波数・UTC時刻だけで表示します。2分ごとに自動更新します。",
-          "gc.loading": "リアルタイムspotsを照会中…", "gc.ok": "過去1時間に {n}局 · {t}更新", "gc.failNote": "リアルタイムspotsの取得に失敗", "gc.failEmpty": "リアルタイムspotsに一時的に接続できません。後ほど「更新」を押して再試行してください。",
-          "gc.emptyAll": "過去1時間に中国本土／香港／台湾の局はspotされていません。しばらくしてから更新してみてください。", "gc.emptyFilter": "現在のフィルターでは局がありません。モード／地域を変えてみてください。",
-          "gc.live": "CQ中", "gc.recent": "最近アクティブ", "gc.earlier": "少し前のspot", "gc.justNow": "たった今", "gc.minAgo": "{n}分前", "gc.hAgo": "{h}時間前", "gc.hmAgo": "{h}時間{m}分前", "gc.by": "spot：{by}",
+          "gc.note": "データはDX Summitのリアルタイムspotsです。過去30分にspotされた中国本土・香港・台湾の局（全プレフィックス、SSB / CW / デジタル）のみを、コールサイン・周波数・UTC時刻だけで表示します。2分ごとに自動更新します。",
+          "gc.loading": "リアルタイムspotsを照会中…", "gc.ok": "過去30分に {n}局 · {t}更新", "gc.failNote": "リアルタイムspotsの取得に失敗", "gc.failEmpty": "リアルタイムspotsに一時的に接続できません。後ほど「更新」を押して再試行してください。",
+          "gc.emptyAll": "過去30分に中国本土／香港／台湾の局はspotされていません。しばらくしてから更新してみてください。", "gc.emptyFilter": "現在のフィルターでは局がありません。モード／地域を変えてみてください。",
+          "gc.live": "CQ中", "gc.recent": "最近アクティブ", "gc.earlier": "少し前のspot", "gc.justNow": "たった今", "gc.minAgo": "{n}分前", "gc.hAgo": "{h}時間前", "gc.hmAgo": "{h}時間{m}分前", "gc.by": "spot：{by}", "pg.per": "1ページ", "pg.prev": "前のページ", "pg.next": "次のページ",
           "rare.loading": "リアルタイムspotsを照会中…", "rare.empty": "最新の1,000件のspotsにレアプレフィックス／ペディション局は含まれていません。彼らは自国時間の日中と週末に活発です。しばらくしてから更新してみてください。", "rare.ok": "リアルタイムspots · レア局{n}件 · {t}更新", "rare.failEmpty": "リアルタイムspotsに一時的に接続できません。後ほど「更新」を押して再試行してください。", "rare.failNote": "リアルタイムspotsの取得に失敗",
           "gray.sunFmt": "緯度 {lat}° · 経度 {lon}°", "gray.station": "長沙 BD7DT"
         },
@@ -1822,15 +1847,15 @@
           "band.sub1": "Bandas bajas · reinas de la noche", "band.sub2": "Bandas DX principales", "band.sub3": "Dependen del Sol", "band.sub4": "Bandas altas · animadas cuando abren",
           "geomag.prefix": "Estado geomagnético: ", "geomag.g5": "Tormenta geomagnética (perturbación de escala G; propagación HF claramente degradada)", "geomag.g4": "Cerca de tormenta (más desvanecimientos en bandas altas)", "geomag.g3": "Activo (rutas polares inestables)", "geomag.g2": "Ligeramente perturbado (en general utilizable)", "geomag.g1": "Tranquilo (condiciones estables)",
           "prop.srcHam": "Datos solares · en directo", "prop.srcNoaa": "Datos solares · en directo (estado de bandas estimado)", "prop.fetched": " · obtenido al abrir esta página ({t})", "prop.fail": "Datos solares no disponibles temporalmente",
-          "nav.gc": "BY en vivo", "sec.gc": "Estaciones BY en el aire", "gcNote.init": "Los spots en directo se cargan automáticamente al llegar aquí…", "gc.refresh": "Actualizar", "gc.thCall": "Indicativo", "gc.thFreq": "Frecuencia MHz", "gc.srcLine": "Spots en directo de DX Summit · última hora · SSB / CW / digital · actualización automática cada 2 min", "gc.thUtc": "Hora UTC", "sec.sp": "Spots enviados por estaciones BY", "sp.sub": "Spots que las estaciones de China continental, Hong Kong y Taiwán enviaron para otras: de un vistazo, quién reporta a quién.", "sp.thSpotter": "Emisor del spot", "sp.thFreq": "Frecuencia MHz", "sp.thDx": "Indicativo reportado", "sp.thUtc": "Hora UTC", "sp.emptyAll": "En la última hora ninguna estación de China continental, Hong Kong o Taiwán ha enviado spots.", "sp.note": "La misma fuente que arriba (spots en directo de DX Summit): solo spots (SSB / CW / digitales) enviados en la última hora por estaciones de China continental, Hong Kong o Taiwán; la estación reportada puede ser cualquier indicativo. Se actualiza junto con la lista superior (cada 2 minutos).",
+          "nav.gc": "BY en vivo", "sec.gc": "Estaciones BY en el aire", "gcNote.init": "Los spots en directo se cargan automáticamente al llegar aquí…", "gc.refresh": "Actualizar", "gc.thCall": "Indicativo", "gc.thFreq": "Frecuencia MHz", "gc.srcLine": "Spots en directo de DX Summit · últimos 30 min · SSB / CW / digital · actualización automática cada 2 min", "gc.thUtc": "Hora UTC", "sec.sp": "Spots enviados por estaciones BY", "sp.sub": "Spots que las estaciones de China continental, Hong Kong y Taiwán enviaron para otras: de un vistazo, quién reporta a quién.", "sp.thSpotter": "Emisor del spot", "sp.thFreq": "Frecuencia MHz", "sp.thDx": "Indicativo reportado", "sp.thUtc": "Hora UTC", "sp.emptyAll": "En los últimos 30 minutos ninguna estación de China continental, Hong Kong o Taiwán ha enviado spots.", "sp.note": "La misma fuente que la columna izquierda (spots en directo de DX Summit): solo spots (SSB / CW / digitales) enviados en los últimos 30 minutos por estaciones de China continental, Hong Kong o Taiwán; la estación reportada puede ser cualquier indicativo. Se actualiza junto con la lista de la izquierda (cada 2 minutos).",
           "gc.statTotal": "Estaciones reportadas recientemente · total todos los modos", "gc.statCn": "China continental · todos los prefijos B", "gc.statHk": "Hong Kong · VR2", "gc.statTw": "Taiwán · BV / BM–BX",
           "gc.mapTitle": "Mapa de bandas · quién llama CQ y dónde", "gc.mapFoot": "Cada fila es una banda; la posición de cada marcador es la frecuencia real de la estación: de un vistazo, qué bandas están activas y dónde se concentran.",
           "gc.fAllModes": "Todos los modos", "gc.fAllRegions": "Todas las regiones", "gc.fCn": "Continental", "gc.fHk": "Hong Kong", "gc.fTw": "Taiwán",
           "gc.regionCn": "China cont.", "gc.regionHk": "Hong Kong", "gc.regionTw": "Taiwán",
-          "gc.note": "Los datos proceden de los spots en directo de DX Summit: solo se muestran estaciones de China continental, Hong Kong y Taiwán reportadas en la última hora (todos los prefijos, SSB / CW / digital), solo con indicativo, frecuencia y hora UTC, con actualización automática cada 2 minutos.",
-          "gc.loading": "Consultando spots en directo…", "gc.ok": "Spots en directo · {n} estaciones en la última hora · actualizado a las {t}", "gc.failNote": "Falló la consulta de spots en directo", "gc.failEmpty": "Los spots en directo no responden temporalmente; pulsa «Actualizar» más tarde para reintentarlo.",
-          "gc.emptyAll": "En la última hora no se ha reportado ninguna estación de China continental, Hong Kong o Taiwán; vuelve a actualizar más tarde.", "gc.emptyFilter": "No hay estaciones con el filtro actual: prueba otro modo / región.",
-          "gc.live": "Llamando CQ ahora", "gc.recent": "Activa recientemente", "gc.earlier": "Spot anterior", "gc.justNow": "ahora mismo", "gc.minAgo": "hace {n} min", "gc.hAgo": "hace {h} h", "gc.hmAgo": "hace {h} h {m} min", "gc.by": "reportada por {by}",
+          "gc.note": "Los datos proceden de los spots en directo de DX Summit: solo se muestran estaciones de China continental, Hong Kong y Taiwán reportadas en los últimos 30 minutos (todos los prefijos, SSB / CW / digital), solo con indicativo, frecuencia y hora UTC, con actualización automática cada 2 minutos.",
+          "gc.loading": "Consultando spots en directo…", "gc.ok": "Spots en directo · {n} estaciones en los últimos 30 min · actualizado a las {t}", "gc.failNote": "Falló la consulta de spots en directo", "gc.failEmpty": "Los spots en directo no responden temporalmente; pulsa «Actualizar» más tarde para reintentarlo.",
+          "gc.emptyAll": "En los últimos 30 minutos no se ha reportado ninguna estación de China continental, Hong Kong o Taiwán; vuelve a actualizar más tarde.", "gc.emptyFilter": "No hay estaciones con el filtro actual: prueba otro modo / región.",
+          "gc.live": "Llamando CQ ahora", "gc.recent": "Activa recientemente", "gc.earlier": "Spot anterior", "gc.justNow": "ahora mismo", "gc.minAgo": "hace {n} min", "gc.hAgo": "hace {h} h", "gc.hmAgo": "hace {h} h {m} min", "gc.by": "reportada por {by}", "pg.per": "Por página", "pg.prev": "Página anterior", "pg.next": "Página siguiente",
           "rare.loading": "Consultando spots en directo…", "rare.empty": "Entre los últimos 1.000 spots no hay ahora ninguna estación de prefijo raro / expedición: suelen estar activas de día en su zona horaria y los fines de semana; vuelve a actualizar más tarde.", "rare.ok": "Spots en directo · {n} estaciones raras · actualizado a las {t}", "rare.failEmpty": "Los spots en directo no responden temporalmente; pulsa «Actualizar» más tarde para reintentarlo.", "rare.failNote": "Falló la consulta de spots en directo",
           "gray.sunFmt": "Lat. {lat}° · Lon. {lon}°", "gray.station": "Changsha BD7DT"
         }
@@ -2623,10 +2648,11 @@
       }, { rootMargin: "300px" });
       rareObs.observe(document.getElementById("dxpeditions"));
 
-      /* ---------- BY在线电台 + BY电台发出的 Spot（SSB / CW / 数字模式 · 最近 1 小时 · 每 2 分钟刷新） ---------- */
-      var GC_WINDOW_MIN = 60; /* 最近 1 小时 */
+      /* ---------- BY在线电台 + BY电台发出的 Spot（SSB / CW / 数字模式 · 最近 30 分钟 · 每 2 分钟刷新） ---------- */
+      var GC_WINDOW_MIN = 30; /* 最近 30 分钟，超过 30 分钟的 spot 不显示 */
       var gcRows = [];        /* 被 spot 的 BY 台 {call, freq, spotter, info, ts, timeStr} */
       var spRows = [];        /* BY 台发出的 spot {spotter, freq, dx, info, ts, timeStr} */
+      var gcPage = 1, gcSize = 5, spPage = 1, spSize = 5; /* 两列各自的分页状态：默认每页 5 条，可切 10 条 */
       var gcLoaded = false, gcBusy = false, gcStarted = false;
       function gcRegionOf(s) {
         var c = (s.dx_country || "").toLowerCase();
@@ -2653,16 +2679,48 @@
         fq.appendChild(document.createTextNode((freq / 1000).toFixed(3)));
         var un = document.createElement("span"); un.className = "unit"; un.textContent = "MHz"; fq.appendChild(un);
       }
+      /* 分页条：每页 5 / 10 条切换 + 上一页 / 下一页；total 为 0 时隐藏 */
+      function buildPager(el, total, page, size, setPage, setSize) {
+        el.innerHTML = "";
+        if (!total) { el.hidden = true; return; }
+        el.hidden = false;
+        var pages = Math.max(1, Math.ceil(total / size));
+        var lab = document.createElement("span"); lab.className = "pg-label"; lab.textContent = t("pg.per");
+        el.appendChild(lab);
+        [5, 10].forEach(function (n) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "pg-btn" + (n === size ? " on" : ""); b.textContent = String(n);
+          b.addEventListener("click", function () { setSize(n); });
+          el.appendChild(b);
+        });
+        var nav = document.createElement("span"); nav.className = "pg-nav";
+        var prev = document.createElement("button");
+        prev.type = "button"; prev.className = "pg-btn"; prev.textContent = "‹";
+        prev.setAttribute("aria-label", t("pg.prev")); prev.disabled = page <= 1;
+        prev.addEventListener("click", function () { setPage(page - 1); });
+        var info = document.createElement("span"); info.className = "pg-info"; info.textContent = page + " / " + pages;
+        var next = document.createElement("button");
+        next.type = "button"; next.className = "pg-btn"; next.textContent = "›";
+        next.setAttribute("aria-label", t("pg.next")); next.disabled = page >= pages;
+        next.addEventListener("click", function () { setPage(page + 1); });
+        nav.appendChild(prev); nav.appendChild(info); nav.appendChild(next);
+        el.appendChild(nav);
+      }
       function renderGc() {
         var grid = document.getElementById("gcGrid");
         var empty = document.getElementById("gcEmpty");
+        var pager = document.getElementById("gcPager");
         grid.innerHTML = "";
         empty.classList.remove("show");
         if (!gcRows.length) {
+          pager.hidden = true; pager.innerHTML = "";
           if (gcLoaded) { empty.textContent = t("gc.emptyAll"); empty.classList.add("show"); }
           return;
         }
-        gcRows.forEach(function (r) {
+        var pages = Math.max(1, Math.ceil(gcRows.length / gcSize));
+        if (gcPage > pages) gcPage = pages;
+        if (gcPage < 1) gcPage = 1;
+        gcRows.slice((gcPage - 1) * gcSize, gcPage * gcSize).forEach(function (r) {
           var row = document.createElement("div");
           row.className = "by-row";
           var call = document.createElement("span"); call.className = "by-call"; call.textContent = r.call;
@@ -2670,20 +2728,27 @@
           var sp = document.createElement("span"); sp.className = "by-spotter"; sp.textContent = r.spotter || "—";
           var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
           row.appendChild(call); row.appendChild(fq); row.appendChild(sp); row.appendChild(tm);
-          if (r.info) { var inf = document.createElement("span"); inf.className = "spot-info"; inf.textContent = r.info; row.appendChild(inf); }
           grid.appendChild(row);
         });
+        buildPager(pager, gcRows.length, gcPage, gcSize,
+          function (p) { gcPage = p; renderGc(); },
+          function (n) { gcSize = n; gcPage = 1; renderGc(); });
       }
       function renderSp() {
         var grid = document.getElementById("spGrid");
         var empty = document.getElementById("spEmpty");
+        var pager = document.getElementById("spPager");
         grid.innerHTML = "";
         empty.classList.remove("show");
         if (!spRows.length) {
+          pager.hidden = true; pager.innerHTML = "";
           if (gcLoaded) { empty.textContent = t("sp.emptyAll"); empty.classList.add("show"); }
           return;
         }
-        spRows.forEach(function (r) {
+        var pages = Math.max(1, Math.ceil(spRows.length / spSize));
+        if (spPage > pages) spPage = pages;
+        if (spPage < 1) spPage = 1;
+        spRows.slice((spPage - 1) * spSize, spPage * spSize).forEach(function (r) {
           var row = document.createElement("div");
           row.className = "sp-row";
           var sc = document.createElement("span"); sc.className = "by-call"; sc.textContent = r.spotter;
@@ -2691,9 +2756,11 @@
           var dx = document.createElement("span"); dx.className = "by-dx"; dx.textContent = r.dx;
           var tm = document.createElement("span"); tm.className = "by-time"; tm.textContent = r.timeStr;
           row.appendChild(sc); row.appendChild(fq); row.appendChild(dx); row.appendChild(tm);
-          if (r.info) { var inf = document.createElement("span"); inf.className = "spot-info"; inf.textContent = r.info; row.appendChild(inf); }
           grid.appendChild(row);
         });
+        buildPager(pager, spRows.length, spPage, spSize,
+          function (p) { spPage = p; renderSp(); },
+          function (n) { spSize = n; spPage = 1; renderSp(); });
       }
       function loadGc() {
         if (gcBusy) return;
