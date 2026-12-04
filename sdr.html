@@ -276,6 +276,8 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button class="chip" id="btnNarrowCW">CW 窄滤波</button>
       <button class="chip" id="btnMdClear">清除</button>
       <button class="chip" id="btnSkim">全波段扫描</button>
+      <button class="chip on" id="btnSkimLoop">循环扫描</button>
+      <button class="chip on" id="btnSkimContest">比赛范围</button>
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
     </div>
@@ -308,7 +310,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.33 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.34 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -982,6 +984,11 @@ function mdHop(win,M){
     tr.chan.setTone(tr.hzF||tr.hz);
     for(let i=0;i<news.length;i++){const m=tr.chan.push(news[i]);if(m!=null)tr.core.feedMag(m);}
     tr.text=tr.core.text+tr.core.partial;
+    if(tr.text.length!==tr._cqLen){ /* 文本变了才重查 CQ 主叫（省算力）；一旦确认是主叫，轨迹存续期间一直显示 */
+      tr._cqLen=tr.text.length;
+      const cq=extractCqCalls(tr.text);
+      if(cq.size){let best=null,bn=0;for(const [c,n] of cq)if(n>bn){bn=n;best=c;}tr.cqCall=best;tr.cqN=(tr.cqN||0)+bn;}
+    }
     tr.unit=Math.max(20,tr.core.T+tr.core.B);
     tr.snrDb=tr.core.debug.dynDb||0;
     if(!tr.core.active){if(!tr.quietSince)tr.quietSince=M.t;}else tr.quietSince=0;
@@ -993,7 +1000,7 @@ function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){list.innerHTML="";return;}
   const confirmed=md.tracks.filter(tr=>tr.hits>=6);
-  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示完整呼号；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
+  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
     const map=new Map();
     for(const tr of confirmed){
@@ -1014,26 +1021,35 @@ function mdRender(){
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
     return;
   }
-  const sorted=confirmed.sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz));
+  const sorted=confirmed.filter(tr=>tr.cqCall).sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz)); /* 只显示喊 CQ 的主叫台，回答主叫的台不显示 */
   const rowsHtml=sorted.map(tr=>{
     const rf=mdRfFreq(tr.hz);
     const snr=Math.round(tr.snrDb||0);
-    const calls=extractCalls(tr.text);
-    if(!calls.size)return ""; /* 没有完整呼号不显示，避免乱码 */
-    const body=[...calls.entries()].sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
-      const sm=spotMatch(c,rf);
-      const fz=!sm?fuzzySpot(c,rf):null;
-      return '<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':"")))+'</span>';
-    }).join("");
+    const c=tr.cqCall,n=tr.cqN||1;
+    const sm=spotMatch(c,rf);
+    const fz=!sm?fuzzySpot(c,rf):null;
+    const body='<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':"")))+'</span>';
     return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+body+'</span></div>';
   }).filter(Boolean);
-  list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示完整呼号，乱码不显示）</div>';
+  list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台，回答主叫的台不显示）</div>';
 }
 
 
 
 /* ===== 完整呼号提取：只认完整呼号（ITU 前缀形 + 数字 + 后缀），可带 /P /M 等 ===== */
+const CALL_CORE="(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\\/[A-Z0-9]{1,4})?";
 const CALL_RE=/\b(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\/[A-Z0-9]{1,4})?\b/g;
+function extractCqCalls(text){ /* 只抓喊 CQ 的主叫台（CW Skimmer 校验法："CQ DE 呼号"/"呼号 TEST"/"CQ TEST 呼号"），回答主叫的台不算 */
+  const out=new Map();
+  const up=(text||"").toUpperCase();
+  const pats=[
+    new RegExp("\\bCQ\\s+(?:TEST\\s+)?(?:DE\\s+)?("+CALL_CORE+")\\b","g"),
+    new RegExp("\\bTEST\\s+("+CALL_CORE+")\\b","g"),
+    new RegExp("\\b("+CALL_CORE+")\\s+TEST\\b","g")
+  ];
+  for(const re of pats){let m;re.lastIndex=0;while((m=re.exec(up))){const c=m[1];if(c&&c.length>=4)out.set(c,(out.get(c)||0)+1);}}
+  return out;
+}
 function extractCalls(text){
   const out=new Map();
   const up=(text||"").toUpperCase();
@@ -1110,7 +1126,7 @@ function renderSpots(){
 }
 
 /* ===== 全波段呼号扫描：用一台非监听台在 CW 波段内逐段移动（USB 宽通带），多信号解码收集呼号 ===== */
-let skim=null;
+let skim=null,skimLoop=true,skimContest=true; /* skimLoop=扫完一轮自动重扫（循环）；skimContest=用比赛占用范围扫（比平时 CW 段宽） */
 function skimHarvest(){
   if(!skim)return;
   for(const tr of skim.md.tracks){
@@ -1120,13 +1136,16 @@ function skimHarvest(){
     const txt=tr.text.trim();
     if(!txt)continue;
     const found=extractCalls(txt);
-    if(!found.size)continue; /* 没有完整呼号不收，避免乱码 */
+    const cqFound=extractCqCalls(txt);
+    if(!found.size&&!cqFound.size&&!tr.cqCall)continue; /* 没有完整呼号不收，避免乱码 */
     let r=skim.results.get(rf);
     if(!r){ /* 相邻段重叠区同一台合并（±50Hz 内视为同一信号） */
       for(const e of skim.results.values())if(Math.abs(e.rf-rf)<=0.05){r=e;break;}
     }
-    if(!r){r={rf,calls:new Set()};skim.results.set(rf,r);}
+    if(!r){r={rf,calls:new Set(),cqCalls:new Set()};skim.results.set(rf,r);}
     for(const c of found.keys())r.calls.add(c);
+    for(const c of cqFound.keys())r.cqCalls.add(c); /* 只显示喊 CQ 的主叫台 */
+    if(tr.cqCall)r.cqCalls.add(tr.cqCall);
   }
 }
 function skimRender(note){
@@ -1134,10 +1153,11 @@ function skimRender(note){
   if(!skim){box.innerHTML="";return;}
   const total=skim.steps.length,idx=Math.min(skim.idx+1,total);
   const pct=total?Math.round(skim.idx/total*100):0;
-  let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):"全波段扫描中 "+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+skim.results.size+" 个信号")+"</div>";
+  const cqCount=[...skim.results.values()].filter(r=>r.cqCalls&&r.cqCalls.size).length;
+  let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):"全波段扫描中 "+(skim.pass>1?"第"+skim.pass+"轮 · ":"")+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+cqCount+" 个 CQ 主叫台")+"</div>";
   const rows=[...skim.results.values()].sort((a,b)=>a.rf-b.rf);
-  html+=rows.filter(r=>r.calls.size).map(r=>{
-    const callHtml=[...r.calls].map(c=>c+(spotMatch(c,r.rf)?'<span class="badge ok">✓Spot</span>':"")).join(" ");
+  html+=rows.filter(r=>r.cqCalls&&r.cqCalls.size).map(r=>{
+    const callHtml=[...r.cqCalls].map(c=>c+(spotMatch(c,r.rf)?'<span class="badge ok">✓Spot</span>':"")).join(" ");
     return '<div class="skimrow" data-rf="'+r.rf.toFixed(2)+'"><span class="sf2">'+r.rf.toFixed(2)+'</span><span class="sc">'+callHtml+'</span></div>';
   }).join("");
   box.innerHTML=html;
@@ -1146,7 +1166,10 @@ function skimStep(){
   if(!skim||skim.done)return;
   const st=state[skim.sid];
   if(!st||!st.connected){finishSkim("扫描台断开，已停止");return;}
-  if(skim.idx>=skim.steps.length){finishSkim("全波段扫描完成 · 共发现 "+skim.results.size+" 个信号");return;}
+  if(skim.idx>=skim.steps.length){
+    if(!skimLoop){finishSkim("全波段扫描完成 · 共发现 "+skim.results.size+" 个信号");return;}
+    skim.idx=0;skim.pass=(skim.pass||1)+1; /* 循环扫描：扫完一轮自动重扫，结果保留合并 */
+  }
   const center=skim.steps[skim.idx];
   skim.md.baseFreq=center;skim.md.tracks=[];skim.md.buf=[];skim.md.settleUntil=performance.now()+900;
   tuneStation(st,center,"usb",[200,5000]);
@@ -1166,11 +1189,12 @@ function startSkim(){
   const sid=scanStationPick();
   if(!sid){if(box)box.innerHTML='<div class="skimprog">先点「一键接收」连上台站再扫描</div>';return;}
   stopScan(true);
+  const range=(skimContest&&band.contest)?band.contest:band.cw; /* 比赛范围比平时 CW 段宽（大比赛溢出），WARC 波段无比赛范围用 CW 段 */
   const steps=[];
-  for(let c=band.cw[0]+2.3;c-2.3<band.cw[1];c+=4.5)steps.push(Math.round(c*10)/10);
+  for(let c=range[0]+2.3;c-2.3<range[1];c+=4.5)steps.push(Math.round(c*10)/10);
   const st=state[sid];
   st.scanning=true;
-  skim={sid,band,steps,idx:0,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:steps[0]}};
+  skim={sid,band,steps,idx:0,pass:1,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:steps[0]}};
   fetchSpots();
   document.getElementById("btnSkim").textContent="停止扫描";
   document.getElementById("btnSkim").classList.add("on");
@@ -1221,17 +1245,17 @@ function renderFavs(){
 
 /* ===== 波段扫描：用一台非监听台逐步调谐测 S 表，找有信号的频率 ===== */
 const BANDSEG=[
-  {name:"160米",cw:[1800,1843],phone:[1843,2000],pm:"lsb"},
-  {name:"80米",cw:[3500,3600],phone:[3600,4000],pm:"lsb"},
+  {name:"160米",cw:[1800,1843],phone:[1843,2000],pm:"lsb",contest:[1800,1900]},
+  {name:"80米",cw:[3500,3600],phone:[3600,4000],pm:"lsb",contest:[3500,3650]},
   {name:"60米",cw:null,phone:[5330,5407],pm:"usb",segs:[[5329,5332],[5345,5348],[5351.5,5366.5],[5370,5373],[5402,5405]]}, /* 60米只扫5个信道+新规频段，信道间非业余频段不扫 */
-  {name:"40米",cw:[7000,7125],phone:[7125,7300],pm:"lsb"},
-  {name:"30米",cw:[10100,10150],phone:null,pm:null},
-  {name:"20米",cw:[14000,14150],phone:[14150,14350],pm:"usb"},
-  {name:"17米",cw:[18068,18110],phone:[18110,18168],pm:"usb"},
-  {name:"15米",cw:[21000,21200],phone:[21200,21450],pm:"usb"},
-  {name:"12米",cw:[24890,24930],phone:[24930,24990],pm:"usb"},
-  {name:"10米",cw:[28000,28300],phone:[28300,29700],pm:"usb"}
-];
+  {name:"40米",cw:[7000,7125],phone:[7125,7300],pm:"lsb",contest:[7000,7200]},
+  {name:"30米",cw:[10100,10150],phone:null,pm:null}, /* WARC 波段，比赛禁用 */
+  {name:"20米",cw:[14000,14150],phone:[14150,14350],pm:"usb",contest:[14000,14200]},
+  {name:"17米",cw:[18068,18110],phone:[18110,18168],pm:"usb"}, /* WARC 波段，比赛禁用 */
+  {name:"15米",cw:[21000,21200],phone:[21200,21450],pm:"usb",contest:[21000,21300]},
+  {name:"12米",cw:[24890,24930],phone:[24930,24990],pm:"usb"}, /* WARC 波段，比赛禁用 */
+  {name:"10米",cw:[28000,28300],phone:[28300,29700],pm:"usb",contest:[28000,28400]}
+]; /* contest=比赛时 CW 实际占用范围（IARU 比赛优先段在大比赛会溢出至整个 CW 分配段乃至话音段下沿，CW 在美国全波段合法） */
 function bandForFreq(f){
   for(const b of BANDSEG){
     if(b.cw&&f>=b.cw[0]&&f<b.cw[1])return b;
@@ -1899,6 +1923,8 @@ function init(){
     else startAll();
   });
   document.getElementById("btnSkim").addEventListener("click",startSkim);
+  document.getElementById("btnSkimLoop").addEventListener("click",e=>{skimLoop=!skimLoop;e.currentTarget.classList.toggle("on",skimLoop);});
+  document.getElementById("btnSkimContest").addEventListener("click",e=>{skimContest=!skimContest;e.currentTarget.classList.toggle("on",skimContest);});
   document.getElementById("skimBox").addEventListener("click",e=>{
     const row=e.target.closest(".skimrow");if(!row)return;
     document.getElementById("freq").value=row.dataset.rf;
