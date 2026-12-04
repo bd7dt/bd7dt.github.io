@@ -194,7 +194,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.1 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v4.2 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -551,6 +551,7 @@ function cwTick(){
 
 /* ===== CW 多信号解码（比赛模式，Skimmer 思路）：256点STFT检峰跟踪，多路并行摩尔斯解码 ===== */
 const HANN256=(()=>{const h=new Float64Array(256);for(let i=0;i<256;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/255);return h;})();
+const HANN512=(()=>{const h=new Float64Array(512);for(let i=0;i<512;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/511);return h;})();
 function fftN(re,im,n){
   for(let i=1,j=0;i<n;i++){
     let bit=n>>1;
@@ -581,6 +582,12 @@ function goertzel128(win,freqHz){
   for(let i=0;i<128;i++){const s0=win[i]*HANN[i]+coeff*s1-s2;s2=s1;s1=s0;}
   return Math.sqrt(Math.max(s1*s1+s2*s2-coeff*s1*s2,0));
 }
+function goertzel256(win,freqHz){
+  const w=2*Math.PI*freqHz/12000,coeff=2*Math.cos(w);
+  let s1=0,s2=0;
+  for(let i=0;i<256;i++){const s0=win[i]*HANN256[i]+coeff*s1-s2;s2=s1;s1=s0;}
+  return Math.sqrt(Math.max(s1*s1+s2*s2-coeff*s1*s2,0));
+}
 function mdRfFreq(hz){
   const f=freq();
   if(mode==="lsb")return f-hz/1000;
@@ -588,53 +595,56 @@ function mdRfFreq(hz){
   return f+hz/1000; /* usb/am */
 }
 function mdNewTrack(bin){
-  return {bin,hz:Math.round(bin*12000/256),lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:md.t,quietSince:0,hits:1};
+  return {bin,hz:Math.round(bin*12000/512),lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:md.t,quietSince:0,hits:1};
 }
 function mdFeed(pcm){
   if(!md.on)return;
   for(let i=0;i<pcm.length;i++)md.buf.push(pcm[i]);
-  while(md.buf.length>=256){
-    mdHop(md.buf.slice(0,256));
+  while(md.buf.length>=512){
+    mdHop(md.buf.slice(0,512));
     md.buf.splice(0,32);
   }
-  if(md.buf.length>24000)md.buf.splice(0,md.buf.length-256);
+  if(md.buf.length>24000)md.buf.splice(0,md.buf.length-512);
 }
 function mdHop(win){
-  const re=new Float64Array(256),im=new Float64Array(256);
-  for(let i=0;i<256;i++)re[i]=win[i]*HANN256[i];
-  fftN(re,im,256);
-  const mag=new Float64Array(128);
-  for(let i=0;i<128;i++)mag[i]=Math.hypot(re[i],im[i]);
+  const re=new Float64Array(512),im=new Float64Array(512);
+  for(let i=0;i<512;i++)re[i]=win[i]*HANN512[i];
+  fftN(re,im,512);
+  const mag=new Float64Array(256);
+  for(let i=0;i<256;i++)mag[i]=Math.hypot(re[i],im[i]);
   md.t+=32*1000/12000;
   /* 噪声底：230-2800Hz（bin 5-59）中位数 */
   const band=[];
-  for(let b=5;b<=59;b++)band.push(mag[b]);
+  for(let b=10;b<=119;b++)band.push(mag[b]);
   band.sort((a,b)=>a-b);
   const noise=band[Math.floor(band.length/2)]||1e-6;
   /* 检峰：局部极大 + 高于噪声5倍 + 对±3bin 有突出度（拒旁瓣肩） */
   const peaks=[];
-  for(let b=6;b<=58;b++){
-    if(mag[b]>mag[b-1]&&mag[b]>=mag[b+1]&&mag[b]>noise*5&&mag[b]>1.8*(mag[b-3]||0)&&mag[b]>1.8*(mag[b+3]||0))peaks.push(b);
+  for(let b=11;b<=118;b++){
+    if(mag[b]>mag[b-1]&&mag[b]>=mag[b+1]&&mag[b]>noise*5&&mag[b]>1.8*(mag[b-4]||0)&&mag[b]>1.8*(mag[b+4]||0))peaks.push(b);
   }
   /* 峰-轨迹关联（最小间隔 3 bin），抛物线插值精化频率 */
   for(const pb of peaks){
-    let tr=null,best=3;
+    let tr=null,best=4;
     for(const t of md.tracks){const d=Math.abs(t.bin-pb);if(d<best){best=d;tr=t;}}
     if(!tr&&md.tracks.length<12){tr=mdNewTrack(pb);md.tracks.push(tr);}
     if(tr){
       tr.bin=Math.round(tr.bin*0.7+pb*0.3);
       const a=mag[pb-1]||0,b=mag[pb],c=mag[pb+1]||0;
       const d=0.5*(a-c)/((a-2*b+c)||1);
-      const hzF=(pb+Math.max(-0.5,Math.min(0.5,d)))*12000/256;
+      const hzF=(pb+Math.max(-0.5,Math.min(0.5,d)))*12000/512;
       tr.hzF=(tr.hzF==null)?hzF:tr.hzF*0.7+hzF*0.3;
       tr.hz=Math.round(tr.hzF);
       tr.lastSeen=md.t;tr.hits++;
     }
   }
   /* 每轨迹包络+解码：包络用 128 点 Goertzel（10.7ms 时间分辨率），FFT 只负责检峰跟踪 */
-  const gwin=win.slice(128);
+  const gwin=win.slice(384);
+  const gwin256=win.slice(256);
   for(const tr of md.tracks){
-    const level=goertzel128(gwin,tr.hz);
+    let near=false;
+    for(const o of md.tracks){if(o!==tr&&Math.abs(o.hz-tr.hz)<170){near=true;break;}}
+    const level=near?goertzel256(gwin256,tr.hz):goertzel128(gwin,tr.hz);
     tr.lvlS=(tr.lvlS==null)?level:tr.lvlS*0.35+level*0.65;
     if(tr.peak===0){tr.peak=tr.lvlS;tr.floor=tr.lvlS;}
     if(tr.lvlS>tr.peak)tr.peak=tr.lvlS;else tr.peak*=0.9995;
@@ -654,7 +664,7 @@ function mdHop(win){
       const dur=Math.max(0,md.t-tr.onAt-10);
       if(dur>=0.4*tr.unit){
         if(dur<1.8*tr.unit){tr.sym+=".";tr.unit=Math.max(22,Math.min(200,0.65*tr.unit+0.35*dur));}
-        else tr.sym+="-";
+        else{tr.sym+="-";tr.unit=Math.max(22,Math.min(200,0.85*tr.unit+0.15*(dur/3)));}
       }
       tr.on=false;tr.offAt=md.t;tr.offReal=performance.now();
     }
@@ -668,11 +678,12 @@ function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){list.innerHTML="";return;}
   const confirmed=md.tracks.filter(tr=>tr.hits>=6);
-  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（USB 模式下效果最好）</div>';return;}
+  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（USB 通带宽、可同时解多个；CW 模式通带窄、解通带内的）</div>';return;}
   const sorted=confirmed.sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz));
   list.innerHTML=sorted.map(tr=>{
     const rf=mdRfFreq(tr.hz);
-    return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM</span><span class="mt">'+tr.text.slice(-48).replace(/</g,"&lt;")+'</span></div>';
+    const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
+    return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+tr.text.slice(-48).replace(/</g,"&lt;")+'</span></div>';
   }).join("");
 }
 
