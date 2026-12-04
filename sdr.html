@@ -116,10 +116,10 @@ iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border
 </div>
 
 <script>
-const GATE_HASH="5b07f857dfe8550395f9f59ba9c7be7234c666a9802dded65d2913f5e87445ca";
+const GATE_HASH="26b0c6f0bc13a5a5356c37a50bba6ecaa628d451a2651aca6683fcd216570398";
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function tryLogin(){
-  const u=document.getElementById("gu").value.trim(),p=document.getElementById("gp").value;
+  const u=document.getElementById("gu").value.trim().toLowerCase(),p=document.getElementById("gp").value;
   if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");document.getElementById("gate").style.display="none";}
   else document.getElementById("gateErr").textContent="用户名或密码不对";
 }
