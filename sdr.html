@@ -126,13 +126,14 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .spotrow .st2{color:var(--muted);font-size:12px;word-break:break-all}
 .keysline{text-align:center;color:var(--muted);font-size:11.5px;margin-top:12px;line-height:1.7}
 /* ===== 手机紧凑 ===== */
+.mobilemore{display:none}
 @media(max-width:760px){
   .wrap{padding:8px 8px 24px}
   .topbar{gap:8px;padding:6px 2px 8px;margin-bottom:8px}
   .logo{font-size:15px}
   h1{font-size:17px;letter-spacing:1px}
   .topbar .sub{display:none}
-  .copyright{margin-bottom:8px}
+  .copyright{display:none}
   .panel{padding:10px;border-radius:12px}
   .freqrow{gap:8px}
   .freqbox{flex:1 1 100%}
@@ -142,7 +143,11 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   .chip{padding:6px 10px;font-size:12px}
   .bigbtn{font-size:15px;min-height:42px}
   .card{padding:10px}
-  .hint{font-size:11px}
+  .hint{display:none}
+  .keysline{display:none}
+  .mobilemore{display:block;width:100%;margin-top:10px;background:#0a1a2e;border:1px dashed var(--line);color:var(--muted);border-radius:11px;padding:11px;font-size:13.5px;cursor:pointer}
+  .layout2{display:none}
+  body.showmore .layout2{display:grid}
 }
 </style>
 </head>
@@ -216,6 +221,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
+  <button id="btnMobileMore" class="mobilemore">更多功能：CW 解码 / DX Spot ▾</button>
   <div class="layout2">
   <div class="panel" id="cwPanel" style="display:none">
     <div class="scanhead">
@@ -266,7 +272,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.24 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.25 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1571,6 +1577,7 @@ function init(){
     tuneAllConnected();
   });
   if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
+  document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
   document.getElementById("btnWf").addEventListener("click",e=>{
     wfOn=!wfOn;
     e.currentTarget.textContent=wfOn?"瀑布 开":"瀑布 关";
