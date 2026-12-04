@@ -218,6 +218,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     </div>
     <div class="followrow">
       <button id="btnFollow" class="chip on">自动跟随：开</button>
+      <button id="btnBandProbe" class="chip on">换波段测台：开</button>
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
       <button id="btnFav" class="chip">★ 收藏当前频率</button>
@@ -315,7 +316,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.41 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.43 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -363,6 +364,7 @@ let mode="usb";
 let actx=null,masterGain=null,muted=false;
 let soloId=null,bestId=null;
 let followOn=true,followPauseUntil=0,followCand={id:null,since:0};
+let bandProbeOn=true,lastBandKey=null,bandProbeTimer=null; /* 换波段自动测台 */
 const state={};
 
 function freq(){const v=parseFloat(document.getElementById("freq").value);return isNaN(v)?14270:v;}
@@ -509,7 +511,25 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-function tuneAllConnected(){probeResetFreq();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
+function tuneAllConnected(){probeResetFreq();bandProbeCheck();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
+/* 换波段自动测台：新波段上哪个台最好未知，停稳 2 秒后把已连接的区逐个测一遍选最佳 */
+function bandProbeCheck(){
+  const b=bandForFreq(freq());
+  const key=b?b.name:null;
+  if(lastBandKey===null){lastBandKey=key;return;}
+  if(key===lastBandKey)return;
+  lastBandKey=key;
+  if(!bandProbeOn||!key)return;
+  clearTimeout(bandProbeTimer);
+  bandProbeTimer=setTimeout(()=>{
+    for(const r of REGIONS){
+      const st=state[r.id];
+      if(!st.connected||st.scanning||st.probing)continue;
+      if(Date.now()-st.manualSwapAt<60000)continue; /* 刚手动换过台的区不打扰 */
+      startProbe(r.id,"all");
+    }
+  },2000);
+}
 function tuneStation(st,fKHz,m,pbOverride){
   if(!st.ws||st.ws.readyState!==1)return;
   const pb=pbOverride||pbFor(m);
@@ -1739,6 +1759,12 @@ function toggleFollow(){
   document.getElementById("btnFollow").classList.toggle("on",followOn);
   updateFollowHint();
 }
+function toggleBandProbe(){
+  bandProbeOn=!bandProbeOn;
+  if(!bandProbeOn)clearTimeout(bandProbeTimer);
+  document.getElementById("btnBandProbe").textContent="换波段测台："+(bandProbeOn?"开":"关");
+  document.getElementById("btnBandProbe").classList.toggle("on",bandProbeOn);
+}
 function updateFollowHint(){
   const el=document.getElementById("followHint");if(!el)return;
   const now=Date.now();
@@ -1872,7 +1898,6 @@ function buildCards(){
       '<div class="meterrow"><span class="mlabel">电平</span><div class="meter lvl"><i id="lvl-'+r.id+'"></i></div><span class="mval"></span></div>'+
       '<div class="cardbtns">'+
         '<button class="listenbtn" data-act="solo" data-id="'+r.id+'">▶ 听这台</button>'+
-        '<button class="swapbtn" data-act="conn" data-id="'+r.id+'">连接</button>'+
         '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">⇄ 备选</button>'+
         '<button class="swapbtn" data-act="probe" data-id="'+r.id+'">🔍 测台</button>'+
       '</div>'+
@@ -1906,11 +1931,9 @@ function updateCard(id){
   const connTxt=st.connected?"<b>● 已连接</b>":(st.connecting?"连接中…":(st.msg||"未连接"));
   document.getElementById("conn-"+id).innerHTML=connTxt+(st.note?" · "+st.note:"");
   const soloBtn=card.querySelector('[data-act="solo"]');
-  const connBtn=card.querySelector('[data-act="conn"]');
   if(st.connected&&id===soloId){soloBtn.textContent="🔊 正在听";soloBtn.classList.add("on");}
   else if(st.connected){soloBtn.textContent="▶ 听这台";soloBtn.classList.remove("on");}
   else{soloBtn.textContent="▶ 连接并听";soloBtn.classList.remove("on");}
-  connBtn.textContent=(st.connected||st.connecting)?"断开":"连接";
   document.getElementById("page-"+id).href=cfg.page+"?f="+freq()+"&m="+mode;
 }
 let latRtt=null,latPingAt=0;
@@ -2036,12 +2059,12 @@ function init(){
   document.getElementById("btnAll").addEventListener("click",startAll);
   document.getElementById("btnStopAll").addEventListener("click",stopAll);
   document.getElementById("btnFollow").addEventListener("click",toggleFollow);
+  document.getElementById("btnBandProbe").addEventListener("click",toggleBandProbe);
   document.getElementById("btnMute").addEventListener("click",toggleMute);
   document.getElementById("cards").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
     const id=b.dataset.id,act=b.dataset.act;
     if(act==="solo")manualSolo(id);
-    else if(act==="conn"){const st=state[id];(st.connected||st.connecting)?disconnectRegion(id):connectRegion(id);}
     else if(act==="swap")swapStation(id);
     else if(act==="probe")startProbe(id,"all");
   });
