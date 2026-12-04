@@ -317,7 +317,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.50 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.51 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1146,7 +1146,7 @@ const IQ_HANN=(()=>{const h=new Float64Array(IQ_N);for(let i=0;i<IQ_N;i++)h[i]=0
 function iqNewChan(offHz,snr){
   return {offHz,rfAbs:iq.center+offHz/1000,hz:Math.round(offHz),phase:0,dph:2*Math.PI*offHz/12000,
     bI:new Float64Array(CW_FIR.length),bQ:new Float64Array(CW_FIR.length),bp:0,cnt:0,
-    core:makeCwCore(5),text:"",unit:60,snrDb:Math.round(snr),hits:1,lastSeen:iq.t,quietSince:0,cqCall:null,cqN:0,_cqLen:0};
+    core:makeCwCore(5),text:"",unit:60,snrDb:Math.round(snr),hits:1,lastSeen:iq.t,quietSince:0,cqCall:null,cqN:0,_cqLen:0,env:[],envN:0};
 }
 function iqChanPush(ch,I,Q){
   const cph=Math.cos(ch.phase),sph=Math.sin(ch.phase);
@@ -1156,7 +1156,8 @@ function iqChanPush(ch,I,Q){
   if(ch.cnt%60===0){
     let si=0,sq=0;const T=CW_FIR.length;
     for(let k=0;k<T;k++){const idx=(ch.bp-1-k+T*2)%T;si+=CW_FIR[k]*ch.bI[idx];sq+=CW_FIR[k]*ch.bQ[idx];}
-    ch.core.feedMag(Math.hypot(si,sq));
+    const mag=Math.hypot(si,sq);ch.core.feedMag(mag);
+    if(++ch.envN%4===0){ch.env.push(mag);if(ch.env.length>120)ch.env.shift();} /* 包络环（约 2.4 秒），供重复检测合并用 */
   }
 }
 function iqDetect(){
@@ -1202,6 +1203,22 @@ function iqDetect(){
       ch.rfAbs=iq.center+ch.offHz/1000;ch.hz=Math.round(ch.offHz);
       ch.snrDb=Math.round(c.snr);ch.hits++;ch.lastSeen=iq.t;
     }
+  }
+  /* 包络相关合并：两通道频率接近且包络高度相关 = 同一台的重复检测（强信号频谱泄漏双检），去掉弱的，省通道预算 */
+  if(iq.channels.length>1){
+    const drop=new Set();
+    for(let i=0;i<iq.channels.length;i++)for(let j=i+1;j<iq.channels.length;j++){
+      const a=iq.channels[i],b=iq.channels[j];
+      if(drop.has(a)||drop.has(b))continue;
+      if(Math.abs(a.offHz-b.offHz)>150)continue;
+      if(a.env.length<40||b.env.length<40)continue;
+      const n=Math.min(a.env.length,b.env.length);
+      let ma=0,mb=0;for(let k=0;k<n;k++){ma+=a.env[a.env.length-n+k];mb+=b.env[b.env.length-n+k];}ma/=n;mb/=n;
+      let num=0,da=0,dbb=0;for(let k=0;k<n;k++){const x=a.env[a.env.length-n+k]-ma,y=b.env[b.env.length-n+k]-mb;num+=x*y;da+=x*x;dbb+=y*y;}
+      const corr=(da>0&&dbb>0)?num/Math.sqrt(da*dbb):0;
+      if(corr>0.85)drop.add(a.snrDb>=b.snrDb?b:a);
+    }
+    if(drop.size)iq.channels=iq.channels.filter(ch=>!drop.has(ch));
   }
 }
 function iqHandleFrame(ab){
@@ -1292,22 +1309,42 @@ function toggleIq(){
 /* ===== 完整呼号提取：只认完整呼号（ITU 前缀形 + 数字 + 后缀），可带 /P /M 等 ===== */
 const CALL_CORE="(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\\/[A-Z0-9]{1,4})?";
 const CALL_RE=/\b(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\/[A-Z0-9]{1,4})?\b/g;
+/* ITU 前缀校验（源自 cty.dat 前缀表，取每条前缀前 3 字符为"头"，最长匹配）：挡掉前缀根本没分配的假呼号 */
+const ITU_HEADS=new Set("1A 2A 2D 2E 2I 2J 2M 2U 2W 3A 3B6 3B7 3B8 3B9 3C 3C0 3D2 3DA 3E 3F 3G 3G0 3G7 3G8 3H 3H0 3H9 3I 3I0 3I9 3J 3J0 3J9 3K 3K0 3K9 3L 3L0 3L9 3M 3M0 3M9 3N 3N0 3N9 3O 3O0 3O9 3P 3P0 3P9 3Q 3Q0 3Q9 3R 3R0 3R9 3S 3S0 3S9 3T 3T0 3T9 3U 3U0 3U9 3V 3W 3X 3Y 3Z 4A 4A4 4B 4B4 4C 4C4 4D 4E 4F 4G 4H 4I 4J 4K 4L 4M 4M0 4O 4P 4Q 4R 4S 4T 4U 4V 4W 4X 4Z 5A 5B 5C 5D 5E 5F 5G 5H 5I 5J 5J0 5K 5K0 5L 5M 5N 5O 5P 5Q 5R 5S 5T 5U 5V 5W 5X 5Y 5Z 6A 6B 6C 6D 6D4 6E 6E4 6F 6F4 6G 6G4 6H 6H4 6I 6I4 6J 6J4 6K 6L 6M 6N 6O 6P 6Q 6R 6S 6T 6U 6V 6W 6X 6Y 6Z 7A 7B 7C 7D 7E 7F 7G 7H 7I 7J 7K 7L 7M 7N 7O 7P 7Q 7R 7S 7T 7U 7V 7W 7X 7Y 7Z 8A 8B 8C 8D 8E 8F 8G 8H 8I 8J 8K 8L 8M 8N 8O 8P 8Q 8R 8S 8T 8U 8V 8W 8X 8Y 8Z 9A 9B 9C 9D 9E 9F 9G 9H 9I 9J 9K 9L 9M 9M0 9M6 9M8 9N 9O 9P 9Q 9R 9S 9T 9U 9V 9W 9W6 9W8 9X 9Y 9Z A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF AG AH0 AH1 AH2 AH3 AH4 AH5 AH6 AH7 AH8 AH9 AI AJ AK AL AM AM6 AM8 AM9 AN AN6 AN8 AN9 AO AO6 AO8 AO9 AP AQ AR AS AT AU AV AW AX AX0 AX4 AX9 AY AY0 AY1 AY2 AY3 AY4 AY5 AY6 AY7 AY8 AY9 AZ AZ0 AZ1 AZ2 AZ3 AZ4 AZ5 AZ6 AZ7 AZ8 AZ9 B0 B1 B2 B2A B2B B2C B2D B2E B2F B2G B2H B2I B2J B2K B2L B2M B2N B2O B2P B3 B3G B3H B3I B3J B3K B3L B4 B5 B6 B6Q B6R B6S B6T B6U B6V B6W B6X B7 B7A B7B B7C B7D B7E B7F B7G B7H B7Q B7R B7S B7T B7U B7V B7W B7X B8 B8A B8B B8C B8D B8E B8F B8G B8H B8I B8J B8K B8L B8M B8N B8O B8P B8Q B8R B8S B8T B8U B8V B8W B8X B9 B9A B9B B9C B9D B9E B9F B9S B9T B9U B9V B9W B9X BA BA0 BA2 BA3 BA6 BA7 BA8 BA9 BB BB0 BB2 BB3 BB6 BB7 BB8 BB9 BC BC0 BC2 BC3 BC6 BC7 BC8 BC9 BD BD0 BD2 BD3 BD6 BD7 BD8 BD9 BE BE0 BE2 BE3 BE6 BE7 BE8 BE9 BF BF0 BF2 BF3 BF6 BF7 BF8 BF9 BG BG0 BG2 BG3 BG6 BG7 BG8 BG9 BH BH0 BH2 BH3 BH6 BH7 BH8 BH9 BI BI0 BI2 BI3 BI6 BI7 BI8 BI9 BJ BK BK0 BK2 BK3 BK6 BK7 BK8 BK9 BL BL0 BL2 BL3 BL6 BL7 BL8 BL9 BM BM9 BN BN9 BO BO9 BP BP9 BQ BQ9 BT BT0 BT2 BT3 BT6 BT7 BT8 BT9 BU BU9 BV BV9 BW BW9 BX BX9 BY BY0 BY2 BY3 BY6 BY7 BY8 BY9 BZ BZ0 BZ2 BZ3 BZ6 BZ7 BZ8 BZ9 C2 C3 C4 C5 C6 C8 C9 CA CA0 CA7 CA8 CB CB0 CB7 CB8 CC CC0 CC7 CC8 CD CD0 CD7 CD8 CE CE0 CE7 CE8 CE9 CF CF2 CG CG2 CH1 CH2 CI0 CI1 CI2 CJ CJ2 CK CK2 CL CM CN CO CP CP2 CP3 CP4 CP5 CP6 CP7 CQ CQ1 CQ2 CQ3 CQ8 CQ9 CR CR1 CR2 CR3 CR8 CR9 CS CS3 CS4 CS8 CS9 CT CT3 CT8 CT9 CU CV CW CX CY0 CY1 CY2 CY9 CZ0 CZ1 CZ2 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD DF DG DH DJ DK DL DM DN DO DP DQ DR DS DT DU DV DW DX DY DZ E2 E3 E4 E5 E6 E7 EA EA6 EA8 EA9 EB EB6 EB8 EB9 EC EC6 EC8 EC9 ED ED6 ED8 ED9 EE EE6 EE8 EE9 EF EF6 EF8 EF9 EG EG6 EG8 EG9 EH EH6 EH8 EH9 EI EJ EK EL EM EN EO EP EQ ER ES ET EU EV EW EX EX0 EX2 EX6 EX7 EX8 EY EZ F FG FH FJ FK FM FO FP FR FS FT0 FT1 FT2 FT3 FT4 FT5 FT6 FT7 FT8 FT9 FW FY G GC GD GH GI GJ GM GN GP GS GT GU GW H2 H3 H4 H40 H5 H6 H7 H8 H9 HA HB HB0 HC HC8 HD HD8 HE HE0 HF HG HH HI HJ HJ0 HK HK0 HL HN HO HP HQ HR HS HT HU HV HW HX HY HZ I IB9 ID9 IE9 IF9 IG9 IH9 II9 IJ9 IM0 IO9 IP9 IQ9 IR9 IS0 IT9 IU9 IW0 IW9 IY9 J2 J3 J4 J45 J49 J5 J6 J7 J8 JA JD1 JE JF JG JH JI JJ JK JL JM JN JO JP JQ JR JS JT JT2 JT3 JU JU2 JU3 JV JV2 JV3 JW JX JY K KG4 KH0 KH1 KH2 KH3 KH4 KH5 KH6 KH7 KH8 KH9 KL KL9 KP1 KP2 KP3 KP4 KP5 L1 L2 L20 L21 L22 L23 L24 L25 L26 L27 L28 L29 L3 L30 L31 L32 L33 L34 L35 L36 L37 L38 L39 L4 L40 L41 L42 L43 L44 L45 L46 L47 L48 L49 L5 L50 L51 L52 L53 L54 L55 L56 L57 L58 L59 L6 L60 L61 L62 L63 L64 L65 L66 L67 L68 L69 L7 L70 L71 L72 L73 L74 L75 L76 L77 L78 L79 L8 L80 L81 L82 L83 L84 L85 L86 L87 L88 L89 L9 L90 L91 L92 L93 L94 L95 L96 L97 L98 L99 LA LB LC LD LE LF LG LH LI LJ LK LL LM LN LO LO0 LO1 LO2 LO3 LO4 LO5 LO6 LO7 LO8 LO9 LP LP0 LP1 LP2 LP3 LP4 LP5 LP6 LP7 LP8 LP9 LQ LQ0 LQ1 LQ2 LQ3 LQ4 LQ5 LQ6 LQ7 LQ8 LQ9 LR LR0 LR1 LR2 LR3 LR4 LR5 LR6 LR7 LR8 LR9 LS LS0 LS1 LS2 LS3 LS4 LS5 LS6 LS7 LS8 LS9 LT LT0 LT1 LT2 LT3 LT4 LT5 LT6 LT7 LT8 LT9 LU LU0 LU1 LU2 LU3 LU4 LU5 LU6 LU7 LU8 LU9 LV LV0 LV1 LV2 LV3 LV4 LV5 LV6 LV7 LV8 LV9 LW LW0 LW1 LW2 LW3 LW4 LW5 LW6 LW7 LW8 LW9 LX LY LZ M MA MC MD MH MI MJ MM MN MP MS MT MU MW N NH0 NH1 NH2 NH3 NH4 NH5 NH6 NH7 NH8 NH9 NL NLD NP1 NP2 NP3 NP4 NP5 OA OB OC OD OE OF OF0 OG OG0 OH OH0 OI OI0 OJ OJ0 OK OL OM ON OO OP OQ OR OS OT OU OV OW OX OY OZ P2 P3 P4 P5 P6 P7 P8 P9 PA PB PC PD PE PF PG PH PI PJ0 PJ2 PJ4 PJ5 PJ6 PJ7 PJ8 PK PL PM PN PO PP PP0 PP6 PP7 PP8 PP9 PQ PQ0 PQ2 PQ6 PQ7 PQ8 PQ9 PR PR0 PR6 PR7 PR8 PR9 PS PS0 PS6 PS7 PS8 PS9 PT PT0 PT2 PT6 PT7 PT8 PU PU0 PU6 PU7 PU8 PU9 PV PV0 PV6 PV7 PV8 PV9 PW PW0 PW6 PW7 PW8 PW9 PX PX0 PX6 PX7 PX8 PX9 PY PY0 PY6 PY7 PY8 PY9 PZ R R0 R0T R1I R1N R1O R1P R1Y R1Z R2F R2K R4H R4I R4W R8 R8F R8G R8H R8I R8O R8P R8S R8T R8U R8V R8W R8X R8Y R8Z R9 R9F R9G R9I R9M R9P R9S R9T R9V R9W R9X RA0 RA1 RA2 RA4 RA8 RA9 RC0 RC1 RC2 RC4 RC8 RC9 RD0 RD1 RD2 RD4 RD8 RD9 RE0 RE1 RE2 RE4 RE8 RE9 RF0 RF1 RF2 RF4 RF8 RF9 RG0 RG1 RG2 RG4 RG8 RG9 RI0 RI1 RI8 RI9 RJ0 RJ1 RJ2 RJ4 RJ8 RJ9 RK0 RK1 RK2 RK4 RK8 RK9 RL0 RL1 RL2 RL4 RL8 RL9 RM0 RM1 RM2 RM4 RM8 RM9 RN0 RN1 RN2 RN4 RN8 RN9 RO0 RO1 RO2 RO4 RO8 RO9 RQ0 RQ1 RQ2 RQ4 RQ8 RQ9 RT0 RT1 RT2 RT4 RT8 RT9 RU0 RU1 RU2 RU4 RU8 RU9 RV0 RV1 RV2 RV4 RV8 RV9 RW0 RW1 RW2 RW4 RW8 RW9 RX0 RX1 RX2 RX4 RX8 RX9 RY0 RY1 RY2 RY4 RY8 RY9 RZ0 RZ1 RZ2 RZ4 RZ8 RZ9 S0 S2 S3 S4 S5 S6 S7 S8 S9 SA SB SC SD SE SF SG SH SI SJ SK SL SM SN SO SP SQ SR SS ST SU SV SV5 SV9 SW SW5 SW9 SX SX5 SX9 SY SY5 SY9 SZ SZ5 SZ9 T2 T30 T31 T32 T33 T4 T5 T6 T7 T8 TA TA1 TB TB1 TC TC1 TD TE TE9 TF TG TH TI TI9 TJ TK TL TM TN TO TP TQ TR TS TT TU TV TW TX TY TZ U U0 U0T U1I U1N U1O U1P U1Y U1Z U2F U2K U4H U4I U4W U5 U8 U8F U8G U8H U8I U8O U8P U8S U8T U8U U8V U8W U8X U8Y U8Z U9 U9F U9G U9I U9M U9P U9S U9T U9V U9W U9X UA0 UA1 UA2 UA4 UA8 UA9 UB0 UB1 UB2 UB4 UB8 UB9 UC0 UC1 UC2 UC4 UC8 UC9 UD0 UD1 UD2 UD4 UD8 UD9 UE0 UE1 UE2 UE4 UE8 UE9 UF0 UF1 UF2 UF4 UF8 UF9 UG0 UG1 UG2 UG4 UG8 UG9 UH0 UH1 UH2 UH4 UH8 UH9 UI0 UI1 UI2 UI4 UI8 UI9 UJ UK UL UM UN UN0 UN1 UN2 UN3 UN4 UN5 UN6 UN7 UN8 UN9 UO UO0 UO1 UO2 UO3 UO4 UO5 UO6 UO7 UO8 UO9 UP UP0 UP1 UP2 UP3 UP4 UP5 UP6 UP7 UP8 UP9 UQ UQ0 UQ1 UQ2 UQ3 UQ4 UQ5 UQ6 UQ7 UQ8 UQ9 UR US UT UU UV UW UX UY UZ V2 V3 V4 V5 V6 V7 V8 V9 VA VA2 VB VB2 VC VC2 VD1 VD2 VE VE2 VF1 VF2 VG VG2 VI VI0 VI4 VI9 VJ VJ4 VK VK0 VK4 VK9 VL VL4 VO1 VO2 VP0 VP2 VP5 VP6 VP8 VP9 VQ5 VQ9 VR VT VU VU4 VU7 VV VW VX VX2 VY0 VY1 VY2 VY9 VZ9 W WH0 WH1 WH2 WH3 WH4 WH5 WH6 WH7 WH8 WH9 WL WP1 WP2 WP3 WP4 WP5 XA XA4 XB XB4 XC XC4 XD XD4 XE XE4 XF XF4 XG XG4 XH XH4 XI XI4 XJ1 XJ2 XK0 XK1 XK2 XL XL2 XM XM2 XN1 XN2 XO0 XO1 XO2 XP XQ XQ0 XQ7 XQ8 XR XR0 XR7 XR8 XR9 XS XS0 XS9 XT XU XV XW XX9 XY XZ YA YB YC YD YE YF YG YH YI YJ YK YL YM YM1 YN YO YP YQ YR YS YT YU YV YV0 YW YW0 YX YX0 YY YY0 Z2 Z3 Z6 Z8 ZA ZB ZC4 ZD7 ZD8 ZD9 ZF ZG ZK ZK3 ZL ZL5 ZL7 ZL8 ZL9 ZM ZM5 ZM7 ZM8 ZP ZR ZR8 ZS ZS7 ZS8 ZT ZT8 ZU ZU8 ZV ZV0 ZV6 ZV7 ZV8 ZV9 ZW ZW0 ZW6 ZW7 ZW8 ZW9 ZX ZX0 ZX6 ZX7 ZX8 ZX9 ZY ZY0 ZY6 ZY7 ZY8 ZY9 ZZ ZZ0 ZZ6 ZZ7 ZZ8 ZZ9".split(" "));
+function validCallPrefix(call){
+  let c=(call||"").split("/")[0];
+  if(!/\d/.test(c)&&call.includes("/"))c=call.split("/")[1]||c; /* 便携前缀形式 DL/K7ABC：验后半 */
+  for(let n=3;n>=1;n--)if(ITU_HEADS.has(c.slice(0,n)))return true;
+  return false;
+}
+function repairSpaces(text){ /* 只修空格不改字母：拆开粘连的 CQ/DE/TEST，拼回被空格切开的呼号（压缩间距时常见） */
+  let t=(text||"").toUpperCase();
+  const CALLL="(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}";
+  t=t.replace(/CQ(?=CQ)/g,"CQ ");
+  t=t.replace(/\bCQ(?=DE[A-Z0-9])/g,"CQ ");
+  t=t.replace(/\bTEST(?=DE\b)/g,"TEST ");
+  t=t.replace(new RegExp("\\bCQ(?="+CALLL+"\\b)","g"),"CQ ");
+  t=t.replace(new RegExp("\\bDE(?="+CALLL+"\\b)","g"),"DE ");
+  t=t.replace(new RegExp("("+CALLL+")(TEST)\\b","g"),"$1 $2");
+  t=t.replace(/\b((?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9]) ([A-Z]{1,3})\b/g,"$1$2");
+  return t;
+}
 function extractCqCalls(text){ /* 只抓喊 CQ 的主叫台（CW Skimmer 校验法："CQ DE 呼号"/"呼号 TEST"/"CQ TEST 呼号"），回答主叫的台不算 */
   const out=new Map();
-  const up=(text||"").toUpperCase();
+  const up=repairSpaces(text);
   const pats=[
     new RegExp("\\bCQ\\s+(?:TEST\\s+)?(?:DE\\s+)?("+CALL_CORE+")\\b","g"),
     new RegExp("\\bTEST\\s+("+CALL_CORE+")\\b","g"),
     new RegExp("\\b("+CALL_CORE+")\\s+TEST\\b","g")
   ];
-  for(const re of pats){let m;re.lastIndex=0;while((m=re.exec(up))){const c=m[1];if(c&&c.length>=4)out.set(c,(out.get(c)||0)+1);}}
+  for(const re of pats){let m;re.lastIndex=0;while((m=re.exec(up))){const c=m[1];if(c&&c.length>=4&&validCallPrefix(c))out.set(c,(out.get(c)||0)+1);}}
   return out;
 }
 function extractCalls(text){
   const out=new Map();
-  const up=(text||"").toUpperCase();
+  const up=repairSpaces(text);
   let m;CALL_RE.lastIndex=0;
-  while((m=CALL_RE.exec(up))){const c=m[0];if(c.length>=4)out.set(c,(out.get(c)||0)+1);}
+  while((m=CALL_RE.exec(up))){const c=m[0];if(c.length>=4&&validCallPrefix(c))out.set(c,(out.get(c)||0)+1);}
   /* "DE 呼号" 上下文加权：视为多一次确认 */
   const de=up.match(/\bDE\s+((?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\/[A-Z0-9]{1,4})?)\b/g);
   if(de)for(const d of de){const c=d.replace(/^DE\s+/,"");out.set(c,(out.get(c)||0)+1);}
