@@ -257,31 +257,34 @@ function tuneRegion(id){
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);}
 function handleText(id,msg){
   const st=state[id];
-  if(msg.indexOf("audio_rate=")>=0){
-    const m=msg.match(/audio_rate=(\d+)/);
-    if(m){st.sampleRate=parseInt(m[1],10)||12000;
-      if(st.ws&&st.ws.readyState===1)st.ws.send("SET AR OK in="+st.sampleRate+" out="+st.sampleRate);
+  if(msg.indexOf("sample_rate=")>=0){
+    const m=msg.match(/sample_rate=([\d.]+)/);
+    if(m){const inRate=Math.round(parseFloat(m[1]))||12000;st.sampleRate=12000;
+      if(st.ws&&st.ws.readyState===1)st.ws.send("SET AR OK in="+inRate+" out=12000");
       tuneRegion(id);
     }
   }
-  if(msg.indexOf("too_busy")>=0){st.msg="台站满员";autoFallback(id,"满员");}
-  else if(msg.indexOf("badp")>=0){st.msg="认证失败";disconnectRegion(id);}
+  if(/(^|\s)too_busy/.test(msg)){st.msg="台站满员";autoFallback(id,"满员");}
+  else if(/badp=[1-9]/.test(msg)){st.msg="认证失败";disconnectRegion(id);}
 }
 function handleBinary(id,data){
   const st=state[id];
   const buf=new Uint8Array(data);
   if(buf.length<8)return;
+  if(buf[0]===0x4d&&buf[1]===0x53&&buf[2]===0x47){handleText(id,new TextDecoder().decode(buf));return;} /* "MSG" */
   if(buf[0]!==0x53||buf[1]!==0x4e||buf[2]!==0x44)return; /* "SND" */
   const flags=buf[3];
   const dv=new DataView(data);
-  const sm=dv.getInt16(4,false)/10;
+  const sm=dv.getInt16(8,false)/10-127; /* S表原始值在帧头第9-10字节,约dBm */
   st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
   let pcm;
-  if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(7));}
+  if(flags&0x20)st.adpcm={pred:0,idx:0}; /* 流重启标志 */
+  if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(10));}
   else{
-    const n=(buf.length-7)>>1;
+    const le=(flags&0x80)!==0; /* 0x80=小端PCM,否则大端 */
+    const n=(buf.length-10)>>1;
     pcm=new Float32Array(n);
-    for(let i=0;i<n;i++)pcm[i]=dv.getInt16(7+i*2,true)/32768;
+    for(let i=0;i<n;i++)pcm[i]=dv.getInt16(10+i*2,le)/32768;
   }
   if(pcm.length){
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
