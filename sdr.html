@@ -164,6 +164,8 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
       <button id="btnFav" class="chip">★ 收藏当前频率</button>
+      <button id="btnEco" class="chip">省流量</button>
+      <span id="bufInfo" class="followhint"></span>
     </div>
     <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
   </div>
@@ -198,6 +200,8 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span class="stitle">CW 多信号解码（比赛）</span>
       <span class="followhint" id="mdHint">同时解码通带内多个 CW 信号（CW 模式解通带内 · USB 宽通带解更多），点一行跳到该信号</span>
       <span class="spacer"></span>
+      <button class="chip" id="btnPileup">主叫视图</button>
+      <button class="chip" id="btnNarrowCW">CW 窄滤波</button>
       <button class="chip" id="btnMdClear">清除</button>
       <button class="chip" id="btnSkim">全波段扫描</button>
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
@@ -230,7 +234,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.5 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.6 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -301,7 +305,7 @@ function scheduleAudio(st){
   const sr=st.sampleRate||12000;
   const outRate=actx.sampleRate; /* 用设备原生采样率建缓冲并自己重采样，避免部分浏览器忽略缓冲采样率导致变速变调 */
   const ratio=outRate/sr;
-  const chunk=Math.floor(sr*0.25); /* 输入(12k)每块采样数 */
+  const chunk=Math.floor(sr*0.15); /* 输入(12k)每块采样数，小块降低延迟 */
   if(st.qlen>sr*0.8){ /* 落后太多：丢旧数据追赶 */
     let drop=st.qlen-Math.floor(sr*0.3);
     while(drop>0&&st.queue.length){
@@ -332,8 +336,16 @@ function scheduleAudio(st){
     }
     const src=actx.createBufferSource();src.buffer=buf;src.connect(st.gain);
     const now=actx.currentTime;
+    if(st.nextTime-now>0.55){ /* 排队太深：停掉未播缓冲重新同步，压低延迟 */
+      if(st.sources)for(const o of st.sources){if(o.t>now+0.05){try{o.src.stop();}catch(e){}}}
+      st.sources=[];
+      st.nextTime=now+0.08;
+    }
     if(st.nextTime<now+0.03)st.nextTime=now+0.08;
     src.start(st.nextTime);
+    if(!st.sources)st.sources=[];
+    const rec={src,t:st.nextTime};st.sources.push(rec);
+    src.onended=()=>{const i=st.sources.indexOf(rec);if(i>=0)st.sources.splice(i,1);};
     st.nextTime+=buf.duration;
   }
 }
@@ -358,8 +370,9 @@ function decodeAdpcm(st,data){
 }
 
 /* ===== KiwiSDR 连接 ===== */
-let widePB=false;
+let widePB=false,narrowCW=false,ecoOn=false;
 function pbFor(m){
+  if(m==="cw"&&narrowCW)return [450,650];
   if(widePB&&m==="usb")return [200,5000];
   if(widePB&&m==="lsb")return [-5000,-200];
   return PB[m];
@@ -385,6 +398,7 @@ function tuneStation(st,fKHz,m,pbOverride){
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
 let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false};
+let wfSpeed=2;
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
 function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";wfDrawOverlay();}
@@ -417,7 +431,7 @@ function wfSendSetup(){
   if(!wf.ws||wf.ws.readyState!==1)return;
   wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));
   wf.ws.send("SET maxdb=0 mindb=-110");
-  wf.ws.send("SET wf_speed=2");
+  wf.ws.send("SET wf_speed="+wfSpeed);
   wf.ws.send("SET wf_comp=0");
   wf.setupAt=Date.now();
   wfUpdateInfo();
@@ -618,6 +632,7 @@ function fftN(re,im,n){
   }
 }
 let md={on:false,buf:[],tracks:[],t:0};
+let pileupOn=false;
 function goertzel128(win,freqHz){
   const w=2*Math.PI*freqHz/12000,coeff=2*Math.cos(w);
   let s1=0,s2=0;
@@ -726,6 +741,26 @@ function mdRender(){
   if(!md.on){list.innerHTML="";return;}
   const confirmed=md.tracks.filter(tr=>tr.hits>=6);
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示完整呼号；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
+  if(pileupOn){
+    const map=new Map();
+    for(const tr of confirmed){
+      const rf=mdRfFreq(tr.hz);
+      const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
+      for(const [c,n] of extractCalls(tr.text)){
+        let e=map.get(c);
+        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0};map.set(c,e);}
+        e.n+=n;
+        if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);}
+      }
+    }
+    const rows=[...map.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),off:e.rf-freq()}));
+    rows.sort((a,b)=>((b.spot?1:0)-(a.spot?1:0))||(b.n-a.n)||(b.snr-a.snr));
+    list.innerHTML=rows.length?rows.map(e=>{
+      const fz=!e.spot?fuzzySpot(e.call,e.rf):null;
+      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))+'</span></span></div>';
+    }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
+    return;
+  }
   const sorted=confirmed.sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz));
   list.innerHTML=sorted.map(tr=>{
     const rf=mdRfFreq(tr.hz);
@@ -735,7 +770,8 @@ function mdRender(){
     if(calls.size){
       body=[...calls.entries()].sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
         const sm=spotMatch(c,rf);
-        return '<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':""))+'</span>';
+        const fz=!sm?fuzzySpot(c,rf):null;
+        return '<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':"")))+'</span>';
       }).join("");
     }else{
       body='<span class="mraw">'+tr.text.slice(-36).replace(/</g,"&lt;")+'</span>';
@@ -776,6 +812,19 @@ async function fetchSpots(){
     renderSpots();mdRender();
     if(skim)skimRender();
   }catch(e){}
+}
+function editDist1(a,b){
+  if(Math.abs(a.length-b.length)>1)return 9;
+  let i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;}
+    else{d++;if(d>1)return d;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
+  }
+  return d+Math.abs((a.length-i)-(b.length-j));
+}
+function fuzzySpot(call,rf){
+  for(const x of spots){if(x.call!==call&&Math.abs(x.freq-rf)<=2&&editDist1(call,x.call)<=1)return x.call;}
+  return null;
 }
 function spotMatch(call,rf){
   let best=null;
@@ -1204,7 +1253,7 @@ function startAll(){
   for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
   if(!soloId)setSolo("west");
 }
-function stopAll(){stopScan(true);for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
+function stopAll(){stopScan(true);stopSkim();for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
 function toggleAll(){
   const any=REGIONS.some(r=>state[r.id].connected||state[r.id].connecting);
   if(any)stopAll();else startAll();
@@ -1341,6 +1390,8 @@ function updateMeters(){
     document.getElementById("lvl-"+r.id).style.width=Math.min(100,st.level*300)+"%";
     if(!st.connected)st.level*=0.7;
   }
+  const bi=document.getElementById("bufInfo");
+  if(bi){const st2=soloId?state[soloId]:null;bi.textContent=(actx&&st2&&st2.connected)?("缓冲 "+Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000))+"ms"):"";}
 }
 
 /* ===== 调谐与快捷键 ===== */
@@ -1447,6 +1498,27 @@ function init(){
   });
   setInterval(()=>{if(spotOn||md.on||(skim&&!skim.done))fetchSpots();},60000);
   document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];mdRender();});
+  document.getElementById("btnPileup").addEventListener("click",e=>{
+    pileupOn=!pileupOn;
+    e.currentTarget.textContent=pileupOn?"主叫视图 开":"主叫视图";
+    e.currentTarget.classList.toggle("on",pileupOn);
+    mdRender();
+  });
+  document.getElementById("btnNarrowCW").addEventListener("click",e=>{
+    narrowCW=!narrowCW;
+    e.currentTarget.textContent=narrowCW?"CW 窄滤波 开":"CW 窄滤波";
+    e.currentTarget.classList.toggle("on",narrowCW);
+    tuneAllConnected();
+  });
+  document.getElementById("btnEco").addEventListener("click",e=>{
+    ecoOn=!ecoOn;
+    e.currentTarget.textContent=ecoOn?"省流量 开":"省流量";
+    e.currentTarget.classList.toggle("on",ecoOn);
+    wfSpeed=ecoOn?1:2;
+    if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET wf_speed="+wfSpeed);
+    if(ecoOn){stopSkim();stopScan(true);for(const r of REGIONS)if(r.id!==soloId&&state[r.id].connected)disconnectRegion(r.id);}
+    else startAll();
+  });
   document.getElementById("btnSkim").addEventListener("click",startSkim);
   document.getElementById("skimBox").addEventListener("click",e=>{
     const row=e.target.closest(".skimrow");if(!row)return;
