@@ -237,7 +237,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.8 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.9 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -264,21 +264,21 @@ if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
 const REGIONS=[
  {id:"west",label:"西海岸",stations:[
    {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"KFS 全向天线 · 海边电台旧址 · 0–30 MHz",page:"http://69.27.184.58:8073/"},
+   {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR · 0–30 MHz",page:"http://w7pua-2.ddns.net:8073/"},
    {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"},
-   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://173.180.222.46:8073/"},
-   {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR · 0–30 MHz",page:"http://w7pua-2.ddns.net:8073/"}
+   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://173.180.222.46:8073/"}
  ]},
  {id:"central",label:"中部",stations:[
    {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr1.sdrutah.org:8073/"},
-   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"},
+   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"},
    {key:"ve6jy",name:"VE6JY · Lamont, Alberta 加拿大",meta:"KiwiSDR · 大天线阵 · 0–30 MHz",page:"http://kiwisdr.ve6slp.ca:8073/"},
-   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"}
+   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"}
  ]},
  {id:"east",label:"东海岸",stations:[
    {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR · 0–30 MHz",page:"http://na5b.com:8073/"},
-   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"},
+   {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR · 0–30 MHz",page:"http://sdr.k1vl.com:8073/"},
    {key:"ve2rm",name:"VE2RM · Rigaud, Quebec 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://74.114.21.161:8073/"},
-   {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR · 0–30 MHz",page:"http://sdr.k1vl.com:8073/"}
+   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"}
  ]}
 ];
 const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
@@ -394,7 +394,7 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz */
   st.ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半 */
   st.ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50");
-  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;
 }
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
 function tuneStation(st,fKHz,m,pbOverride){
@@ -1170,6 +1170,7 @@ function handleBinary(id,data){
   const sm=dv.getInt16(8,false)/10-127; /* S表原始值在帧头第9-10字节,约dBm */
   st.smRaw=sm;
   st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
+  if(st.floor==null||sm<st.floor)st.floor=sm;else st.floor+=(sm-st.floor)*0.002; /* 自身噪声底：快降慢升 */
   if(st.scanning&&Date.now()-st.scanTuneAt>(st.scanSettle||150)){if(st.scanMax==null||st.smRaw>st.scanMax)st.scanMax=st.smRaw;} /* 扫描用原始值，平滑值有滞后会偏峰 */
   let pcm;
   if(flags&0x20)st.adpcm={pred:0,idx:0}; /* 流重启标志 */
@@ -1287,15 +1288,17 @@ function updateFollowHint(){
   if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信号最强："+r.label;}
   else el.textContent="连上后自动比较三台信号";
 }
+function snrScore(st){return (st.smeter!=null&&st.floor!=null)?st.smeter-st.floor:null;}
 function followTick(){
   const now=Date.now();
   let best=null,bestV=-Infinity;
-  for(const r of REGIONS){const st=state[r.id];if(st.connected&&!st.scanning&&st.smeter!=null&&st.smeter>bestV){bestV=st.smeter;best=r.id;}}
+  for(const r of REGIONS){const st=state[r.id];const sc=snrScore(st);if(st.connected&&!st.scanning&&sc!=null&&sc>bestV){bestV=sc;best=r.id;}}
   bestId=best;
   if(followOn&&best&&soloId&&best!==soloId&&now>followPauseUntil){
     const cur=state[soloId];
+    const curSc=snrScore(cur);
     if(!cur.connected){setSolo(best);followCand={id:null,since:0};}
-    else if(cur.smeter!=null&&bestV-cur.smeter>=3){
+    else if(curSc!=null&&bestV-curSc>=3){
       if(followCand.id===best){if(now-followCand.since>=2000){setSolo(best);followCand={id:null,since:0};}}
       else followCand={id:best,since:now};
     }else followCand={id:null,since:0};
