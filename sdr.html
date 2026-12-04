@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>美国远程接收机阵列 · 湘野DX俱乐部</title>
+<title>远程接收机阵列 · 湘野DX俱乐部</title>
 <style>
 :root{--bg:#05090f;--panel:#0b1420;--panel2:#0e1a2b;--line:#1c2f47;--text:#e8f4ff;--muted:#8fb3d9;--cyan:#4de3ff;--green:#52ffa8;--amber:#ffb454;--red:#ff6b6b}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -133,7 +133,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
 <div id="gate">
   <div class="gatebox">
     <h2>📻 短波远程接收机</h2>
-    <p>北美接收机阵列 · 俱乐部内部模块</p>
+    <p>远程接收机阵列 · 俱乐部内部模块</p>
     <div class="gatefreq"><span id="gateFreqNum">14.270.00</span> <small>MHz · USB</small></div>
     <canvas id="gateWf" width="360" height="84"></canvas>
     <div class="gatemorse">−·−&nbsp;&nbsp;·−··&nbsp;&nbsp;·−··&nbsp;&nbsp;−···&nbsp;&nbsp;−··−&nbsp;&nbsp;·−··</div>
@@ -146,7 +146,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
 </div>
 
 <div class="wrap" id="main" style="display:none">
-  <h1>美国远程接收机阵列</h1>
+  <h1>远程接收机阵列</h1>
   <div class="sub">西海岸 · 中部 · 东海岸 — 三台音频直达本页，同步调谐、秒切、自动跟随最强信号</div>
   <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
 
@@ -252,7 +252,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.14 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.15 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1478,7 +1478,7 @@ function setMode(m){
 }
 function setModeAndSync(m){setMode(m);tuneAllConnected();for(const r of REGIONS)updateCard(r.id);}
 function modeForFreq(f){
-  /* 按美国业余波段划分自动选模式；波段外返回 null（保持当前模式） */
+  /* 按业余波段划分自动选模式；波段外返回 null（保持当前模式） */
   const cw=[[1800,1843],[3500,3600],[7000,7125],[10100,10150],[14000,14150],[18068,18110],[21000,21200],[24890,24930],[28000,28300]];
   const lsb=[[1843,2000],[3600,4000],[7125,7300]];
   const usb=[[5330,5407],[14150,14350],[18110,18168],[21200,21450],[24930,24990],[28300,29700]];
