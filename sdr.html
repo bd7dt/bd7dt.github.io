@@ -120,6 +120,8 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
 #gateWf{width:100%;height:84px;border-radius:10px;border:1px solid var(--line);background:#000;display:block;margin-bottom:12px}
 .gatemorse{color:var(--amber);font-family:"SF Mono",Consolas,monospace;font-size:13px;letter-spacing:3px;margin-bottom:12px;opacity:.9}
 .gate73{color:var(--muted);font-size:12px;margin-top:12px;letter-spacing:1px}
+.arrbadge{font-family:"SF Mono",Consolas,monospace;font-size:12px;line-height:1;padding:3px 8px;border-radius:999px;color:#04101e;background:linear-gradient(90deg,var(--cyan),#7ceeff);box-shadow:0 0 10px rgba(77,227,255,.45);vertical-align:1px}
+.arrbadge.two{background:linear-gradient(90deg,var(--green),#8dffc4);box-shadow:0 0 10px rgba(82,255,168,.45)}
 .gatebox input{width:100%;background:#04101e;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:16px;padding:13px;margin-bottom:12px;outline:none}
 .gatebox input:focus{border-color:var(--cyan)}
 .gatebox button{width:100%;font-size:17px;font-weight:700;border:none;border-radius:12px;padding:14px;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;cursor:pointer}
@@ -130,7 +132,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
 <div id="gate">
   <div class="gatebox">
     <h2>📻 短波远程接收机</h2>
-    <p>远程接收机阵列 · 俱乐部内部模块</p>
+    <p>俱乐部接收机阵列 <b class="arrbadge" id="gateArr">1</b> · 俱乐部内部模块</p>
     <div class="gatefreq"><span id="gateFreqNum">14.270.00</span> <small>MHz · USB</small></div>
     <canvas id="gateWf" width="360" height="84"></canvas>
     <div class="gatemorse">−·−&nbsp;&nbsp;·−··&nbsp;&nbsp;·−··&nbsp;&nbsp;−···&nbsp;&nbsp;−··−&nbsp;&nbsp;·−··</div>
@@ -138,7 +140,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
     <input id="gp" type="password" placeholder="密码" autocomplete="off">
     <button id="gbtn">登录</button>
     <div id="gateerr"></div>
-    <div class="gate73">73 de BD7DT · © BD7BM 测试开发 · v4.17</div>
+    <div class="gate73">73 de BD7DT · © BD7BM 测试开发 · v4.18</div>
   </div>
 </div>
 
@@ -253,7 +255,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.17 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.18 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -280,6 +282,7 @@ function logout(){stopAll();sessionStorage.removeItem("bd7dt_sdr");document.getE
 document.getElementById("btnLogout").addEventListener("click",logout);
 document.getElementById("gbtn").addEventListener("click",tryGate);
 document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
+if(location.hostname.includes("pages.dev")){const ga=document.getElementById("gateArr");if(ga){ga.textContent="2";ga.classList.add("two");}}
 if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
 (function gateAnim(){
   const cv=document.getElementById("gateWf");if(!cv)return;
