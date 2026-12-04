@@ -317,7 +317,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.45 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.46 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1138,7 +1138,7 @@ function mdRender(){
 /* ===== IQ 解码（Skimmer）：FFT 信道化 + 载频检测 + 每载频窄带解码 =====
    IQ 流只喂解码、监听仍走音频流；±6kHz 全跨度同时解多个 CW 信号。
    台架验证：cwtest/test-iq-skim.js（同逻辑，载频合并半径 80Hz）。 */
-const IQ_N=2048,IQ_HOPFFT=4096,IQ_MAXCH=12;
+const IQ_N=2048,IQ_HOPFFT=4096,IQ_MAXCH=12,IQ_CENTER_OFF=1; /* IQ 中心偏离收听频率 +1kHz：主叫频率固定时，恰好在主叫频率上回答的台不落在 DC 盲区 */
 let iq={on:false,ws:null,key:null,center:0,kaTimer:null,bufI:[],bufQ:[],spec:null,fftCnt:0,channels:[],powRing:new Float32Array(2400),powIdx:0,powMed:1e-9,powCnt:0,t:0};
 const IQ_HANN=(()=>{const h=new Float64Array(IQ_N);for(let i=0;i<IQ_N;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/(IQ_N-1));return h;})();
 function iqNewChan(offHz,snr){
@@ -1245,7 +1245,7 @@ function iqConnect(){
   const cfg=curCfg(soloId);
   if(iq.ws&&iq.key===cfg.key&&iq.ws.readyState<=1){iqRetune();return;}
   iqDisconnect(true);
-  iq.key=cfg.key;iq.center=freq();iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];iq.fftCnt=0;iq.t=0;
+  iq.key=cfg.key;iq.center=freq()+IQ_CENTER_OFF;iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];iq.fftCnt=0;iq.t=0;
   const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/SND");
   ws.binaryType="arraybuffer";iq.ws=ws;
   ws.onopen=()=>{
@@ -1263,7 +1263,7 @@ function iqConnect(){
 }
 function iqRetune(){
   if(!iq.on||!iq.ws||iq.ws.readyState!==1)return;
-  const f=freq();
+  const f=freq()+IQ_CENTER_OFF;
   if(Math.abs(f-iq.center)<0.001)return;
   iq.center=f;iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];iq.fftCnt=0;
   iq.ws.send("SET mod=iq low_cut=-6000 high_cut=6000 freq="+f.toFixed(3));
