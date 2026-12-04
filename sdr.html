@@ -107,10 +107,15 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .pagelink{font-size:12px;color:var(--muted)}
 .pagelink:hover{color:var(--cyan)}
 .keysline{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;line-height:1.7}
-#gate{position:fixed;inset:0;background:rgba(3,6,11,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:100%;max-width:360px;text-align:center}
-.gatebox h2{font-size:20px;margin-bottom:6px}
-.gatebox p{color:var(--muted);font-size:13px;margin-bottom:16px}
+#gate{position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#0a2a4a 0%,#03060b 60%);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:24px 24px 20px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(77,227,255,.08)}
+.gatebox h2{font-size:21px;margin-bottom:4px;letter-spacing:2px}
+.gatebox p{color:var(--muted);font-size:13px;margin-bottom:14px}
+.gatefreq{font-family:"SF Mono",Consolas,monospace;font-size:26px;font-weight:700;color:var(--green);background:linear-gradient(180deg,#06203a,#04101e);border:1px solid var(--line);border-radius:10px;padding:6px 0 4px;margin-bottom:10px;letter-spacing:2px;text-shadow:0 0 14px rgba(82,255,168,.4)}
+.gatefreq small{font-size:12px;color:var(--cyan);letter-spacing:1px}
+#gateWf{width:100%;height:84px;border-radius:10px;border:1px solid var(--line);background:#000;display:block;margin-bottom:12px}
+.gatemorse{color:var(--amber);font-family:"SF Mono",Consolas,monospace;font-size:13px;letter-spacing:3px;margin-bottom:12px;opacity:.9}
+.gate73{color:var(--muted);font-size:12px;margin-top:12px;letter-spacing:1px}
 .gatebox input{width:100%;background:#04101e;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:16px;padding:13px;margin-bottom:12px;outline:none}
 .gatebox input:focus{border-color:var(--cyan)}
 .gatebox button{width:100%;font-size:17px;font-weight:700;border:none;border-radius:12px;padding:14px;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;cursor:pointer}
@@ -125,12 +130,16 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 
 <div id="gate">
   <div class="gatebox">
-    <h2>美国远程接收机阵列</h2>
-    <p>俱乐部内部模块，请输入用户名和密码</p>
-    <input id="gu" type="text" placeholder="用户名" autocomplete="username">
+    <h2>📻 短波远程接收机</h2>
+    <p>北美接收机阵列 · 俱乐部内部模块</p>
+    <div class="gatefreq"><span id="gateFreqNum">14.270.00</span> <small>MHz · USB</small></div>
+    <canvas id="gateWf" width="360" height="84"></canvas>
+    <div class="gatemorse">−·−&nbsp;&nbsp;·−··&nbsp;&nbsp;·−··&nbsp;&nbsp;−···&nbsp;&nbsp;−··−&nbsp;&nbsp;·−··</div>
+    <input id="gu" type="text" placeholder="用户名（呼号）" autocomplete="username">
     <input id="gp" type="password" placeholder="密码" autocomplete="off">
-    <button id="gbtn">进入</button>
+    <button id="gbtn">🎧 进入接收机</button>
     <div id="gateerr"></div>
+    <div class="gate73">73 de BD7DT · © BD7BM 测试开发</div>
   </div>
 </div>
 
@@ -240,7 +249,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.10 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.11 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -258,6 +267,32 @@ document.getElementById("btnLogout").addEventListener("click",logout);
 document.getElementById("gbtn").addEventListener("click",tryGate);
 document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
 if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
+(function gateAnim(){
+  const cv=document.getElementById("gateWf");if(!cv)return;
+  const ctx=cv.getContext("2d");const W=cv.width,H=cv.height;
+  const sigs=Array.from({length:7},()=>({x:Math.random()*W,w:2+Math.random()*5,v:(Math.random()-.5)*.6}));
+  let last=0;
+  function draw(ts){
+    if(document.getElementById("gate").style.display==="none")return; /* 已登录停动画 */
+    if(ts-last>110){
+      last=ts;
+      ctx.drawImage(cv,0,1);
+      const row=ctx.createImageData(W,1);
+      for(let i=0;i<W;i++){
+        let v=18+Math.random()*26;
+        for(const sg of sigs){const d=Math.abs(i-sg.x);if(d<sg.w)v+=170*(1-d/sg.w)*(0.6+Math.random()*0.4);}
+        const o=i*4;
+        row.data[o]=v*0.35;row.data[o+1]=v*0.85;row.data[o+2]=v*1.15;row.data[o+3]=255;
+      }
+      ctx.putImageData(row,0,0);
+      for(const sg of sigs){sg.x+=sg.v;if(sg.x<0||sg.x>W)sg.v*=-1;}
+      const fn=document.getElementById("gateFreqNum");
+      if(fn&&Math.random()<0.06)fn.textContent=(14.2+Math.random()*0.15).toFixed(2)+".00";
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
 
 /* ===== 台站配置 =====
    加台方法：在对应区域的 stations 数组里加一项 {key,name,meta,page}。
