@@ -36,11 +36,14 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 #btnAll{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;box-shadow:0 6px 20px rgba(82,255,168,.25)}
 #btnStopAll{background:linear-gradient(180deg,#8c2f2f,#6b2222);color:#ffecec}
 .bigbtn:active{transform:scale(.98)}
+.followrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.followhint{color:var(--muted);font-size:12px}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 .cards{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.card.rec{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 8px 30px rgba(0,0,0,.4)}
+.card.best{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 8px 30px rgba(0,0,0,.4)}
+.card.solo{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 8px 30px rgba(0,0,0,.4)}
 .regiontag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:2px;color:#04101e;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:6px;padding:4px 10px}
 .stname{font-size:19px;font-weight:700;line-height:1.35}
 .stmeta{color:var(--muted);font-size:13px}
@@ -49,11 +52,21 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
 .dot.full{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 .dot.bad{background:var(--red);box-shadow:0 0 8px var(--red)}
-.recmark{color:var(--amber);font-weight:700}
-.cardbtns{display:flex;gap:10px;margin-top:auto}
-.listenbtn{flex:1;font-size:17px;font-weight:700;border:none;border-radius:12px;padding:14px;cursor:pointer;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;min-height:52px}
-.listenbtn.stop{background:linear-gradient(180deg,#8c2f2f,#6b2222);color:#ffecec}
-.swapbtn{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:14px 12px;font-size:13px;cursor:pointer;min-height:52px}
+.connline{font-size:13px;color:var(--muted)}
+.connline b{color:var(--green)}
+.meterrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.meterrow .mlabel{flex:none;width:30px}
+.meter{flex:1;height:9px;background:#04101e;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .2s}
+.meter.lvl i{background:linear-gradient(90deg,#2b7a4a,var(--green))}
+.mval{flex:none;width:58px;text-align:right;font-family:"SF Mono",Consolas,monospace}
+.cardbtns{display:flex;gap:8px;margin-top:auto}
+.listenbtn{flex:1;font-size:16px;font-weight:700;border:none;border-radius:12px;padding:14px 8px;cursor:pointer;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;min-height:52px}
+.listenbtn.on{background:linear-gradient(180deg,#145c37,#0e4529);color:var(--green)}
+.swapbtn{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:14px 10px;font-size:13px;cursor:pointer;min-height:52px}
+.pagelink{font-size:12px;color:var(--muted)}
+.pagelink:hover{color:var(--cyan)}
+.keysline{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.7}
 #gate{position:fixed;inset:0;background:rgba(3,6,11,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:100%;max-width:360px;text-align:center}
 .gatebox h2{font-size:20px;margin-bottom:6px}
@@ -75,7 +88,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <h2>美国远程接收机阵列</h2>
     <p>俱乐部内部模块，请输入用户名和密码</p>
     <input id="gu" type="text" placeholder="用户名" autocomplete="username">
-    <input id="gp" type="password" placeholder="密码" autocomplete="current-password">
+    <input id="gp" type="password" placeholder="密码" autocomplete="off">
     <button id="gbtn">进入</button>
     <div id="gateerr"></div>
   </div>
@@ -83,14 +96,14 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 
 <div class="wrap" id="main" style="display:none">
   <h1>美国远程接收机阵列</h1>
-  <div class="sub">西海岸 · 中部 · 东海岸 — 三台同步调谐，一键接收、一键停止</div>
+  <div class="sub">西海岸 · 中部 · 东海岸 — 三台音频直达本页，同步调谐、秒切、自动跟随最强信号</div>
   <div class="testlabel">⚠️ 本模块仅供软件测试使用</div>
 
   <div class="panel">
     <div class="freqrow">
       <div class="freqbox">
         <label>频率 kHz</label>
-        <input id="freq" type="number" value="14270" min="10" max="30000">
+        <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
       </div>
       <div class="freqbox">
         <label>模式</label>
@@ -107,10 +120,17 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <button class="bigbtn" id="btnAll">▶ 一键接收</button>
       <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
     </div>
-    <div class="hint">点「一键接收」三台同时打开并自动调谐；改频率或模式，已打开的台会自动跟随。</div>
+    <div class="followrow">
+      <button id="btnFollow" class="chip on">自动跟随：开</button>
+      <span id="followHint" class="followhint"></span>
+      <button id="btnMute" class="chip">🔊 声音开</button>
+    </div>
+    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；点卡片「听这台」秒切（不断连）；改频率或模式，三台同步跟随。</div>
   </div>
 
   <div class="cards" id="cards"></div>
+
+  <div class="keysline">v3.0 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -119,179 +139,429 @@ async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncod
 async function tryGate(){
   const u=document.getElementById("gu").value.trim().toLowerCase();
   const p=document.getElementById("gp").value;
-  if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");enter();}
+  if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");document.getElementById("gp").value="";enter();}
   else{document.getElementById("gateerr").textContent="用户名或密码不对";}
 }
 function enter(){document.getElementById("gate").style.display="none";document.getElementById("main").style.display="block";document.getElementById("btnLogout").style.display="block";init();}
-function logout(){for(const r of REGIONS)stopOne(r.id);sessionStorage.removeItem("bd7dt_sdr");document.getElementById("gp").value="";document.getElementById("gateerr").textContent="";document.getElementById("main").style.display="none";document.getElementById("btnLogout").style.display="none";document.getElementById("gate").style.display="flex";}
+function logout(){stopAll();sessionStorage.removeItem("bd7dt_sdr");document.getElementById("gp").value="";document.getElementById("gateerr").textContent="";document.getElementById("main").style.display="none";document.getElementById("btnLogout").style.display="none";document.getElementById("gate").style.display="flex";}
 document.getElementById("btnLogout").addEventListener("click",logout);
 document.getElementById("gbtn").addEventListener("click",tryGate);
 document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
 if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
 
+/* ===== 台站配置 =====
+   加台方法：在对应区域的 stations 数组里加一项 {key,name,meta,page}。
+   key = 中转路径（https://sdr-proxy.pages.dev/{key}/…，中转端需同步加该 key 的台站地址）；
+   page = 台站官网地址（「打开台站页面」备用链接）。
+   每区第一项为主台，其余为备选台（主台满员/断线自动切备选）。 */
 const REGIONS=[
- {id:"west",label:"西海岸",
-  primary:{name:"KFS WebSDR · Half Moon Bay, 加州",meta:"TCI-530 全向天线 · 海边电台旧址",type:"websdr",base:"http://websdr1.kfsdr.com:8901"},
-  backup:{name:"KPH KiwiSDR · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kphsdr.com:8073"}},
- {id:"central",label:"中部",
-  primary:{name:"北犹他 KiwiSDR #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kiwisdr1.sdrutah.org:8073"},
-  backup:{name:"北犹他 KiwiSDR #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kiwisdr2.sdrutah.org:8074"}},
- {id:"east",label:"东海岸",
-  primary:{name:"NA5B WebSDR · Washington DC",meta:"160–10 米全波段",type:"websdr",base:"http://na5b.com:8901"},
-  backup:{name:"K3FEF WebSDR · Milford, 宾州",meta:"160–6 米全波段 · G5RV 天线",type:"websdr",base:"http://k3fef.com:8901"}}
+ {id:"west",label:"西海岸",stations:[
+   {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"KFS 全向天线 · 海边电台旧址 · 0–30 MHz",page:"http://69.27.184.58:8073/"},
+   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"}
+ ]},
+ {id:"central",label:"中部",stations:[
+   {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr1.sdrutah.org:8073/"},
+   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"}
+ ]},
+ {id:"east",label:"东海岸",stations:[
+   {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR · 0–30 MHz",page:"http://na5b.com:8073/"},
+   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"}
+ ]}
 ];
 const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
+const PB={usb:[300,2700],lsb:[-2700,-300],am:[-4000,4000],cw:[300,800]};
+const ADPCM_STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const ADPCM_IDX=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
+
 let mode="usb";
+let actx=null,masterGain=null,muted=false;
+let soloId=null,bestId=null;
+let followOn=true,followPauseUntil=0,followCand={id:null,since:0};
 const state={};
 
-function freq(){const v=parseInt(document.getElementById("freq").value,10);return isNaN(v)?14270:v;}
-function nodeUrl(cfg){
-  const f=freq();
-  if(cfg.type==="kiwi")return cfg.base+"/?f="+f+"&m="+mode;
-  return cfg.base+"/?tune="+f+mode;
+function freq(){const v=parseFloat(document.getElementById("freq").value);return isNaN(v)?14270:v;}
+function curCfg(id){const r=REGIONS.find(x=>x.id===id);return r.stations[state[id].cur];}
+
+/* ===== 音频引擎 ===== */
+function ensureAudio(){
+  if(!actx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    actx=new AC();
+    masterGain=actx.createGain();masterGain.gain.value=muted?0:1;masterGain.connect(actx.destination);
+    for(const r of REGIONS){const g=actx.createGain();g.gain.value=0;g.connect(masterGain);state[r.id].gain=g;}
+  }
+  if(actx.state==="suspended")actx.resume();
 }
+function applyGains(){
+  if(!actx)return;
+  for(const r of REGIONS){const st=state[r.id];if(st.gain){const v=(r.id===soloId&&st.connected)?1:0;st.gain.gain.setTargetAtTime(v,actx.currentTime,0.03);}}
+}
+function scheduleAudio(st){
+  if(!actx||!st.gain)return;
+  const sr=st.sampleRate||12000;
+  const chunk=Math.floor(sr*0.25);
+  if(st.qlen>sr*0.8){ /* 落后太多：丢旧数据追赶 */
+    let drop=st.qlen-Math.floor(sr*0.3);
+    while(drop>0&&st.queue.length){
+      if(st.queue[0].length<=drop){drop-=st.queue[0].length;st.qlen-=st.queue[0].length;st.queue.shift();}
+      else{st.queue[0]=st.queue[0].subarray(drop);st.qlen-=drop;drop=0;}
+    }
+  }
+  while(st.qlen>=chunk){
+    const buf=actx.createBuffer(1,chunk,sr);
+    const ch=buf.getChannelData(0);
+    let filled=0;
+    while(filled<chunk){
+      const head=st.queue[0];
+      const take=Math.min(head.length,chunk-filled);
+      ch.set(head.subarray(0,take),filled);
+      filled+=take;st.qlen-=take;
+      if(take===head.length)st.queue.shift();else st.queue[0]=head.subarray(take);
+    }
+    const src=actx.createBufferSource();src.buffer=buf;src.connect(st.gain);
+    const now=actx.currentTime;
+    if(st.nextTime<now+0.03)st.nextTime=now+0.08;
+    src.start(st.nextTime);
+    st.nextTime+=buf.duration;
+  }
+}
+function decodeAdpcm(st,data){
+  const a=st.adpcm;const out=new Float32Array(data.length*2);let oi=0;
+  for(let i=0;i<data.length;i++){
+    const byte=data[i];
+    for(let k=0;k<2;k++){
+      const nib=(k===0)?(byte&0x0f):((byte>>4)&0x0f);
+      const step=ADPCM_STEP[a.idx];
+      let delta=step>>3;
+      if(nib&4)delta+=step;
+      if(nib&2)delta+=(step>>1);
+      if(nib&1)delta+=(step>>2);
+      if(nib&8)delta=-delta;
+      a.pred=Math.max(-32768,Math.min(32767,a.pred+delta));
+      a.idx=Math.max(0,Math.min(88,a.idx+ADPCM_IDX[nib]));
+      out[oi++]=a.pred/32768;
+    }
+  }
+  return out;
+}
+
+/* ===== KiwiSDR 连接 ===== */
+function tuneRegion(id){
+  const st=state[id];if(!st.ws||st.ws.readyState!==1)return;
+  const pb=PB[mode];
+  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+(freq()/1000).toFixed(6));
+  st.ws.send("SET compression=0");
+  st.ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50");
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
+}
+function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);}
+function handleText(id,msg){
+  const st=state[id];
+  if(msg.indexOf("audio_rate=")>=0){
+    const m=msg.match(/audio_rate=(\d+)/);
+    if(m){st.sampleRate=parseInt(m[1],10)||12000;
+      if(st.ws&&st.ws.readyState===1)st.ws.send("SET AR OK in="+st.sampleRate+" out="+st.sampleRate);
+      tuneRegion(id);
+    }
+  }
+  if(msg.indexOf("too_busy")>=0){st.msg="台站满员";autoFallback(id,"满员");}
+  else if(msg.indexOf("badp")>=0){st.msg="认证失败";disconnectRegion(id);}
+}
+function handleBinary(id,data){
+  const st=state[id];
+  const buf=new Uint8Array(data);
+  if(buf.length<8)return;
+  if(buf[0]!==0x53||buf[1]!==0x4e||buf[2]!==0x44)return; /* "SND" */
+  const flags=buf[3];
+  const dv=new DataView(data);
+  const sm=dv.getInt16(4,false)/10;
+  st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
+  let pcm;
+  if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(7));}
+  else{
+    const n=(buf.length-7)>>1;
+    pcm=new Float32Array(n);
+    for(let i=0;i<n;i++)pcm[i]=dv.getInt16(7+i*2,true)/32768;
+  }
+  if(pcm.length){
+    let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
+    st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
+    st.queue.push(pcm);st.qlen+=pcm.length;
+    scheduleAudio(st);
+  }
+}
+function closeWs(id){
+  const st=state[id];
+  clearInterval(st.kaTimer);
+  if(st.ws){try{st.ws.onclose=null;st.ws.onerror=null;st.ws.close();}catch(e){}st.ws=null;}
+  st.connected=false;st.connecting=false;
+}
+function connectRegion(id){
+  ensureAudio();
+  const st=state[id];const cfg=curCfg(id);
+  closeWs(id);
+  st.intentional=false;st.connecting=true;st.connected=false;st.msg="连接中…";
+  st.smeter=null;st.level=0;st.queue=[];st.qlen=0;st.nextTime=0;st.adpcm={pred:0,idx:0};st.sampleRate=12000;
+  const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/SND");
+  ws.binaryType="arraybuffer";st.ws=ws;
+  ws.onopen=()=>{
+    st.connecting=false;st.connected=true;st.msg="已连接";st.fallbacks=0;
+    ws.send("SET auth t=kiwi p=#");
+    clearInterval(st.kaTimer);
+    st.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
+    tuneRegion(id);applyGains();updateCard(id);
+  };
+  ws.onmessage=e=>{if(typeof e.data==="string")handleText(id,e.data);else handleBinary(id,e.data);};
+  ws.onclose=()=>{
+    const was=st.connected||st.connecting;
+    clearInterval(st.kaTimer);st.ws=null;st.connected=false;st.connecting=false;st.smeter=null;
+    if(was&&!st.intentional){st.msg="连接断开";autoFallback(id,"断线");}
+    applyGains();updateCard(id);
+  };
+  ws.onerror=()=>{};
+  updateCard(id);
+}
+function disconnectRegion(id){
+  const st=state[id];
+  st.intentional=true;closeWs(id);
+  st.msg="未连接";st.smeter=null;st.level=0;st.queue=[];st.qlen=0;
+  applyGains();updateCard(id);
+}
+function autoFallback(id,reason){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  if(r.stations.length<2)return;
+  if(st.fallbacks>=2){st.msg="主备台都连不上（"+reason+"）";updateCard(id);return;}
+  st.fallbacks++;
+  st.cur=(st.cur+1)%r.stations.length;
+  st.note="已自动切备选台（"+reason+"）";
+  connectRegion(id);
+}
+function swapStation(id){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  st.cur=(st.cur+1)%r.stations.length;
+  st.note="已手动切换";
+  if(st.connected||st.connecting)connectRegion(id);else updateCard(id);
+}
+
+/* ===== 收听控制 ===== */
+function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);}
+function manualSolo(id){
+  const st=state[id];
+  if(!st.connected&&!st.connecting)connectRegion(id);
+  setSolo(id);
+  followPauseUntil=Date.now()+30000; /* 手动优先：自动跟随暂停 30 秒 */
+  updateFollowHint();
+}
+function startAll(){
+  ensureAudio();
+  for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
+  if(!soloId)setSolo("west");
+}
+function stopAll(){for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
+function toggleAll(){
+  const any=REGIONS.some(r=>state[r.id].connected||state[r.id].connecting);
+  if(any)stopAll();else startAll();
+}
+function toggleMute(){
+  muted=!muted;
+  if(masterGain)masterGain.gain.value=muted?0:1;
+  document.getElementById("btnMute").textContent=muted?"🔇 已静音":"🔊 声音开";
+  document.getElementById("btnMute").classList.toggle("on",muted);
+}
+function toggleFollow(){
+  followOn=!followOn;
+  followCand={id:null,since:0};
+  document.getElementById("btnFollow").textContent="自动跟随："+(followOn?"开":"关");
+  document.getElementById("btnFollow").classList.toggle("on",followOn);
+  updateFollowHint();
+}
+function updateFollowHint(){
+  const el=document.getElementById("followHint");if(!el)return;
+  const now=Date.now();
+  if(!followOn){el.textContent="纯手动，点哪台听哪台";return;}
+  if(now<followPauseUntil){el.textContent="手动优先，自动跟随暂停中（"+Math.ceil((followPauseUntil-now)/1000)+" 秒）";return;}
+  if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信号最强："+r.label;}
+  else el.textContent="连上后自动比较三台信号";
+}
+function followTick(){
+  const now=Date.now();
+  let best=null,bestV=-Infinity;
+  for(const r of REGIONS){const st=state[r.id];if(st.connected&&st.smeter!=null&&st.smeter>bestV){bestV=st.smeter;best=r.id;}}
+  bestId=best;
+  if(followOn&&best&&soloId&&best!==soloId&&now>followPauseUntil){
+    const cur=state[soloId];
+    if(!cur.connected){setSolo(best);followCand={id:null,since:0};}
+    else if(cur.smeter!=null&&bestV-cur.smeter>=3){
+      if(followCand.id===best){if(now-followCand.since>=2000){setSolo(best);followCand={id:null,since:0};}}
+      else followCand={id:best,since:now};
+    }else followCand={id:null,since:0};
+  }else if(!followOn||now<=followPauseUntil){followCand={id:null,since:0};}
+  for(const r of REGIONS)updateCard(r.id);
+  updateFollowHint();
+}
+
+/* ===== 状态（在线人数/SNR，走中转） ===== */
 async function fetchText(url,ms){
   const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||9000);
   try{const r=await fetch(url,{signal:c.signal});clearTimeout(t);if(!r.ok)throw new Error("http "+r.status);return await r.text();}
   catch(e){clearTimeout(t);throw e;}
 }
-async function fetchViaProxies(url){
-  const tries=[
-    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
-    "https://api.allorigins.win/get?url="+encodeURIComponent(url),
-    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)
-  ];
-  let lastErr;
-  for(let round=0;round<2;round++){
-    for(const u of tries){
-      try{
-        const txt=await fetchText(u,10000);
-        if(u.includes("/get?")){try{return JSON.parse(txt).contents||"";}catch(e){return txt;}}
-        return txt;
-      }catch(e){lastErr=e;}
-    }
-    if(round===0)await new Promise(r=>setTimeout(r,2500));
-  }
-  throw lastErr||new Error("fetch failed");
-}
 async function fetchStatus(cfg){
   const t0=performance.now();
-  if(cfg.type==="kiwi"){
-    const txt=await fetchViaProxies(cfg.base+"/status");
-    const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
-    const users=parseInt(get("users"),10),max=parseInt(get("users_max"),10);
-    const snrParts=get("snr").split(",").map(Number);
-    return {online:get("offline")!=="yes"&&get("status")==="active",users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max(...snrParts):null,ms:Math.round(performance.now()-t0)};
-  }
-  const txt=await fetchViaProxies(cfg.base+"/");
-  const m=txt.match(/currently\s+(\d+)\s+users/i);
-  return {online:true,users:m?parseInt(m[1],10):null,max:null,snr:null,ms:Math.round(performance.now()-t0)};
+  const txt=await fetchText("https://sdr-proxy.pages.dev/"+cfg.key+"/status",9000);
+  const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
+  const users=parseInt(get("users"),10),max=parseInt(get("users_max"),10);
+  const snrParts=get("snr").split(",").map(Number).filter(x=>!isNaN(x));
+  return {online:get("offline")!=="yes"&&get("status")==="active",users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max.apply(null,snrParts):null,ms:Math.round(performance.now()-t0)};
 }
 function isBad(s){return !s||!s.online||(s.users!=null&&s.max!=null&&s.users>=s.max);}
-function render(){
-  const wrap=document.getElementById("cards");wrap.innerHTML="";
-  let bestId=null,bestScore=-1;
-  for(const r of REGIONS){
-    const st=state[r.id];const s=st.stats[st.cur];
-    if(s&&s.online){const score=(s.users==null?-1:s.users)*100+(s.snr||0);if(score>bestScore){bestScore=score;bestId=r.id;}}
-  }
-  for(const r of REGIONS){
-    const st=state[r.id];const cfg=st.cur===0?r.primary:r.backup;const s=st.stats[st.cur];
-    const card=document.createElement("div");card.className="card"+(r.id===bestId?" rec":"");
-    let dotCls="",pillTxt="状态加载中…";
-    if(s){
-      if(s.failed){dotCls="";pillTxt="状态刷新失败 · 可直接收听";}
-      else if(!s.online){dotCls="bad";pillTxt="离线";}
-      else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="已满员 · 在线 "+s.users+"/"+s.max;}
-      else{
-        dotCls="ok";
-        pillTxt="可收听";
-        if(s.users!=null)pillTxt+=" · 在线 "+s.users+(s.max!=null?"/"+s.max:" 人");
-        if(s.snr!=null)pillTxt+=" · 信噪比 "+s.snr;
-        if(s.ms!=null)pillTxt+=" · 延迟 "+s.ms+" ms";
-      }
-      if(r.id===bestId)pillTxt+=' · <span class="recmark">⭐ 当前推荐</span>';
-    }
-    card.innerHTML=
-      '<div class="regiontag">'+r.label+(st.cur===1?" · 备选台":"")+'</div>'+
-      '<div class="stname">'+cfg.name+'</div>'+
-      '<div class="stmeta">'+cfg.meta+'</div>'+
-      '<div class="pill"><span class="dot '+dotCls+'"></span><span>'+pillTxt+'</span></div>'+
-      '<div class="cardbtns">'+
-        '<button class="listenbtn'+(st.listening?" stop":"")+'" data-act="listen" data-id="'+r.id+'">'+(st.listening?"■ 停止":"▶ 收听")+'</button>'+
-        '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">'+(st.cur===0?"⇄ 换备选台":"↩ 换回主台")+'</button>'+
-      '</div>';
-    wrap.appendChild(card);
-  }
-  wrap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
-    const id=b.dataset.id;
-    if(b.dataset.act==="listen"){state[id].listening?stopOne(id):listenOne(id);}
-    else{swapOne(id);}
-  }));
-}
-async function refresh(autoPick){
+function refresh(){
   let delay=0;
   for(const r of REGIONS){
     const st=state[r.id];
-    for(const idx of [0,1]){
-      const cfg=idx===0?r.primary:r.backup;
-      const d=idx===0?delay:1500+delay;delay+=300;
+    r.stations.forEach((cfg,idx)=>{
+      const d=delay;delay+=400;
       setTimeout(async()=>{
         try{st.stats[idx]=await fetchStatus(cfg);}
         catch(e){st.stats[idx]={failed:true,online:false,users:null,max:null,snr:null,ms:null};}
-        if(idx===1){
-          const p=st.stats[0],b=st.stats[1];
-          if(isBad(st.stats[st.cur])&&!isBad(st.stats[1-st.cur])){st.cur=1-st.cur;st.manual=false;if(st.listening)listenOne(r.id);}
-          else if(autoPick&&!st.manual&&p&&b&&p.online&&b.online&&p.users!=null&&b.users!=null&&b.users>p.users){st.cur=1;if(st.listening)listenOne(r.id);}
-        }
-        render();
+        if(!st.connected&&!st.connecting&&isBad(st.stats[st.cur])&&st.stats[1-st.cur]&&!isBad(st.stats[1-st.cur])){st.cur=1-st.cur;st.note="按在线状态自动选台";}
+        updateCard(r.id);
       },d);
+    });
+  }
+}
+
+/* ===== 界面 ===== */
+function buildCards(){
+  const wrap=document.getElementById("cards");wrap.innerHTML="";
+  for(const r of REGIONS){
+    const card=document.createElement("div");card.className="card";card.id="card-"+r.id;
+    card.innerHTML=
+      '<div class="regiontag" id="tag-'+r.id+'">'+r.label+'</div>'+
+      '<div class="stname" id="name-'+r.id+'"></div>'+
+      '<div class="stmeta" id="meta-'+r.id+'"></div>'+
+      '<div class="pill"><span class="dot" id="dot-'+r.id+'"></span><span id="pill-'+r.id+'">状态加载中…</span></div>'+
+      '<div class="connline" id="conn-'+r.id+'">未连接</div>'+
+      '<div class="meterrow"><span class="mlabel">S表</span><div class="meter"><i id="sbar-'+r.id+'"></i></div><span class="mval" id="sdb-'+r.id+'">— dBm</span></div>'+
+      '<div class="meterrow"><span class="mlabel">电平</span><div class="meter lvl"><i id="lvl-'+r.id+'"></i></div><span class="mval"></span></div>'+
+      '<div class="cardbtns">'+
+        '<button class="listenbtn" data-act="solo" data-id="'+r.id+'">▶ 听这台</button>'+
+        '<button class="swapbtn" data-act="conn" data-id="'+r.id+'">连接</button>'+
+        '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">⇄ 备选</button>'+
+      '</div>'+
+      '<a class="pagelink" id="page-'+r.id+'" target="_blank" rel="noopener">打开台站页面 ↗</a>';
+    wrap.appendChild(card);
+  }
+}
+function updateCard(id){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];if(!st)return;
+  const cfg=r.stations[st.cur];const s=st.stats[st.cur];
+  const card=document.getElementById("card-"+id);if(!card)return;
+  card.classList.toggle("solo",id===soloId&&st.connected);
+  card.classList.toggle("best",id===bestId&&id!==soloId);
+  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选台":"")+(id===bestId?" ⭐最强":"");
+  document.getElementById("name-"+id).textContent=cfg.name;
+  document.getElementById("meta-"+id).textContent=cfg.meta;
+  let dotCls="",pillTxt="状态加载中…";
+  if(s){
+    if(s.failed){dotCls="";pillTxt="状态刷新失败 · 可直接收听";}
+    else if(!s.online){dotCls="bad";pillTxt="离线";}
+    else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="已满员 · 在线 "+s.users+"/"+s.max;}
+    else{
+      dotCls="ok";pillTxt="可收听";
+      if(s.users!=null)pillTxt+=" · 在线 "+s.users+(s.max!=null?"/"+s.max:" 人");
+      if(s.snr!=null)pillTxt+=" · 信噪比 "+s.snr;
+      if(s.ms!=null)pillTxt+=" · 延迟 "+s.ms+" ms";
     }
   }
+  document.getElementById("dot-"+id).className="dot "+dotCls;
+  document.getElementById("pill-"+id).textContent=pillTxt;
+  const connTxt=st.connected?"<b>● 已连接</b>":(st.connecting?"连接中…":(st.msg||"未连接"));
+  document.getElementById("conn-"+id).innerHTML=connTxt+(st.note?" · "+st.note:"");
+  const soloBtn=card.querySelector('[data-act="solo"]');
+  const connBtn=card.querySelector('[data-act="conn"]');
+  if(st.connected&&id===soloId){soloBtn.textContent="🔊 正在听";soloBtn.classList.add("on");}
+  else if(st.connected){soloBtn.textContent="▶ 听这台";soloBtn.classList.remove("on");}
+  else{soloBtn.textContent="▶ 连接并听";soloBtn.classList.remove("on");}
+  connBtn.textContent=(st.connected||st.connecting)?"断开":"连接";
+  document.getElementById("page-"+id).href=cfg.page+"?f="+freq()+"&m="+mode;
 }
-function listenOne(id){
-  const r=REGIONS.find(x=>x.id===id);const st=state[id];
-  const cfg=st.cur===0?r.primary:r.backup;
-  st.win=window.open(nodeUrl(cfg),"sdr_"+id);
-  st.listening=true;render();
-}
-function stopOne(id){
-  const st=state[id];
-  if(st.win&&!st.win.closed)st.win.close();
-  st.listening=false;render();
-}
-function swapOne(id){
-  const st=state[id];st.cur=1-st.cur;st.manual=true;
-  if(st.listening)listenOne(id);else render();
-}
-let syncTimer=null;
-function syncOpen(){
-  clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{
-    for(const r of REGIONS){const st=state[r.id];if(st.listening&&st.win&&!st.win.closed)listenOne(r.id);}
-  },700);
-}
-let inited=false;
-function init(){
-  if(inited){render();refresh(true);return;}
-  inited=true;
-  for(const r of REGIONS)state[r.id]={cur:0,stats:{},win:null,listening:false,manual:false};
-  const bands=document.getElementById("bands");
-  for(const [f,m,label] of BANDS){
-    const c=document.createElement("button");c.className="chip";c.textContent=label+" "+f;
-    c.addEventListener("click",()=>{document.getElementById("freq").value=f;setMode(m);syncOpen();});
-    bands.appendChild(c);
+function updateMeters(){
+  for(const r of REGIONS){
+    const st=state[r.id];const sb=document.getElementById("sbar-"+r.id);if(!sb)continue;
+    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm";}
+    else{sb.style.width="0%";document.getElementById("sdb-"+r.id).textContent="— dBm";}
+    document.getElementById("lvl-"+r.id).style.width=Math.min(100,st.level*300)+"%";
+    if(!st.connected)st.level*=0.7;
   }
-  document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>{setMode(b.dataset.m);syncOpen();}));
-  document.getElementById("freq").addEventListener("input",syncOpen);
-  document.getElementById("btnAll").addEventListener("click",()=>{for(const r of REGIONS)listenOne(r.id);});
-  document.getElementById("btnStopAll").addEventListener("click",()=>{for(const r of REGIONS)stopOne(r.id);});
-  render();refresh(true);
-  setInterval(()=>refresh(false),60000);
 }
+
+/* ===== 调谐与快捷键 ===== */
 function setMode(m){
   mode=m;
   document.querySelectorAll("#modeseg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+}
+function setModeAndSync(m){setMode(m);tuneAllConnected();for(const r of REGIONS)updateCard(r.id);}
+function stepFreq(dir,fast){
+  const el=document.getElementById("freq");
+  let f=parseFloat(el.value);if(isNaN(f))f=14270;
+  let step=mode==="cw"?0.05:(mode==="am"?1:0.1);
+  if(fast)step*=10;
+  f=Math.round((f+dir*step)*100)/100;
+  f=Math.max(10,Math.min(30000,f));
+  el.value=f;
+  tuneAllConnected();for(const r of REGIONS)updateCard(r.id);
+}
+document.addEventListener("keydown",e=>{
+  const t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"))return;
+  if(document.getElementById("main").style.display==="none")return;
+  const k=e.key;
+  if(k==="1"||k==="2"||k==="3"){const r=REGIONS[parseInt(k,10)-1];if(r)manualSolo(r.id);}
+  else if(k===" "){e.preventDefault();toggleAll();}
+  else if(k==="ArrowUp"){e.preventDefault();stepFreq(1,e.shiftKey);}
+  else if(k==="ArrowDown"){e.preventDefault();stepFreq(-1,e.shiftKey);}
+  else if(k==="u"||k==="U")setModeAndSync("usb");
+  else if(k==="l"||k==="L")setModeAndSync("lsb");
+  else if(k==="c"||k==="C")setModeAndSync("cw");
+  else if(k==="a"||k==="A")setModeAndSync("am");
+  else if(k==="m"||k==="M")toggleMute();
+  else if(k==="f"||k==="F")toggleFollow();
+});
+
+/* ===== 初始化 ===== */
+let inited=false;
+function init(){
+  if(inited){for(const r of REGIONS)updateCard(r.id);refresh();return;}
+  inited=true;
+  for(const r of REGIONS)state[r.id]={cur:0,stats:{},ws:null,connected:false,connecting:false,intentional:false,msg:"未连接",note:"",sampleRate:12000,smeter:null,level:0,gain:null,queue:[],qlen:0,nextTime:0,adpcm:{pred:0,idx:0},kaTimer:null,fallbacks:0};
+  buildCards();
+  const bands=document.getElementById("bands");
+  for(const [f,m,label] of BANDS){
+    const c=document.createElement("button");c.className="chip";c.textContent=label+" "+f;
+    c.addEventListener("click",()=>{document.getElementById("freq").value=f;setModeAndSync(m);});
+    bands.appendChild(c);
+  }
+  document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>setModeAndSync(b.dataset.m)));
+  let freqTimer=null;
+  document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
+  document.getElementById("btnAll").addEventListener("click",startAll);
+  document.getElementById("btnStopAll").addEventListener("click",stopAll);
+  document.getElementById("btnFollow").addEventListener("click",toggleFollow);
+  document.getElementById("btnMute").addEventListener("click",toggleMute);
+  document.getElementById("cards").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    const id=b.dataset.id,act=b.dataset.act;
+    if(act==="solo")manualSolo(id);
+    else if(act==="conn"){const st=state[id];(st.connected||st.connecting)?disconnectRegion(id):connectRegion(id);}
+    else if(act==="swap")swapStation(id);
+  });
+  for(const r of REGIONS)updateCard(r.id);
+  updateFollowHint();
+  refresh();
+  setInterval(refresh,60000);
+  setInterval(updateMeters,250);
+  setInterval(followTick,500);
 }
 </script>
 </body>
