@@ -302,7 +302,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.26 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.27 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -582,42 +582,157 @@ function wfHandle(data){
   ctx.putImageData(row,0,0);
 }
 
-/* ===== CW 自动解码：FFT 音调跟踪（128点FFT+Hann窗，300-800Hz内跟踪峰值bin，自适应电平门限）+ 摩尔斯译码 ===== */
+/* ===== CW 解码核心 v2：FIR 窄带信道化（混频+FIR低通45Hz）+ 对数百分位 AGC + 软判决 LLR + (T,B) 双簇速度跟踪 + 半马尔可夫 Viterbi 序列解码（参考 ggmorse/fldigi/CW Skimmer/RSCW 成熟算法） ===== */
 const MORSE={".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H","..":"I",".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P","--.-":"Q",".-.":"R","...":"S","-":"T","..-":"U","...-":"V",".--":"W","-..-":"X","-.--":"Y","--..":"Z","-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5","-....":"6","--...":"7","---..":"8","----.":"9",".-.-.-":".","--..--":",","..--..":"?","-..-.":"/","-....-":"-","-.--.":"(","-.--.-":")",".-...":"&","---...":":","-.-.-.":";","-...-":"=",".-.-.":"+","..--.-":"_",".-..-.":"\"","...-..-":"$",".--.-.":"@"};
-let cw={on:false,t:0,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",toneBin:null,toneHz:0,lvlS:null,peak:0,floor:0};
-let cwBuf=[];
-const HANN=(()=>{const h=new Float64Array(128);for(let i=0;i<128;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/127);return h;})();
-function fft128(re,im){
-  const n=128;
-  for(let i=1,j=0;i<n;i++){
-    let bit=n>>1;
-    for(;j&bit;bit>>=1)j^=bit;
-    j^=bit;
-    if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}
-  }
-  for(let len=2;len<=n;len<<=1){
-    const ang=-2*Math.PI/len;
-    const wr=Math.cos(ang),wi=Math.sin(ang);
-    for(let i=0;i<n;i+=len){
-      let cwr=1,cwi=0;
-      for(let k=0;k<len/2;k++){
-        const ur=re[i+k],ui=im[i+k];
-        const vr=re[i+k+len/2]*cwr-im[i+k+len/2]*cwi;
-        const vi=re[i+k+len/2]*cwi+im[i+k+len/2]*cwr;
-        re[i+k]=ur+vr;im[i+k]=ui+vi;
-        re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;
-        const nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;
-      }
+const CW_SIGMA=[0.25,0.22,0.35,0.30,0.40,1.0];
+const CW_PREV=[[2,3,4,5],[2,3,4,5],[0,1],[0,1],[0,1,3],[0,1,4]];
+const CW_ISMARK=[true,true,false,false,false,false];
+const CW_HANN512=(()=>{const h=new Float64Array(512);for(let i=0;i<512;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/511);return h;})();
+const CW_FIR=(()=>{const TAPS=257,fc=45/12000,M=TAPS-1,h=new Float64Array(TAPS);let s=0;for(let i=0;i<TAPS;i++){const n=i-M/2;const sinc=n===0?2*fc:Math.sin(2*Math.PI*fc*n)/(Math.PI*n);const w=0.5-0.5*Math.cos(2*Math.PI*i/M);h[i]=sinc*w;s+=h[i];}for(let i=0;i<TAPS;i++)h[i]/=s;return h;})();
+
+function makeCwCore(hopMs){
+  hopMs=hopMs||5;
+  const HIST=Math.round(4500/hopMs);
+  const core={hopMs,dbHist:[],floorDb:null,peakDb:null,thrDb:null,active:false,llr:[],llrBase:0,hopCount:0,T:50,B:0,tLocked:false,text:"",partial:"",committedMarks:[],lastCommitHop:0,boundary:null,lastRunHop:0,magHist:[],debug:{}};
+  function means(){const T=core.T,B=core.B;return[T+B,3*T+B,Math.max(8,T-B),Math.max(15,3*T-B),Math.max(25,7*T-B),1500];}
+  core.feedDb=function(db){
+    const h=core.dbHist;h.push(db);if(h.length>HIST)h.shift();
+    if(core.hopCount%10===0&&h.length>40){const s=[...h].sort((a,b)=>a-b);core.floorDb=s[Math.floor(s.length*0.15)];core.peakDb=s[Math.floor(s.length*0.95)];}
+    let llr=0;
+    if(core.floorDb!=null&&core.peakDb!=null){
+      const dyn=core.peakDb-core.floorDb;
+      if(!core.active&&dyn>=9)core.active=true;else if(core.active&&dyn<5)core.active=false;
+      core.thrDb=(core.floorDb+core.peakDb)/2;
+      if(core.active)llr=Math.max(-6,Math.min(6,0.8*(db-core.thrDb)));
     }
+    const L=core.llr;
+    if(L.length>=2){const a=L[L.length-2],b=L[L.length-1];L[L.length-1]=[a,b,llr].sort((x,y)=>x-y)[1];}
+    L.push(llr);core.hopCount++;
+    if(core.hopCount-core.lastRunHop>=Math.round(100/hopMs))core.runViterbi();
+  };
+  core.feedMag=function(mag){
+    const K=Math.max(3,Math.min(14,Math.round(0.6*core.T/core.hopMs)));
+    core.magHist.push(mag);if(core.magHist.length>K)core.magHist.shift();
+    let sum=0;for(const v of core.magHist)sum+=v;
+    core.feedDb(20*Math.log10(Math.max(sum/core.magHist.length,1e-9)));
+  };
+  function fitTB(durs){
+    if(durs.length<6)return false;
+    const logs=durs.map(d=>Math.log(Math.max(d,5)));
+    let c1=Math.min(...logs),c2=Math.max(...logs);
+    if(c2-c1<0.4)return false;
+    for(let it=0;it<20;it++){let s1=0,n1=0,s2=0,n2=0;for(const l of logs){if(Math.abs(l-c1)<=Math.abs(l-c2)){s1+=l;n1++;}else{s2+=l;n2++;}}if(!n1||!n2)return false;const nc1=s1/n1,nc2=s2/n2;if(Math.abs(nc1-c1)<1e-4&&Math.abs(nc2-c2)<1e-4){c1=nc1;c2=nc2;break;}c1=nc1;c2=nc2;}
+    const dit=Math.exp(c1),dah=Math.exp(c2),ratio=dah/dit;
+    if(ratio<1.8||ratio>3.8)return false;
+    let ss=0;for(const l of logs){const c=Math.abs(l-c1)<=Math.abs(l-c2)?c1:c2;ss+=(l-c)*(l-c);}
+    if(Math.sqrt(ss/logs.length)>0.28)return false;
+    const T=(dah-dit)/2,B=dit-T;
+    if(T<25||T>200)return false;
+    if(!core.tLocked||Math.abs(T-core.T)/core.T>0.12){core.T=T;core.B=B;}else{core.T=0.7*core.T+0.3*T;core.B=0.7*core.B+0.3*B;}
+    core.tLocked=true;return true;
   }
+  function prelimMarks(){
+    const durs=[];let on=false,start=0;const L=core.llr;
+    for(let i=0;i<L.length;i++){const v=L[i]>0;if(v&&!on){on=true;start=i;}else if(!v&&on){on=false;const d=(i-start)*hopMs;if(d>=10)durs.push(d);}}
+    return durs.slice(-40);
+  }
+  core.runViterbi=function(){
+    core.lastRunHop=core.hopCount;
+    core.debug.T=Math.round(core.T);core.debug.B=Math.round(core.B);core.debug.active=core.active;
+    core.debug.dynDb=(core.peakDb!=null&&core.floorDb!=null)?+(core.peakDb-core.floorDb).toFixed(1):null;
+    if(!core.active){ /* 无信号：丢弃旧 LLR，不输出 */
+      const keep=Math.round(1000/hopMs);
+      if(core.llr.length>keep){const drop=core.llr.length-keep;core.llr.splice(0,drop);core.llrBase+=drop;core.lastCommitHop=core.llrBase;core.boundary=null;}
+      return;
+    }
+    if(core.committedMarks.length>=8)fitTB(core.committedMarks.slice(-40));else fitTB(prelimMarks());
+    const startAbs=core.lastCommitHop,startIdx=startAbs-core.llrBase,L=core.llr,N=L.length-startIdx;
+    if(N<10)return;
+    const P=new Float64Array(N+1);for(let i=0;i<N;i++)P[i+1]=P[i]+L[startIdx+i];
+    const mu=means(),NEG=-1e18;
+    const dp=new Array(N+1),bp=new Array(N+1);
+    for(let t=0;t<=N;t++){dp[t]=new Float64Array(6).fill(NEG);bp[t]=new Array(6).fill(null);}
+    const bnd=core.boundary||new Float64Array(6).fill(NEG);
+    if(!core.boundary)bnd[5]=0;
+    const dRange=mu.map((m,s)=>s===5?[Math.round(250/hopMs),Math.round(12000/hopMs)]:[Math.max(1,Math.round(m*0.32/hopMs)),Math.round(m*3.0/hopMs)]);
+    function durPrior(s,dMs,ps){
+      if(s===5)return -11-dMs*0.0015;
+      let m=mu[s];if(s===1&&ps===5)m=2.2*core.T+core.B;
+      const z=(Math.log(Math.max(dMs,4))-Math.log(m))/CW_SIGMA[s];
+      return -0.5*z*z-Math.log(Math.max(dMs,4));
+    }
+    for(let t=1;t<=N;t++)for(let s=0;s<6;s++){
+      const dmin=dRange[s][0],dHi=Math.min(dRange[s][1],t);
+      let best=NEG,bestBp=null;
+      for(let d=dmin;d<=dHi;){
+        const a=t-d,seg=CW_ISMARK[s]?(P[t]-P[a]):-(P[t]-P[a]),dMs=d*hopMs;
+        for(const ps of CW_PREV[s]){
+          const pv=a===0?bnd[ps]:dp[a][ps];if(pv===NEG)continue;
+          const sc=pv+seg+durPrior(s,dMs,ps);
+          if(sc>best){best=sc;bestBp={ps,a};}
+        }
+        d+=d<60?1:(d<300?4:20);
+      }
+      dp[t][s]=best;bp[t][s]=bestBp;
+    }
+    let endS=0,endScore=NEG;
+    for(let s=0;s<6;s++)if(dp[N][s]>endScore){endScore=dp[N][s];endS=s;}
+    const segs=[];let ct=N,cs=endS;
+    while(ct>0&&bp[ct][cs]){const r=bp[ct][cs];segs.push({s:cs,a:r.a,t:ct});cs=r.ps;ct=r.a;if(ct===0)break;}
+    segs.reverse();
+    const horizonHops=N-Math.round(1500/hopMs);
+    let commitBoundary=0;
+    for(const sg of segs)if(sg.t<=horizonHops&&(sg.s===3||sg.s===4||sg.s===5))commitBoundary=Math.max(commitBoundary,sg.t);
+    let commitEndIdx=0;const newMarks=[];let sym="";
+    const commitBox={txt:""},partialBox={txt:""};
+    const flushChar=box=>{if(sym){box.txt+=(MORSE[sym]||"�");sym="";}};
+    for(const sg of segs){
+      const inCommit=sg.t<=commitBoundary;
+      if(inCommit)commitEndIdx=Math.max(commitEndIdx,sg.t);
+      const box=inCommit?commitBox:partialBox;
+      if(sg.s===0||sg.s===1){sym+=sg.s===0?".":"-";if(inCommit)newMarks.push((sg.t-sg.a)*hopMs);}
+      else if(sg.s===3)flushChar(box);
+      else if(sg.s===4||sg.s===5){flushChar(box);const cur=core.text+commitBox.txt+partialBox.txt;if(cur&&!cur.endsWith(" "))box.txt+=" ";}
+    }
+    if(sym)partialBox.txt+=(MORSE[sym]||"�");
+    core.partial=partialBox.txt;
+    if(commitEndIdx>0){
+      core.text+=commitBox.txt;
+      core.committedMarks.push(...newMarks);
+      if(core.committedMarks.length>60)core.committedMarks.splice(0,core.committedMarks.length-60);
+      const nb=new Float64Array(6);let mx=NEG;
+      for(let s=0;s<6;s++)mx=Math.max(mx,dp[commitEndIdx][s]);
+      for(let s=0;s<6;s++)nb[s]=dp[commitEndIdx][s]===NEG?NEG:dp[commitEndIdx][s]-mx;
+      core.boundary=nb;core.lastCommitHop=startAbs+commitEndIdx;
+      const drop=core.lastCommitHop-core.llrBase;
+      if(drop>0){core.llr.splice(0,drop);core.llrBase=core.lastCommitHop;}
+    }
+  };
+  return core;
 }
-function cwFlushLetter(){
-  if(!cw.sym)return;
-  cw.text+=(MORSE[cw.sym]||"�");
-  cw.sym="";
-  cwRender();
+
+/* 窄带信道化器：混频到基带 + FIR 低通(45Hz)，每 60 采样输出一个包络幅度（5ms） */
+function makeChan(toneHz){
+  const TAPS=CW_FIR.length;
+  let phase=0,dph=2*Math.PI*toneHz/12000;
+  const bI=new Float64Array(TAPS),bQ=new Float64Array(TAPS);
+  let bp=0,cnt=0;
+  return{
+    setTone(f){dph=2*Math.PI*f/12000;},
+    push(x){
+      bI[bp]=x*Math.cos(phase);bQ[bp]=-x*Math.sin(phase);
+      phase+=dph;if(phase>6.283185307)phase-=6.283185307;
+      bp=(bp+1)%TAPS;cnt++;
+      if(cnt%60===0){let si=0,sq=0;for(let k=0;k<TAPS;k++){const idx=(bp-1-k+TAPS*2)%TAPS;si+=CW_FIR[k]*bI[idx];sq+=CW_FIR[k]*bQ[idx];}return 2*Math.hypot(si,sq);}
+      return null;
+    }
+  };
 }
+
+/* ===== 单路 CW 解码（CW 模式）：512点FFT音调跟踪（迟滞防跳台）+ 信道化 + 核心 v2 ===== */
+let cw={text:"",unit:60,toneHz:0,core:null,chan:null,toneF:550,toneCand:null,fftBuf:[],sinceCheck:0};
 let cwCallsOnly=false;
+function cwEnsure(){if(!cw.core){cw.core=makeCwCore(5);cw.chan=makeChan(cw.toneF);}}
 function cwRender(){
   const el=document.getElementById("cwText");if(!el)return;
   if(cwCallsOnly){
@@ -627,59 +742,44 @@ function cwRender(){
   const w=document.getElementById("cwWpm");if(w)w.textContent="约 "+Math.round(1200/cw.unit)+" WPM"+(cw.toneHz?" · 音调 "+cw.toneHz+" Hz":"");
 }
 function cwFeed(pcm){
-  for(let i=0;i<pcm.length;i++)cwBuf.push(pcm[i]);
-  while(cwBuf.length>=128){
-    cwHop(cwBuf.slice(0,128));
-    cwBuf.splice(0,32);
+  cwEnsure();
+  for(let i=0;i<pcm.length;i++){
+    const m=cw.chan.push(pcm[i]);
+    if(m!=null)cw.core.feedMag(m);
+    cw.fftBuf.push(pcm[i]);if(cw.fftBuf.length>512)cw.fftBuf.shift();
   }
-  if(cwBuf.length>12000)cwBuf.splice(0,cwBuf.length-128);
+  cw.sinceCheck+=pcm.length;
+  if(cw.sinceCheck>=1200&&cw.fftBuf.length>=512){cw.sinceCheck=0;cwTrackTone();}
+  cw.text=cw.core.text+cw.core.partial;
+  cw.unit=Math.max(20,cw.core.T+cw.core.B);
 }
-function cwHop(win){
-  const re=new Float64Array(128),im=new Float64Array(128);
-  for(let i=0;i<128;i++)re[i]=win[i]*HANN[i];
-  fft128(re,im);
-  const mag=new Float64Array(64);
-  for(let i=0;i<64;i++)mag[i]=Math.hypot(re[i],im[i]);
-  /* 300-800Hz 对应 bin 3-9（bin 宽 93.75Hz） */
-  let pk=3,pv=0;
-  for(let b=3;b<=9;b++)if(mag[b]>pv){pv=mag[b];pk=b;}
-  const nb=[];
-  for(let b=2;b<=14;b++)if(Math.abs(b-pk)>1)nb.push(mag[b]);
-  nb.sort((a,b)=>a-b);
-  const noise=nb[Math.floor(nb.length/2)]||1e-6;
-  if(pv>noise*3.5)cw.toneBin=(cw.toneBin==null||pv>noise*8)?pk:Math.round(cw.toneBin*0.8+pk*0.2);
-  const tb=(cw.toneBin==null)?pk:cw.toneBin;
-  const level=Math.max(mag[tb-1]||0,mag[tb],mag[tb+1]||0);
-  cw.toneHz=Math.round(tb*12000/128);
-  cw.lvlS=(cw.lvlS==null)?level:cw.lvlS*0.35+level*0.65;
-  if(cw.peak===0){cw.peak=cw.lvlS;cw.floor=cw.lvlS;}
-  if(cw.lvlS>cw.peak)cw.peak=cw.lvlS;else cw.peak*=0.9995;
-  if(cw.lvlS<cw.floor)cw.floor=cw.lvlS;else cw.floor+=(cw.lvlS-cw.floor)*0.0002;
-  cw.t+=32*1000/12000;
-  /* 自适应门限：峰值/底噪几何中点，动态范围不足 4 倍视为无信号 */
-  let on=cw.on;
-  if(cw.peak>cw.floor*4){
-    const thr=Math.sqrt(cw.peak*cw.floor);
-    if(!cw.on&&cw.lvlS>thr*1.25)on=true;
-    else if(cw.on&&cw.lvlS<thr*0.8)on=false;
-  }else on=false;
-  if(on&&!cw.on){
-    const gap=cw.t-cw.offAt;
-    if(cw.sym&&gap>=2.2*cw.unit)cwFlushLetter();
-    if(gap>=5*cw.unit&&cw.text&&!cw.text.endsWith(" "))cw.text+=" ";
-    cw.on=true;cw.onAt=cw.t;
-  }else if(!on&&cw.on){
-    const dur=Math.max(0,cw.t-cw.onAt-6); /* 补偿 FFT 窗口/平滑的边沿展宽约 6ms */
-    if(dur>=0.4*cw.unit){
-      if(dur<1.8*cw.unit){cw.sym+=".";cw.unit=Math.max(22,Math.min(200,0.8*cw.unit+0.2*dur));}
-      else cw.sym+="-";
-    }
-    cw.on=false;cw.offAt=cw.t;cw.offReal=performance.now();
-  }
+function cwTrackTone(){
+  const re=new Float64Array(512),im=new Float64Array(512);
+  for(let i=0;i<512;i++)re[i]=cw.fftBuf[i]*CW_HANN512[i];
+  fftN(re,im,512);
+  const mag=new Float64Array(256);
+  for(let i=0;i<256;i++)mag[i]=Math.hypot(re[i],im[i]);
+  let pk=13,pv=0;
+  for(let b=13;b<=34;b++)if(mag[b]>pv){pv=mag[b];pk=b;}
+  const nb=[];for(let b=13;b<=34;b++)if(Math.abs(b-pk)>1)nb.push(mag[b]);
+  nb.sort((a,b)=>a-b);const noise=nb[Math.floor(nb.length/2)]||1e-9;
+  if(pv<noise*4)return;
+  const a=mag[pk-1]||0,b=mag[pk],c=mag[pk+1]||0;
+  const d=0.5*(a-c)/((a-2*b+c)||1);
+  const hzF=(pk+Math.max(-0.5,Math.min(0.5,d)))*12000/512;
+  const curBin=Math.max(0,Math.min(255,Math.round(cw.toneF*512/12000)));
+  const curMag=mag[curBin]||0;
+  if(Math.abs(hzF-cw.toneF)<12){cw.toneF=cw.toneF*0.7+hzF*0.3;cw.toneCand=null;}
+  else if(pv>curMag*2.2){
+    if(cw.toneCand&&Math.abs(hzF-cw.toneCand.hz)<15){cw.toneCand.n++;if(cw.toneCand.n>=3){cw.toneF=hzF;cw.toneCand=null;}}
+    else cw.toneCand={hz:hzF,n:1};
+  }else cw.toneCand=null;
+  cw.chan.setTone(cw.toneF);
+  cw.toneHz=Math.round(cw.toneF);
 }
 function cwTick(){
   if(mode!=="cw")return;
-  if(cw.sym&&!cw.on&&performance.now()-cw.offReal>3*cw.unit+150)cwFlushLetter();
+  cwRender();
 }
 
 /* ===== CW 多信号解码（比赛模式，Skimmer 思路）：256点STFT检峰跟踪，多路并行摩尔斯解码 ===== */
@@ -730,7 +830,8 @@ function mdRfFreq(hz,M){
   return f+hz/1000; /* usb/am */
 }
 function mdNewTrack(bin,M){
-  return {bin,hz:Math.round(bin*12000/512),lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:M.t,quietSince:0,hits:1};
+  const hz=Math.round(bin*12000/512);
+  return {bin,hz,lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:M.t,quietSince:0,hits:1,chan:makeChan(hz),core:makeCwCore(5),snrDb:0};
 }
 function mdFeed(pcm,M){
   M=M||md;
@@ -777,38 +878,15 @@ function mdHop(win,M){
       tr.lastSeen=M.t;tr.hits++;
     }
   }
-  /* 每轨迹包络+解码：包络用 128 点 Goertzel（10.7ms 时间分辨率），FFT 只负责检峰跟踪 */
-  const gwin=win.slice(384);
-  const gwin256=win.slice(256);
+  /* 每轨迹包络+解码：FIR 窄带信道化（45Hz）+ 核心 v2，FFT 只负责检峰跟踪；每 hop 只喂新增 32 采样 */
+  const news=win.slice(480);
   for(const tr of M.tracks){
-    let near=false;
-    for(const o of M.tracks){if(o!==tr&&Math.abs(o.hz-tr.hz)<170){near=true;break;}}
-    const level=near?goertzel256(gwin256,tr.hz):goertzel128(gwin,tr.hz);
-    tr.lvlS=(tr.lvlS==null)?level:tr.lvlS*0.35+level*0.65;
-    if(tr.peak===0){tr.peak=tr.lvlS;tr.floor=tr.lvlS;}
-    if(tr.lvlS>tr.peak)tr.peak=tr.lvlS;else tr.peak*=0.9995;
-    if(tr.lvlS<tr.floor)tr.floor=tr.lvlS;else tr.floor+=(tr.lvlS-tr.floor)*0.0002;
-    let on=tr.on;
-    if(tr.peak>tr.floor*4){
-      const thr=Math.sqrt(tr.peak*tr.floor);
-      if(!tr.on&&tr.lvlS>thr*1.25)on=true;
-      else if(tr.on&&tr.lvlS<thr*0.8)on=false;
-    }else on=false;
-    if(on&&!tr.on){
-      const gap=M.t-tr.offAt+8; /* 边沿展宽使间隔偏短，补偿 8ms */
-      if(tr.sym&&gap>=2.0*tr.unit){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
-      if(gap>=5*tr.unit&&tr.text&&!tr.text.endsWith(" "))tr.text+=" ";
-      tr.on=true;tr.onAt=M.t;
-    }else if(!on&&tr.on){
-      const dur=Math.max(0,M.t-tr.onAt-10);
-      if(dur>=0.4*tr.unit){
-        if(dur<1.8*tr.unit){tr.sym+=".";tr.unit=Math.max(22,Math.min(200,0.65*tr.unit+0.35*dur));}
-        else{tr.sym+="-";tr.unit=Math.max(22,Math.min(200,0.85*tr.unit+0.15*(dur/3)));}
-      }
-      tr.on=false;tr.offAt=M.t;tr.offReal=performance.now();
-    }
-    if(!tr.on&&tr.sym&&performance.now()-tr.offReal>3*tr.unit+150){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
-    if(tr.lvlS<=tr.floor*1.5){if(!tr.quietSince)tr.quietSince=M.t;}else tr.quietSince=0;
+    tr.chan.setTone(tr.hzF||tr.hz);
+    for(let i=0;i<news.length;i++){const m=tr.chan.push(news[i]);if(m!=null)tr.core.feedMag(m);}
+    tr.text=tr.core.text+tr.core.partial;
+    tr.unit=Math.max(20,tr.core.T+tr.core.B);
+    tr.snrDb=tr.core.debug.dynDb||0;
+    if(!tr.core.active){if(!tr.quietSince)tr.quietSince=M.t;}else tr.quietSince=0;
   }
   /* 清理：未确认轨迹 2 秒无信号即删，已确认 10 秒 */
   M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
@@ -822,7 +900,7 @@ function mdRender(){
     const map=new Map();
     for(const tr of confirmed){
       const rf=mdRfFreq(tr.hz);
-      const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
+      const snr=Math.round(tr.snrDb||0);
       for(const [c,n] of extractCalls(tr.text)){
         let e=map.get(c);
         if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0};map.set(c,e);}
@@ -841,7 +919,7 @@ function mdRender(){
   const sorted=confirmed.sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz));
   const rowsHtml=sorted.map(tr=>{
     const rf=mdRfFreq(tr.hz);
-    const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
+    const snr=Math.round(tr.snrDb||0);
     const calls=extractCalls(tr.text);
     if(!calls.size)return ""; /* 没有完整呼号不显示，避免乱码 */
     const body=[...calls.entries()].sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
@@ -1656,7 +1734,7 @@ function init(){
   });
   document.getElementById("btnWfZoomIn").addEventListener("click",()=>{wf.zoom=Math.min(13,wf.zoom+1);wfRecenter();});
   document.getElementById("btnWfZoomOut").addEventListener("click",()=>{wf.zoom=Math.max(0,wf.zoom-1);wfRecenter();});
-  document.getElementById("btnCwClear").addEventListener("click",()=>{cw.text="";cw.sym="";cwRender();});
+  document.getElementById("btnCwClear").addEventListener("click",()=>{cw.core=makeCwCore(5);cw.text="";cwRender();});
   document.getElementById("btnCwCalls").addEventListener("click",e=>{
     cwCallsOnly=!cwCallsOnly;
     e.currentTarget.textContent=cwCallsOnly?"只看呼号 开":"只看呼号";
