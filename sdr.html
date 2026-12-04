@@ -280,6 +280,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button class="chip on" id="btnSkimContest">比赛范围</button>
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
+      <button class="chip" id="btnMd3">三台解码</button>
     </div>
     <div id="mdList"></div>
     <div id="skimBox"></div>
@@ -310,7 +311,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.34 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.35 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -908,6 +909,7 @@ function fftN(re,im,n){
   }
 }
 let md={on:false,buf:[],tracks:[],t:0};
+let md3On=false; /* 三台解码：三台接收机同时多信号解码、结果按呼号合并（默认关，只解正在听的那台） */
 let pileupOn=false;
 function goertzel128(win,freqHz){
   const w=2*Math.PI*freqHz/12000,coeff=2*Math.cos(w);
@@ -967,7 +969,7 @@ function mdHop(win,M){
   for(const pb of peaks){
     let tr=null,best=4;
     for(const t of M.tracks){const d=Math.abs(t.bin-pb);if(d<best){best=d;tr=t;}}
-    if(!tr&&M.tracks.length<20){tr=mdNewTrack(pb,M);M.tracks.push(tr);}
+    if(!tr&&M.tracks.length<(M.maxTracks||20)){tr=mdNewTrack(pb,M);M.tracks.push(tr);}
     if(tr){
       tr.bin=Math.round(tr.bin*0.7+pb*0.3);
       const a=mag[pb-1]||0,b=mag[pb],c=mag[pb+1]||0;
@@ -996,10 +998,16 @@ function mdHop(win,M){
   /* 清理：未确认轨迹 2 秒无信号即删，已确认 10 秒 */
   M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
 }
+function mdAllTracks(){ /* 三台解码时合并三台接收机的轨迹；单台时用主实例 */
+  if(!md3On)return md.tracks;
+  const all=[];
+  for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks)all.push(tr);}
+  return all;
+}
 function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){list.innerHTML="";return;}
-  const confirmed=md.tracks.filter(tr=>tr.hits>=6);
+  const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
     const map=new Map();
@@ -1021,16 +1029,21 @@ function mdRender(){
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
     return;
   }
-  const sorted=confirmed.filter(tr=>tr.cqCall).sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz)); /* 只显示喊 CQ 的主叫台，回答主叫的台不显示 */
-  const rowsHtml=sorted.map(tr=>{
-    const rf=mdRfFreq(tr.hz);
-    const snr=Math.round(tr.snrDb||0);
-    const c=tr.cqCall,n=tr.cqN||1;
-    const sm=spotMatch(c,rf);
-    const fz=!sm?fuzzySpot(c,rf):null;
-    const body='<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':"")))+'</span>';
-    return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+body+'</span></div>';
-  }).filter(Boolean);
+  const byCall=new Map(); /* 只显示喊 CQ 的主叫台；同一呼号多台听到时合并为一行（取信噪比最佳的台） */
+  for(const tr of confirmed){
+    if(!tr.cqCall)continue;
+    const rf=mdRfFreq(tr.hz),snr=Math.round(tr.snrDb||0);
+    let e=byCall.get(tr.cqCall);
+    if(!e){e={call:tr.cqCall,rf,snr,wpm:Math.round(1200/tr.unit),n:0,stations:0};byCall.set(tr.cqCall,e);}
+    e.n+=tr.cqN||1;e.stations++;
+    if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);}
+  }
+  const rowsHtml=[...byCall.values()].sort((a,b)=>a.rf-b.rf).map(e=>{
+    const sm=spotMatch(e.call,e.rf);
+    const fz=!sm?fuzzySpot(e.call,e.rf):null;
+    const body='<span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.stations>1?'<span class="badge dim">×'+e.stations+'台</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>';
+    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB</span><span class="mt">'+body+'</span></div>';
+  });
   list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台，回答主叫的台不显示）</div>';
 }
 
@@ -1099,7 +1112,7 @@ function spotMatch(call,rf){
 }
 function localDecodedCalls(){
   const set=new Set();
-  for(const tr of md.tracks)for(const c of extractCalls(tr.text).keys())set.add(c);
+  for(const tr of mdAllTracks())for(const c of extractCalls(tr.text).keys())set.add(c);
   if(skim)for(const r of skim.results.values())for(const c of r.calls)set.add(c);
   return set;
 }
@@ -1477,7 +1490,14 @@ function handleBinary(id,data){
     st.queue.push(pcm);st.qlen+=pcm.length;
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(id===soloId&&mode==="cw")cwFeed(pcm);
-    if(id===soloId)mdFeed(pcm);
+    if(md.on){
+      if(md3On){ /* 三台解码：每台已连接的接收机各跑一份多信号解码（扫描中的台频率不在 UI 频率上，跳过） */
+        if(!st.scanning){
+          if(!st.mdInst)st.mdInst={on:true,buf:[],tracks:[],t:0,mode:null,maxTracks:12};
+          mdFeed(pcm,st.mdInst);
+        }
+      }else if(id===soloId)mdFeed(pcm);
+    }
     if(skim&&!skim.done&&id===skim.sid)mdFeed(pcm,skim.md);
     scheduleAudio(st);
   }
@@ -1871,6 +1891,16 @@ function init(){
     md.on=!md.on;md.buf=[];md.tracks=[];
     e.currentTarget.textContent=md.on?"关闭":"开启";
     if(md.on)fetchSpots();
+    mdRender();
+  });
+  document.getElementById("btnMd3").addEventListener("click",e=>{
+    md3On=!md3On;
+    e.currentTarget.classList.toggle("on",md3On);
+    e.currentTarget.textContent=md3On?"三台解码 开":"三台解码";
+    if(md3On){
+      if(!md.on)document.getElementById("btnMdToggle").click(); /* 顺带开启多信号解码 */
+      if(ecoOn)document.getElementById("btnEco").click(); /* 三台解码需要三台同连：关省流量 */
+    }
     mdRender();
   });
   document.getElementById("btnSpotToggle").addEventListener("click",e=>{
