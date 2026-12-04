@@ -127,25 +127,55 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .keysline{text-align:center;color:var(--muted);font-size:11.5px;margin-top:12px;line-height:1.7}
 /* ===== 手机紧凑 ===== */
 .mobilemore{display:none}
+.chips:empty{display:none}
 @media(max-width:760px){
-  .wrap{padding:8px 8px 24px}
-  .topbar{gap:8px;padding:6px 2px 8px;margin-bottom:8px}
-  .logo{font-size:15px}
-  h1{font-size:17px;letter-spacing:1px}
+  .wrap{padding:6px 8px 14px}
+  .topbar{flex-wrap:nowrap;gap:8px;padding:4px 2px 7px;margin-bottom:7px}
+  .logo{font-size:14px}
+  h1{font-size:16px;letter-spacing:1px}
   .topbar .sub{display:none}
+  .headnav{gap:9px;font-size:13px}
+  #btnLogout{padding:4px 10px;font-size:12.5px}
   .copyright{display:none}
-  .panel{padding:10px;border-radius:12px}
-  .freqrow{gap:8px}
-  .freqbox{flex:1 1 100%}
-  #freq{width:min(260px,86vw);font-size:29px;padding:7px 6px}
-  .seg{width:min(320px,92vw);margin:0 auto}
-  .seg button{min-width:0;padding:9px 6px;font-size:14px}
-  .chip{padding:6px 10px;font-size:12px}
-  .bigbtn{font-size:15px;min-height:42px}
-  .card{padding:10px}
+  .panel{padding:9px;border-radius:12px}
+  .layout{gap:8px}
+  .col-left,.col-right{gap:8px}
+  /* 频率+模式并排 */
+  .freqrow{flex-wrap:nowrap;gap:8px;align-items:flex-start}
+  .freqbox:first-child{flex:1.15}
+  .freqbox:last-child{flex:1}
+  .freqbox label{margin-bottom:4px;font-size:11px}
+  #freq{width:100%;font-size:25px;padding:6px 4px}
+  .stepbtns{margin-top:4px;gap:4px}
+  .stepbtns .chip{padding:4px 7px;min-height:28px;font-size:11.5px}
+  .seg{width:100%}
+  .seg button{min-width:0;padding:8px 4px;font-size:13.5px}
+  /* 波段单行横滑 */
+  #bands{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  #bands .chip{flex:none}
+  .chip{padding:5px 9px;font-size:11.5px}
+  .masterrow{margin-top:8px;gap:7px}
+  .bigbtn{font-size:15px;min-height:40px;padding:8px 10px}
+  .followrow{margin-top:7px;gap:5px}
+  #followHint{display:none}
+  /* 卡片紧凑横排 */
+  .cards{gap:8px}
+  .card{display:grid;grid-template-columns:1fr auto;grid-template-areas:"tag btns" "name btns" "pill btns" "conn btns" "meter btns";align-items:center;column-gap:9px;row-gap:3px;padding:8px 10px}
+  .regiontag{grid-area:tag;justify-self:start}
+  .stname{grid-area:name;font-size:13.5px}
+  .pill{grid-area:pill;padding:4px 8px;min-height:28px;font-size:11.5px}
+  .connline{grid-area:conn;font-size:11.5px}
+  .card .meterrow{grid-area:meter}
+  .cardbtns{grid-area:btns;flex-direction:column;gap:5px;margin-top:0}
+  .listenbtn{min-height:34px;padding:6px 10px;font-size:13px}
+  .swapbtn{min-height:30px;padding:5px 8px;font-size:11.5px}
+  .stmeta,.pagelink{display:none}
+  .card>.meterrow:nth-child(7){display:none}
+  /* 瀑布矮一点 */
+  #wfCanvas{height:66px;margin-top:7px}
   .hint{display:none}
   .keysline{display:none}
-  .mobilemore{display:block;width:100%;margin-top:10px;background:#0a1a2e;border:1px dashed var(--line);color:var(--muted);border-radius:11px;padding:11px;font-size:13.5px;cursor:pointer}
+  .mobilemore{display:block;width:100%;margin-top:8px;background:#0a1a2e;border:1px dashed var(--line);color:var(--muted);border-radius:11px;padding:10px;font-size:13px;cursor:pointer}
   .layout2{display:none}
   body.showmore .layout2{display:grid}
 }
@@ -272,7 +302,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.25 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.26 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
