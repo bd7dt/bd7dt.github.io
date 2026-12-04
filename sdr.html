@@ -317,7 +317,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.48 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.50 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -991,7 +991,7 @@ function fftN(re,im,n){
 let md={on:false,buf:[],tracks:[],t:0};
 let md3On=false; /* 三台解码：三台接收机同时多信号解码、结果按呼号合并（默认关，只解正在听的那台） */
 let pileupOn=false;
-const PILEUP_RANGE=0.3; /* 主叫视图只收主叫频率 ±0.3kHz 内的回答台：同频 CW 回答台绝大多数在 ±200Hz 内（故意错开 50–100Hz、RIT/音调误差约 200Hz），留余量取 300Hz（Kenny 2026-12-04 定，依据 pileup 操作资料） */
+const PILEUP_RANGE=0.1; /* 主叫视图只收主叫频率 ±100Hz 内的回答台（Kenny 2026-12-04 定：200Hz 太大听不清，收紧到 100Hz——同频回答台故意错开多在 50–100Hz） */
 function goertzel128(win,freqHz){
   const w=2*Math.PI*freqHz/12000,coeff=2*Math.cos(w);
   let s1=0,s2=0;
@@ -1097,7 +1097,7 @@ function mdRender(){
     const map=new Map();
     for(const tr of confirmed){
       const rf=mdRfFreqTr(tr);
-      if(Math.abs(rf-freq())>PILEUP_RANGE)continue; /* 只显示主叫频率 ±0.3kHz 内的回答台 */
+      if(Math.abs(rf-freq())>PILEUP_RANGE)continue; /* 只显示主叫频率 ±100Hz 内的回答台 */
       const snr=Math.round(tr.snrDb||0);
       for(const [c,n] of extractCalls(tr.text)){
         if(OWN_CALLS.has(c.split("/")[0]))continue;
@@ -1193,7 +1193,7 @@ function iqDetect(){
     if(picked.length>=IQ_MAXCH)break;
   }
   for(const c of picked){
-    if(pileupOn&&Math.abs(iq.center+c.freq/1000-freq())>PILEUP_RANGE)continue; /* 主叫视图时只检主叫频率 ±0.3kHz 内的载频 */
+    if(pileupOn&&Math.abs(iq.center+c.freq/1000-freq())>PILEUP_RANGE)continue; /* 主叫视图时只检主叫频率 ±100Hz 内的载频 */
     let ch=null,best=80;
     for(const t of iq.channels){const d=Math.abs(t.offHz-c.freq);if(d<best){best=d;ch=t;}}
     if(!ch&&iq.channels.length<IQ_MAXCH){ch=iqNewChan(c.freq,c.snr);iq.channels.push(ch);}
