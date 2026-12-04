@@ -304,7 +304,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.28 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.30 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -453,10 +453,8 @@ function tuneRegion(id){
   if(st.scanning)return; /* 扫描中的台由扫描逻辑控制，扫完自动跟回 */
   const pb=pbFor(mode);
   const sf=(mode==="cw")?freq()-0.55:freq(); /* CW：服务器把载频解调到 DC，须减 550Hz 音调偏移（与原站 UI 一致），页面频率=载频 */
-  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz */
-  st.ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半 */
-  st.ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=600 manGain=50");
-  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;
+  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
 function tuneStation(st,fKHz,m,pbOverride){
@@ -464,7 +462,7 @@ function tuneStation(st,fKHz,m,pbOverride){
   const pb=pbOverride||pbFor(m);
   const sf=(m==="cw")?fKHz-0.55:fKHz; /* CW 音调偏移同 tuneRegion */
   st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3));
-  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;snrReset(st);
 }
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
@@ -1342,6 +1340,7 @@ function handleBinary(id,data){
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
     st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
     st.queue.push(pcm);st.qlen+=pcm.length;
+    snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(id===soloId&&mode==="cw")cwFeed(pcm);
     if(id===soloId)mdFeed(pcm);
     if(skim&&!skim.done&&id===skim.sid)mdFeed(pcm,skim.md);
@@ -1365,6 +1364,8 @@ function connectRegion(id){
   ws.onopen=()=>{
     st.connecting=false;st.connected=true;st.msg="已连接";st.fallbacks=0;
     ws.send("SET auth t=kiwi p=#");
+    ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半（只设一次） */
+    ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=600 manGain=50"); /* AGC 只设一次，调谐时重发会重置增益 */
     clearInterval(st.kaTimer);
     st.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
     tuneRegion(id);applyGains();updateCard(id);
@@ -1450,10 +1451,57 @@ function updateFollowHint(){
   if(ecoOn){el.textContent="省流量：只连正在听的台（关掉省流量可三台比较跟随）";return;}
   if(!followOn){el.textContent="纯手动，点哪台听哪台";return;}
   if(now<followPauseUntil){el.textContent="手动优先，自动跟随暂停中（"+Math.ceil((followPauseUntil-now)/1000)+" 秒）";return;}
-  if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信号最强："+r.label;}
+  if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信噪比最好："+r.label;}
   else el.textContent="连上后自动比较三台信号";
 }
-function snrScore(st){return (st.smeter!=null&&st.floor!=null)?st.smeter-st.floor:null;}
+/* ===== 每台音频信噪比（自动跟随的判据：比的是信号本身的信噪比，不是总功率/噪音大小） =====
+   CW：Goertzel 探针组测音调功率 vs 邻近噪声功率（音调峰值保持跨越键控间隙）；
+   SSB/AM：短时 RMS 分位数——语音电平(p85) vs 噪声底(p15，语音停顿露出噪声)。 */
+const SNR_WIN=1024;
+function snrReset(st){st.snrBuf=new Float32Array(0);st.snrToneHold=0;st.snrNoise=null;st.snrRms=[];st.audioSnr=null;st.snrDbSm=null;}
+function goertzelPower(x,freq,sr){
+  const coeff=2*Math.cos(2*Math.PI*freq/sr);
+  let s0=0,s1=0,s2=0;
+  for(let i=0;i<x.length;i++){s0=x[i]+coeff*s1-s2;s2=s1;s1=s0;}
+  return s1*s1+s2*s2-coeff*s1*s2;
+}
+function snrFeed(st,pcm){
+  if(!st.snrBuf)snrReset(st);
+  if(mode==="cw"){
+    const nb=new Float32Array(st.snrBuf.length+pcm.length);nb.set(st.snrBuf);nb.set(pcm,st.snrBuf.length);st.snrBuf=nb;
+    if(st.snrBuf.length<SNR_WIN)return;
+    const x=st.snrBuf.subarray(0,SNR_WIN);st.snrBuf=st.snrBuf.subarray(SNR_WIN);
+    const xw=new Float32Array(SNR_WIN);
+    for(let i=0;i<SNR_WIN;i++)xw[i]=x[i]*(0.5-0.5*Math.cos(2*Math.PI*i/(SNR_WIN-1)));
+    const powers=[];let mx=0,mi=0;
+    for(let f=300;f<=800;f+=25){const p=goertzelPower(xw,f,12000);powers.push(p);if(p>mx){mx=p;mi=powers.length-1;}}
+    let nsum=0,nn=0;
+    for(let i=0;i<powers.length;i++){if(Math.abs(i-mi)>2){nsum+=powers[i];nn++;}}
+    const noise=nn?nsum/nn:0;
+    if(noise>0){
+      st.snrNoise=(st.snrNoise==null)?noise:st.snrNoise*0.9+noise*0.1;
+      st.snrToneHold=Math.max(mx,st.snrToneHold*0.93); /* 峰值保持：键控间隙不掉 */
+      st.audioSnr=Math.max(0,Math.min(45,10*Math.log10(st.snrToneHold/st.snrNoise)-6)); /* -6dB 校正纯噪声时 max/mean 的统计偏差 */
+    }
+  }else{
+    let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
+    st.snrRms.push(Math.sqrt(s/pcm.length));
+    if(st.snrRms.length>90)st.snrRms.shift(); /* 约 3.8 秒窗口 */
+    if(st.snrRms.length>=30){
+      const a=st.snrRms.slice().sort((x,y)=>x-y);
+      const p15=a[Math.floor(a.length*0.15)],p85=a[Math.floor(a.length*0.85)];
+      if(p15>1e-9){
+        const db=20*Math.log10(p85/p15);
+        st.snrDbSm=(st.snrDbSm==null)?db:st.snrDbSm*0.8+db*0.2;
+        st.audioSnr=Math.max(0,Math.min(40,st.snrDbSm));
+      }
+    }
+  }
+}
+function snrScore(st){
+  if(st.audioSnr!=null)return st.audioSnr; /* 优先：音频信噪比（CW 音调 / 人声 对噪声） */
+  return (st.smeter!=null&&st.floor!=null)?st.smeter-st.floor:null; /* 兜底：S表总功率−噪声底 */
+}
 function followTick(){
   const now=Date.now();
   let best=null,bestV=-Infinity;
@@ -1531,7 +1579,7 @@ function updateCard(id){
   const card=document.getElementById("card-"+id);if(!card)return;
   card.classList.toggle("solo",id===soloId&&st.connected);
   card.classList.toggle("best",id===bestId&&id!==soloId);
-  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选台":"")+(id===soloId&&st.connected?" · 🎧正在听":"")+(id===bestId&&id!==soloId?" ⭐最强":"");
+  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选台":"")+(id===soloId&&st.connected?" · 🎧正在听":"")+(id===bestId&&id!==soloId?" ⭐信噪比最佳":"");
   document.getElementById("name-"+id).textContent=cfg.name;
   document.getElementById("meta-"+id).textContent=cfg.meta;
   let dotCls="",pillTxt="状态加载中…";
@@ -1561,7 +1609,7 @@ function updateCard(id){
 function updateMeters(){
   for(const r of REGIONS){
     const st=state[r.id];const sb=document.getElementById("sbar-"+r.id);if(!sb)continue;
-    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";const sc=snrScore(st);document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm"+(sc!=null?" · +"+Math.round(sc)+"dB":"");}
+    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";const sc=snrScore(st);document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm"+(sc!=null?" · SNR "+Math.round(sc)+"dB":"");}
     else{sb.style.width="0%";document.getElementById("sdb-"+r.id).textContent="— dBm";}
     document.getElementById("lvl-"+r.id).style.width=Math.min(100,st.level*300)+"%";
     if(!st.connected)st.level*=0.7;
