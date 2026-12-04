@@ -66,6 +66,17 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .skimrow .st2{color:var(--muted);font-size:12px;word-break:break-all}
 .favchip{display:inline-flex;gap:6px;align-items:center}
 .favchip .fx{color:var(--red);font-weight:700;padding:0 2px}
+.badge{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 7px;margin-left:5px;vertical-align:1px}
+.badge.ok{color:#04101e;background:var(--green);font-weight:700}
+.badge.dim{color:var(--muted);border:1px solid var(--line)}
+.callchip{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--green);margin-right:8px;white-space:nowrap}
+.callchip.tent{color:#9fd8b4;font-weight:400}
+.mraw{color:var(--muted);font-size:11px;word-break:break-all}
+.spotrow{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--card);cursor:pointer}
+.spotrow .sf2{font-weight:700;color:var(--cyan);white-space:nowrap}
+.spotrow .sc{font-family:ui-monospace,Menlo,monospace;color:var(--green);font-weight:700;white-space:nowrap}
+.spotrow .sm2{color:var(--muted);font-size:12px;white-space:nowrap}
+.spotrow .st2{color:var(--muted);font-size:12px;word-break:break-all}
 .cards{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -196,6 +207,16 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div id="skimBox"></div>
   </div>
 
+  <div class="panel" id="spotPanel">
+    <div class="scanhead">
+      <span class="stitle">DX Spot · CW</span>
+      <span class="followhint" id="spotHint">本波段 CW 段最新 spot，点一行跳过去听</span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnSpotToggle">开启</button>
+    </div>
+    <div id="spotList"></div>
+  </div>
+
   <div class="cards" id="cards"></div>
 
   <div class="panel" id="scanPanel" style="display:none">
@@ -209,7 +230,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.4 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.5 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -704,15 +725,90 @@ function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){list.innerHTML="";return;}
   const confirmed=md.tracks.filter(tr=>tr.hits>=6);
-  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（USB 通带宽、可同时解多个；CW 模式通带窄、解通带内的）</div>';return;}
+  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示完整呼号；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   const sorted=confirmed.sort((a,b)=>mdRfFreq(a.hz)-mdRfFreq(b.hz));
   list.innerHTML=sorted.map(tr=>{
     const rf=mdRfFreq(tr.hz);
     const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
-    return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+tr.text.slice(-48).replace(/</g,"&lt;")+'</span></div>';
+    const calls=extractCalls(tr.text);
+    let body="";
+    if(calls.size){
+      body=[...calls.entries()].sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
+        const sm=spotMatch(c,rf);
+        return '<span class="callchip'+(n>=2?"":" tent")+'">'+c+(sm?'<span class="badge ok">✓Spot</span>':(n>=2?'<span class="badge dim">×'+n+'</span>':""))+'</span>';
+      }).join("");
+    }else{
+      body='<span class="mraw">'+tr.text.slice(-36).replace(/</g,"&lt;")+'</span>';
+    }
+    return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+body+'</span></div>';
   }).join("");
 }
 
+
+
+/* ===== 完整呼号提取：只认完整呼号（ITU 前缀形 + 数字 + 后缀），可带 /P /M 等 ===== */
+const CALL_RE=/\b(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\/[A-Z0-9]{1,4})?\b/g;
+function extractCalls(text){
+  const out=new Map();
+  const up=(text||"").toUpperCase();
+  let m;CALL_RE.lastIndex=0;
+  while((m=CALL_RE.exec(up))){const c=m[0];if(c.length>=4)out.set(c,(out.get(c)||0)+1);}
+  /* "DE 呼号" 上下文加权：视为多一次确认 */
+  const de=up.match(/\bDE\s+((?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\/[A-Z0-9]{1,4})?)\b/g);
+  if(de)for(const d of de){const c=d.replace(/^DE\s+/,"");out.set(c,(out.get(c)||0)+1);}
+  return out;
+}
+
+/* ===== DX Spot 交叉验证：DX Summit 公开 API（浏览器直连，CORS 开放；约 25KB/次） ===== */
+let spots=[],spotOn=false;
+async function fetchSpots(){
+  try{
+    const r=await fetch("https://www.dxsummit.fi/api/v1/spots?limit=100");
+    if(!r.ok)return;
+    const arr=await r.json();
+    const seen=new Set(spots.map(x=>x.id));
+    for(const x of arr){
+      if(seen.has(x.id))continue;
+      spots.push({id:x.id,call:(x.dx_call||"").toUpperCase(),freq:x.frequency,spotter:x.de_call||"",time:new Date((x.time||"")+"Z"),country:x.dx_country||"",info:x.info||""});
+    }
+    const cutoff=Date.now()-45*60000;
+    spots=spots.filter(x=>x.time.getTime()>cutoff);
+    renderSpots();mdRender();
+    if(skim)skimRender();
+  }catch(e){}
+}
+function spotMatch(call,rf){
+  let best=null;
+  for(const x of spots){if(x.call===call&&Math.abs(x.freq-rf)<=1.5){if(!best||x.time>best.time)best=x;}}
+  return best;
+}
+function localDecodedCalls(){
+  const set=new Set();
+  for(const tr of md.tracks)for(const c of extractCalls(tr.text).keys())set.add(c);
+  if(skim)for(const r of skim.results.values())for(const c of r.calls)set.add(c);
+  return set;
+}
+function renderSpots(){
+  const box=document.getElementById("spotList");if(!box)return;
+  if(!spotOn){box.innerHTML="";return;}
+  const band=bandForFreq(freq());
+  const seg=band&&band.cw?band.cw:null;
+  let list=spots.filter(x=>{
+    if(seg&&x.freq>=seg[0]&&x.freq<=seg[1])return true;
+    if(!seg&&/\bCW\b/i.test(x.info))return true;
+    return false;
+  });
+  list.sort((a,b)=>b.time-a.time);
+  list=list.slice(0,15);
+  if(!list.length){box.innerHTML='<div class="mdempty">正在拉取 spot…（本波段 CW 段暂无）</div>';return;}
+  const local=localDecodedCalls();
+  const now=Date.now();
+  box.innerHTML=list.map(x=>{
+    const age=Math.max(0,Math.round((now-x.time.getTime())/60000));
+    const mine=local.has(x.call)?'<span class="badge ok">✓ 已解码</span>':"";
+    return '<div class="spotrow" data-rf="'+x.freq.toFixed(1)+'"><span class="sf2">'+x.freq.toFixed(1)+'</span><span class="sc">'+x.call+'</span>'+mine+'<span class="sm2">'+x.country+'</span><span class="sm2">de '+x.spotter+'</span><span class="sm2">'+age+'分钟前</span><span class="st2">'+(x.info||"").replace(/</g,"&lt;")+'</span></div>';
+  }).join("");
+}
 
 /* ===== 全波段呼号扫描：用一台非监听台在 CW 波段内逐段移动（USB 宽通带），多信号解码收集呼号 ===== */
 let skim=null;
@@ -726,8 +822,7 @@ function skimHarvest(){
     if(!txt)continue;
     let r=skim.results.get(rf);
     if(!r){r={rf,calls:new Set(),snips:[]};skim.results.set(rf,r);}
-    const found=txt.toUpperCase().match(/\b[A-Z]{1,2}[0-9][A-Z]{1,3}\b/g);
-    if(found)for(const c of found)r.calls.add(c);
+    for(const c of extractCalls(txt).keys())r.calls.add(c);
     if(txt.length>=3&&!r.snips.includes(txt))r.snips.push(txt);
   }
 }
@@ -739,9 +834,9 @@ function skimRender(note){
   let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):"全波段扫描中 "+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+skim.results.size+" 个信号")+"</div>";
   const rows=[...skim.results.values()].sort((a,b)=>a.rf-b.rf);
   html+=rows.map(r=>{
-    const calls=[...r.calls].join(" ");
+    const callHtml=[...r.calls].map(c=>c+(spotMatch(c,r.rf)?'<span class="badge ok">✓Spot</span>':"")).join(" ");
     const snip=r.snips.length?r.snips[r.snips.length-1].slice(-40):"";
-    return '<div class="skimrow" data-rf="'+r.rf.toFixed(1)+'"><span class="sf2">'+r.rf.toFixed(1)+'</span><span class="sc">'+(calls||"").replace(/</g,"&lt;")+'</span><span class="st2">'+snip.replace(/</g,"&lt;")+'</span></div>';
+    return '<div class="skimrow" data-rf="'+r.rf.toFixed(1)+'"><span class="sf2">'+r.rf.toFixed(1)+'</span><span class="sc">'+(callHtml||"")+'</span><span class="st2">'+snip.replace(/</g,"&lt;")+'</span></div>';
   }).join("");
   box.innerHTML=html;
 }
@@ -774,6 +869,7 @@ function startSkim(){
   const st=state[sid];
   st.scanning=true;
   skim={sid,band,steps,idx:0,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:steps[0]}};
+  fetchSpots();
   document.getElementById("btnSkim").textContent="停止扫描";
   document.getElementById("btnSkim").classList.add("on");
   skimRender();
@@ -1335,8 +1431,21 @@ function init(){
   document.getElementById("btnMdToggle").addEventListener("click",e=>{
     md.on=!md.on;md.buf=[];md.tracks=[];
     e.currentTarget.textContent=md.on?"关闭":"开启";
+    if(md.on)fetchSpots();
     mdRender();
   });
+  document.getElementById("btnSpotToggle").addEventListener("click",e=>{
+    spotOn=!spotOn;
+    e.currentTarget.textContent=spotOn?"关闭":"开启";
+    e.currentTarget.classList.toggle("on",spotOn);
+    if(spotOn)fetchSpots();else renderSpots();
+  });
+  document.getElementById("spotList").addEventListener("click",e=>{
+    const row=e.target.closest(".spotrow");if(!row)return;
+    document.getElementById("freq").value=row.dataset.rf;
+    setModeAndSync("cw");
+  });
+  setInterval(()=>{if(spotOn||md.on||(skim&&!skim.done))fetchSpots();},60000);
   document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];mdRender();});
   document.getElementById("btnSkim").addEventListener("click",startSkim);
   document.getElementById("skimBox").addEventListener("click",e=>{
