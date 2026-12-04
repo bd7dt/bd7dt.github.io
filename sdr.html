@@ -297,6 +297,9 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span class="stitle" id="scanTitle">波段扫描</span>
       <span class="followhint" id="scanProg"></span>
       <span class="spacer"></span>
+      <button class="chip segchip" data-seg="cw">CW段</button>
+      <button class="chip segchip" data-seg="phone">话音段</button>
+      <button class="chip segchip" data-seg="all">全波段</button>
       <button class="chip" id="btnRescan">重新扫描</button>
       <button class="chip" id="btnScanStop">停止</button>
     </div>
@@ -304,7 +307,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.30 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.31 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -362,14 +365,26 @@ function ensureAudio(){
   if(!actx){
     const AC=window.AudioContext||window.webkitAudioContext;
     actx=new AC();
-    masterGain=actx.createGain();masterGain.gain.value=muted?0:1;masterGain.connect(actx.destination);
+    masterGain=actx.createGain();masterGain.gain.value=muted?0:1;
+    const comp=actx.createDynamicsCompressor(); /* 防爆音保险：均衡增益过大时压住峰值，平时不触发 */
+    comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=0.003;comp.release.value=0.25;comp.knee.value=0;
+    masterGain.connect(comp);comp.connect(actx.destination);
     for(const r of REGIONS){const g=actx.createGain();g.gain.value=0;g.connect(masterGain);state[r.id].gain=g;}
   }
   if(actx.state==="suspended")actx.resume();
 }
+function normGain(st){ /* 每台音量均衡：把每台输出响度拉到同一目标（-20dBFS RMS），切台不跳音量、底噪一致 */
+  if(!st||st.loud==null||st.loud<1e-5)return 1;
+  return Math.max(0.25,Math.min(6,0.1/st.loud));
+}
+function normTick(){ /* 响度估计缓慢变化时平滑跟随均衡增益 */
+  if(!actx||!soloId)return;
+  const st=state[soloId];
+  if(st&&st.gain&&st.connected)st.gain.gain.setTargetAtTime(normGain(st),actx.currentTime,0.6);
+}
 function applyGains(){
   if(!actx)return;
-  for(const r of REGIONS){const st=state[r.id];if(st.gain){const v=(r.id===soloId&&st.connected)?1:0;st.gain.gain.setTargetAtTime(v,actx.currentTime,0.03);}}
+  for(const r of REGIONS){const st=state[r.id];if(st.gain){const v=(r.id===soloId&&st.connected)?normGain(st):0;st.gain.gain.setTargetAtTime(v,actx.currentTime,0.03);}}
 }
 function scheduleAudio(st){
   if(!actx||!st.gain)return;
@@ -1154,7 +1169,7 @@ function bandForFreq(f){
   }
   return null;
 }
-let scan=null;
+let scan=null,scanSeg="all"; /* scanSeg：cw=只扫CW段，phone=只扫话音段，all=全波段（只扫业余频率） */
 function scanStationPick(){
   for(const r of REGIONS){const st=state[r.id];if(st.connected&&r.id!==soloId)return r.id;}
   for(const r of REGIONS){const st=state[r.id];if(st.connected)return r.id;}
@@ -1165,21 +1180,31 @@ function startScan(band){
   const sid=scanStationPick();
   const panel=document.getElementById("scanPanel");
   panel.style.display="block";
+  const segName=scanSeg==="cw"?" · CW段":scanSeg==="phone"?" · 话音段":"";
+  document.querySelectorAll(".segchip").forEach(b=>b.classList.toggle("on",b.dataset.seg===scanSeg));
   if(!sid){
-    document.getElementById("scanTitle").textContent="波段扫描 · "+band.name;
+    document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
     document.getElementById("scanProg").textContent="先点「一键接收」连上台站再扫描";
     document.getElementById("scanResults").innerHTML="";
     return;
   }
   stopScan(true);
   const steps=[];
-  if(band.segs){for(const sg of band.segs)for(let f=sg[0];f<sg[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:350});}
-  else if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
-  if(band.cw)for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
+  if(scanSeg!=="cw"){ /* 话音段（60米只扫信道段，信道间非业余频率不扫） */
+    if(band.segs){for(const sg of band.segs)for(let f=sg[0];f<sg[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:350});}
+    else if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
+  }
+  if(scanSeg!=="phone"&&band.cw)for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
+  if(!steps.length){
+    document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
+    document.getElementById("scanProg").textContent=scanSeg==="cw"?"该波段没有 CW 段，换「话音段」或「全波段」":"该波段没有话音段，换「CW段」或「全波段」";
+    document.getElementById("scanResults").innerHTML="";
+    return;
+  }
   const st=state[sid];
   st.scanning=true;st.scanMax=null;st.scanTuneAt=0;
   scan={band,sid,steps,idx:0,samples:[],results:[],timer:null,done:false};
-  document.getElementById("scanTitle").textContent="波段扫描 · "+band.name;
+  document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
   renderScan();
   scanStep();
 }
@@ -1230,24 +1255,36 @@ function refineNext(){
   const span=isCw?0.4:1.5,step=isCw?0.1:0.25,dwell=isCw?300:340;
   const pts=[];
   for(let f=c.f-span;f<=c.f+span+1e-9;f+=step)pts.push(Math.round(f*100)/100);
-  let i=0;const vals=[];
-  st.scanSettle=120;
-  (function sweep(){
+  st.scanSettle=200; /* WWV 实测：S表有滞后，单向扫描峰值偏扫描方向 50-70Hz；双向扫取平均抵消 */
+  const centroid=vals=>{
+    if(!vals.length)return null;
+    const mx=Math.max.apply(null,vals.map(v=>v.sm));
+    const top=vals.filter(v=>v.sm>=mx-1);
+    return top.reduce((s,v)=>s+v.f,0)/top.length;
+  };
+  const sweepDir=(list,done)=>{
+    let i=0;const vals=[];
+    (function sweep(){
+      if(!scan||scan.done)return;
+      if(i>=list.length){done(vals);return;}
+      st.scanMax=null;st.scanTuneAt=Date.now();
+      tuneStation(st,list[i],c.m);
+      scan.timer=setTimeout(()=>{if(st.scanMax!=null)vals.push({f:list[i],sm:st.scanMax});i++;sweep();},dwell);
+    })();
+  };
+  sweepDir(pts,valsUp=>{
     if(!scan||scan.done)return;
-    if(i>=pts.length){
-      if(vals.length){
-        const mx=Math.max.apply(null,vals.map(v=>v.sm));
-        const top=vals.filter(v=>v.sm>=mx-1);
-        const fc=top.reduce((s,v)=>s+v.f,0)/top.length;
+    sweepDir([...pts].reverse(),valsDn=>{
+      if(!scan||scan.done)return;
+      const cu=centroid(valsUp),cd=centroid(valsDn);
+      const fc=(cu!=null&&cd!=null)?(cu+cd)/2:(cu!=null?cu:cd);
+      if(fc!=null){
         let corr=isCw?fc:(c.m==="lsb"?fc+0.15:fc-0.15); /* CW 偏移已在调谐时补偿，峰值即载频 */
         c.f=Math.round(corr*20)/20;c.refined=true;
       }
-      scan.refIdx++;renderScan();refineNext();return;
-    }
-    st.scanMax=null;st.scanTuneAt=Date.now();
-    tuneStation(st,pts[i],c.m);
-    scan.timer=setTimeout(()=>{if(st.scanMax!=null)vals.push({f:pts[i],sm:st.scanMax});i++;sweep();},dwell);
-  })();
+      scan.refIdx++;renderScan();refineNext();
+    });
+  });
 }
 function finishScan(note){
   if(!scan)return;
@@ -1339,6 +1376,10 @@ function handleBinary(id,data){
   if(pcm.length){
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
     st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
+    if(!st.scanning){ /* 响度估计（1秒窗+慢速EMA）：供每台音量均衡，扫描时频率乱跳不更新 */
+      st.loudAcc=(st.loudAcc||0)+s;st.loudN=(st.loudN||0)+pcm.length;
+      if(st.loudN>=12000){const r1=Math.sqrt(st.loudAcc/st.loudN);st.loud=(st.loud==null)?r1:st.loud*0.75+r1*0.25;st.loudAcc=0;st.loudN=0;}
+    }
     st.queue.push(pcm);st.qlen+=pcm.length;
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(id===soloId&&mode==="cw")cwFeed(pcm);
@@ -1358,7 +1399,7 @@ function connectRegion(id){
   const st=state[id];const cfg=curCfg(id);
   closeWs(id);
   st.intentional=false;st.connecting=true;st.connected=false;st.msg="连接中…";
-  st.smeter=null;st.level=0;st.queue=[];st.qlen=0;st.nextTime=0;st.adpcm={pred:0,idx:0};st.sampleRate=12000;
+  st.smeter=null;st.level=0;st.queue=[];st.qlen=0;st.nextTime=0;st.adpcm={pred:0,idx:0};st.sampleRate=12000;st.loud=null;st.loudAcc=0;st.loudN=0;
   const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/SND");
   ws.binaryType="arraybuffer";st.ws=ws;
   ws.onopen=()=>{
@@ -1692,6 +1733,11 @@ function init(){
   document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
   document.getElementById("btnScanStop").addEventListener("click",()=>{if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
   document.getElementById("btnRescan").addEventListener("click",()=>{const b=bandForFreq(freq());if(b)startScan(b);});
+  document.querySelectorAll(".segchip").forEach(b=>b.addEventListener("click",()=>{
+    scanSeg=b.dataset.seg;
+    document.querySelectorAll(".segchip").forEach(x=>x.classList.toggle("on",x===b));
+    const bd=bandForFreq(freq());if(bd)startScan(bd);
+  }));
   document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{
     const inp=document.getElementById("freq");
     inp.value=(parseFloat(inp.value||0)+parseFloat(b.dataset.step)).toFixed(1);
@@ -1699,6 +1745,7 @@ function init(){
   }));
   document.getElementById("btnScan").addEventListener("click",()=>{
     if(scan&&!scan.done){finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");return;}
+    scanSeg=(mode==="cw")?"cw":(mode==="usb"||mode==="lsb")?"phone":"all"; /* 新扫描默认按当前模式选段，省时间；面板里可改 */
     const b=bandForFreq(freq());
     if(b)startScan(b);
     else{document.getElementById("scanPanel").style.display="block";document.getElementById("scanTitle").textContent="波段扫描";document.getElementById("scanProg").textContent="当前频率不在业余波段内，无法扫描";}
@@ -1718,7 +1765,7 @@ function init(){
   updateFollowHint();
   refresh();
   setInterval(refresh,60000);
-  setInterval(()=>{updateMeters();cwTick();wfWatchdog();mdRender();},250);
+  setInterval(()=>{updateMeters();cwTick();wfWatchdog();mdRender();normTick();},250);
   document.getElementById("btnMdToggle").addEventListener("click",e=>{
     md.on=!md.on;md.buf=[];md.tracks=[];
     e.currentTarget.textContent=md.on?"关闭":"开启";
