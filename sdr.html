@@ -241,7 +241,7 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.21 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.22 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -252,7 +252,7 @@ async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncod
 function enter(){document.getElementById("main").style.display="block";document.getElementById("btnLogout").style.display="block";init();}
 function logout(){stopAll();sessionStorage.removeItem("bd7dt_sdr");location.href="login.html";}
 document.getElementById("btnLogout").addEventListener("click",logout);
-if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}else{location.replace("login.html");}
+/* 登录检查已移到脚本末尾（避免 TDZ） */
 
 
 /* ===== 台站配置 =====
@@ -1611,6 +1611,7 @@ function init(){
   wfUpdateInfo();
   setInterval(followTick,500);
 }
+if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}else{location.replace("login.html");}
 </script>
 </body>
 </html>
