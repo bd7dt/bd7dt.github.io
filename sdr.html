@@ -246,7 +246,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <canvas id="wfCanvas" width="1024" height="160"></canvas>
       <canvas id="wfOverlay" width="1024" height="160" style="position:absolute;inset:0;width:100%;height:120px;pointer-events:none"></canvas>
     </div>
-    <div class="hint">点瀑布图任意位置直接调谐到该频率（瀑布图跟随正在听的台）</div>
+    <div class="hint">瀑布只显示本波段业余频率 · 点瀑布上的信号自动对准真实频率（CW 精确对准 · SSB 对准载频边缘）</div>
   </div>
   </div>
   </div>
@@ -260,6 +260,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span class="spacer"></span>
       <button class="chip" id="btnCwAfc">对准频率</button>
       <button class="chip" id="btnCwAutoAfc">自动对准</button>
+      <span class="followhint" id="cwAfcMsg"></span>
       <button class="chip" id="btnCwCalls">只看呼号</button>
       <button class="chip" id="btnCwClear">清空</button>
     </div>
@@ -307,7 +308,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.32 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.33 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -481,19 +482,50 @@ function tuneStation(st,fKHz,m,pbOverride){
 }
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
-let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false};
+let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false,view:null,kzoom:7,kcf:0,kspan:234.375,lastBins:null,lastKcf:0,lastKspan:0,drawnView:"",lastBandName:null};
 let wfSpeed=1;
 let trafficBytes=0,trafficT0=Date.now();
 let wfOn=false;
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
-function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";wfDrawOverlay();}
+function wfBandRange(b){
+  let lo=Infinity,hi=-Infinity;
+  const eat=r=>{if(r){lo=Math.min(lo,r[0]);hi=Math.max(hi,r[1]);}};
+  eat(b.cw);eat(b.phone);if(b.segs)for(const s of b.segs)eat(s);
+  return [lo,hi];
+}
+function wfComputeView(){ /* 瀑布显示范围：只显示本波段业余频率；不在业余波段时退回居中显示 */
+  const f=freq(),band=bandForFreq(f);
+  if(band&&band.name!==wf.lastBandName){ /* 换波段时自动缩放至整波段刚好显示 */
+    wf.lastBandName=band.name;
+    const br0=wfBandRange(band);
+    wf.zoom=Math.max(0,Math.min(13,Math.floor(Math.log2(30000/(br0[1]-br0[0])))));
+  }
+  const want=wfSpan();
+  let lo,hi;
+  if(band){
+    const br=wfBandRange(band),bw=br[1]-br[0];
+    if(want>=bw){lo=br[0];hi=br[1];}
+    else{const c=Math.max(br[0]+want/2,Math.min(br[1]-want/2,f));lo=c-want/2;hi=c+want/2;}
+  }else{lo=f-want/2;hi=f+want/2;}
+  wf.view={lo,hi};
+  wf.kzoom=Math.max(0,Math.min(14,Math.floor(Math.log2(30000/(hi-lo)))));
+  wf.kspan=30000/Math.pow(2,wf.kzoom);
+  wf.kcf=(lo+hi)/2;
+  return wf.view;
+}
+function wfUpdateInfo(){
+  const v=wf.view||wfComputeView();
+  const el=document.getElementById("wfInfo");
+  if(el){const b=bandForFreq(freq());el.textContent=(b?b.name+" ":"")+v.lo.toFixed(1)+" – "+v.hi.toFixed(1)+" kHz";}
+  wfDrawOverlay();
+}
 function wfDrawOverlay(){
   const cv=document.getElementById("wfOverlay");if(!cv)return;
   const ctx=cv.getContext("2d");
   ctx.clearRect(0,0,1024,160);
-  const span=wfSpan(),c=freq(),start=c-span/2;
-  const x=f=>(f-start)/span*1024;
+  const v=wf.view||wfComputeView(),c=freq();
+  const x=f=>(f-v.lo)/(v.hi-v.lo)*1024;
   /* 通带阴影 */
   const pb=pbFor(mode);
   let lo,hi;
@@ -501,28 +533,30 @@ function wfDrawOverlay(){
   else{lo=c+pb[0]/1000;hi=c+pb[1]/1000;}
   ctx.fillStyle="rgba(77,227,255,0.16)";
   ctx.fillRect(x(lo),0,Math.max(2,x(hi)-x(lo)),160);
-  /* 当前频率指示线（中心） */
+  /* 当前频率指示线 */
+  const cx=Math.max(0,Math.min(1024,x(c)));
   ctx.strokeStyle="#4de3ff";ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(512,0);ctx.lineTo(512,160);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,160);ctx.stroke();
   /* 频率标签 */
   ctx.font="bold 22px ui-monospace,monospace";
   ctx.fillStyle="#4de3ff";ctx.textAlign="center";
-  ctx.fillText(c.toFixed(2),512,26);
+  ctx.fillText(c.toFixed(2),Math.max(50,Math.min(974,cx)),26);
   /* 边缘刻度标签 */
   ctx.font="16px ui-monospace,monospace";ctx.fillStyle="rgba(230,240,255,0.75)";
-  ctx.textAlign="left";ctx.fillText(start.toFixed(1),4,156);
-  ctx.textAlign="right";ctx.fillText((start+span).toFixed(1),1020,156);
+  ctx.textAlign="left";ctx.fillText(v.lo.toFixed(1),4,156);
+  ctx.textAlign="right";ctx.fillText(v.hi.toFixed(1),1020,156);
 }
 function wfSendSetup(){
   if(!wf.ws||wf.ws.readyState!==1)return;
-  wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));
+  wfComputeView();
+  wf.ws.send("SET zoom="+wf.kzoom+" cf="+wf.kcf.toFixed(3));
   wf.ws.send("SET maxdb=0 mindb=-110");
   wf.ws.send("SET wf_speed="+wfSpeed);
   wf.ws.send("SET wf_comp=0");
   wf.setupAt=Date.now();
   wfUpdateInfo();
 }
-function wfRecenter(){wfUpdateInfo();if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));}
+function wfRecenter(){wfComputeView();wfUpdateInfo();if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET zoom="+wf.kzoom+" cf="+wf.kcf.toFixed(3));}
 function wfWatchdog(){
   if(!wf.ws||wf.ws.readyState!==1)return;
   const now=Date.now();
@@ -574,6 +608,7 @@ function wfHandle(data){
   const bins=buf.subarray(16,16+1024);
   if(bins.length<1024)return;
   wf.lastFrameAt=Date.now();
+  wf.lastBins=Uint8Array.from(bins);wf.lastKcf=wf.kcf;wf.lastKspan=wf.kspan; /* 存最新帧供点选对准用 */
   /* 自适应对比：噪声底取 20 分位，天花板取最大值平滑，动态范围至少 25 */
   const samp=[];for(let i=0;i<1024;i+=16)samp.push(bins[i]);
   samp.sort((a,b)=>a-b);
@@ -586,15 +621,47 @@ function wfHandle(data){
   wf.lastDraw=now;
   const cv=document.getElementById("wfCanvas");if(!cv)return;
   const ctx=cv.getContext("2d");
-  ctx.drawImage(cv,0,1);
+  const v=wf.view||wfComputeView();
+  const viewKey=v.lo.toFixed(2)+"/"+v.hi.toFixed(2);
+  if(wf.drawnView!==viewKey){wf.drawnView=viewKey;ctx.fillStyle="#000";ctx.fillRect(0,0,1024,160);} /* 显示范围变了就清屏，避免旧行错位 */
+  else ctx.drawImage(cv,0,1);
   const row=ctx.createImageData(1024,1);
   const lo=wf.floor,hi=Math.max(wf.floor+16,Math.min(wf.ceil,wf.floor+40));
-  for(let i=0;i<1024;i++){
-    let t=(bins[i]-lo)/(hi-lo);if(t<0)t=0;if(t>1)t=1;
+  const kLo=wf.kcf-wf.kspan/2; /* 本帧 bin 对应的频率起点（kcf/kspan 为发送 setup 时的值） */
+  for(let px=0;px<1024;px++){
+    const f=v.lo+(px+0.5)/1024*(v.hi-v.lo);
+    let bi=Math.floor((f-kLo)/wf.kspan*1024);if(bi<0)bi=0;if(bi>1023)bi=1023;
+    let t=(bins[bi]-lo)/(hi-lo);if(t<0)t=0;if(t>1)t=1;
     const c=WF_LUT[Math.floor(t*255)];
-    row.data[i*4]=c[0];row.data[i*4+1]=c[1];row.data[i*4+2]=c[2];row.data[i*4+3]=255;
+    row.data[px*4]=c[0];row.data[px*4+1]=c[1];row.data[px*4+2]=c[2];row.data[px*4+3]=255;
   }
   ctx.putImageData(row,0,0);
+}
+function wfSnapFreq(fClick){ /* 点瀑布信号自动对准真实频率：CW 找峰（载频），SSB 找载频边缘 */
+  const bins=wf.lastBins;
+  if(!bins||!wf.lastKspan)return fClick;
+  const kLo=wf.lastKcf-wf.lastKspan/2,binKHz=wf.lastKspan/1024;
+  const binOf=f=>Math.round((f-kLo)/binKHz);
+  const freqOf=b=>kLo+(b+0.5)*binKHz;
+  const isCw=mode==="cw";
+  const c0=Math.max(0,Math.min(1023,binOf(fClick)));
+  const w=Math.max(1,Math.round((isCw?0.6:1.5)/binKHz));
+  let pk=c0,pv=-1;
+  for(let i=Math.max(0,c0-w);i<=Math.min(1023,c0+w);i++)if(bins[i]>pv){pv=bins[i];pk=i;}
+  if(pv<wf.floor+10)return fClick; /* 点击处没明显信号：按点击位置调 */
+  if(isCw){
+    let d=0;
+    if(pk>0&&pk<1023){const a=bins[pk-1],b=bins[pk],c=bins[pk+1];const den=a-2*b+c;if(den!==0)d=Math.max(-0.5,Math.min(0.5,0.5*(a-c)/den));}
+    return Math.round((freqOf(pk)+d*binKHz)*1000)/1000;
+  }
+  const thr=wf.floor+Math.max(6,0.3*(pv-wf.floor));
+  const maxWalk=Math.round(3/binKHz);
+  if(mode==="lsb"){
+    let e=pk;while(e<1023&&e-pk<maxWalk&&bins[e+1]>thr)e++;
+    return Math.round((freqOf(e)+0.3)*1000)/1000; /* LSB 语音在载频下方，边缘+300Hz≈载频 */
+  }
+  let e=pk;while(e>0&&pk-e<maxWalk&&bins[e-1]>thr)e--;
+  return Math.round((freqOf(e)-0.3)*1000)/1000; /* USB 语音从载频+300Hz 起，边缘-300Hz≈载频 */
 }
 
 /* ===== CW 解码核心 v2：FIR 窄带信道化（混频+FIR低通45Hz）+ 对数百分位 AGC + 软判决 LLR + (T,B) 双簇速度跟踪 + 半马尔可夫 Viterbi 序列解码（参考 ggmorse/fldigi/CW Skimmer/RSCW 成熟算法） ===== */
@@ -793,13 +860,16 @@ function cwTrackTone(){
   cw.toneHz=Math.round(cw.toneF);
 }
 let cwAutoAfc=false,cwAfcLast=0;
-function cwAfc(){ /* AFC：把接收频率对准对方台的真实频率（音调吸到 550Hz） */
-  if(!cw.toneHz)return;
+function cwAfc(manual){ /* AFC：把接收频率对准对方台的真实频率（音调吸到 550Hz）。manual=手动点击时给反馈 */
+  const msg=t=>{if(manual){const el=document.getElementById("cwAfcMsg");if(el)el.textContent=t;}};
+  if(mode!=="cw"){msg("对准只在 CW 模式有效");return;}
+  if(!cw.toneHz||!cw.core||!cw.core.active){msg("还没跟踪到音调，先调到 CW 信号上等解码锁定再点");return;}
   const off=(cw.toneHz-550)/1000;
-  if(Math.abs(off)<0.005)return;
+  if(Math.abs(off)<0.005){msg("音调已在 550Hz，不用对准");return;}
   const el=document.getElementById("freq");
   el.value=(freq()+off).toFixed(3);
   tuneAllConnected();
+  msg("已对准：音调 "+cw.toneHz+"Hz → 550Hz");
   cw.toneF=550;cw.toneCand=null;if(cw.chan)cw.chan.setTone(550);cw.toneHz=550;
   cwAfcLast=performance.now();
 }
@@ -1855,7 +1925,7 @@ function init(){
   document.getElementById("btnWfZoomIn").addEventListener("click",()=>{wf.zoom=Math.min(13,wf.zoom+1);wfRecenter();});
   document.getElementById("btnWfZoomOut").addEventListener("click",()=>{wf.zoom=Math.max(0,wf.zoom-1);wfRecenter();});
   document.getElementById("btnCwClear").addEventListener("click",()=>{cw.core=makeCwCore(5);cw.text="";cwRender();});
-  document.getElementById("btnCwAfc").addEventListener("click",cwAfc);
+  document.getElementById("btnCwAfc").addEventListener("click",()=>cwAfc(true));
   document.getElementById("btnCwAutoAfc").addEventListener("click",e=>{cwAutoAfc=!cwAutoAfc;e.currentTarget.classList.toggle("on",cwAutoAfc);e.currentTarget.textContent=cwAutoAfc?"自动对准 开":"自动对准";});
   document.getElementById("btnCwCalls").addEventListener("click",e=>{
     cwCallsOnly=!cwCallsOnly;
@@ -1866,10 +1936,15 @@ function init(){
   document.getElementById("wfCanvas").addEventListener("click",e=>{
     const r=e.currentTarget.getBoundingClientRect();
     const ratio=(e.clientX-r.left)/r.width;
-    const f=freq()+(ratio-0.5)*wfSpan();
-    document.getElementById("freq").value=Math.round(f*100)/100;
-    followModeForFreq();tuneAllConnected();
+    const v=wf.view||wfComputeView();
+    const fClick=v.lo+ratio*(v.hi-v.lo);
+    document.getElementById("freq").value=Math.round(fClick*1000)/1000;
+    followModeForFreq(); /* 先按落点定模式，再按模式对准 */
+    const f=wfSnapFreq(fClick);
+    document.getElementById("freq").value=Math.round(f*1000)/1000;
+    tuneAllConnected();
     for(const rg of REGIONS)updateCard(rg.id);
+    if(mode==="cw"){const f0=f;setTimeout(()=>{if(mode==="cw"&&Math.abs(freq()-f0)<0.01)cwAfc(true);},1500);} /* CW 点选后等解码锁定再精对准到 550Hz */
   });
   wfUpdateInfo();
   setInterval(followTick,500);
