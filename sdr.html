@@ -13,6 +13,8 @@ a{color:var(--cyan);text-decoration:none}
 .topbar .logo{font-weight:700;font-size:17px;letter-spacing:.5px}
 .topbar .logo span{color:var(--cyan)}
 .topbar nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+#btnLogout{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 14px;font-size:14px;cursor:pointer}
+#btnLogout:active{color:var(--red);border-color:var(--red)}
 .wrap{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
 h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;margin:8px 0 6px}
 .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:4px}
@@ -65,7 +67,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 <body>
 <div class="topbar">
   <div class="logo">湘野<span>DX</span>俱乐部</div>
-  <nav><a href="index.html">返回主页</a></nav>
+  <nav><a href="index.html">返回主页</a><button id="btnLogout" style="display:none">退出</button></nav>
 </div>
 
 <div id="gate">
@@ -120,7 +122,9 @@ async function tryGate(){
   if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");enter();}
   else{document.getElementById("gateerr").textContent="用户名或密码不对";}
 }
-function enter(){document.getElementById("gate").style.display="none";document.getElementById("main").style.display="block";init();}
+function enter(){document.getElementById("gate").style.display="none";document.getElementById("main").style.display="block";document.getElementById("btnLogout").style.display="block";init();}
+function logout(){for(const r of REGIONS)stopOne(r.id);sessionStorage.removeItem("bd7dt_sdr");document.getElementById("gp").value="";document.getElementById("gateerr").textContent="";document.getElementById("main").style.display="none";document.getElementById("btnLogout").style.display="none";document.getElementById("gate").style.display="flex";}
+document.getElementById("btnLogout").addEventListener("click",logout);
 document.getElementById("gbtn").addEventListener("click",tryGate);
 document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
 if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
@@ -263,7 +267,10 @@ function syncOpen(){
     for(const r of REGIONS){const st=state[r.id];if(st.listening&&st.win&&!st.win.closed)listenOne(r.id);}
   },700);
 }
+let inited=false;
 function init(){
+  if(inited){render();refresh(true);return;}
+  inited=true;
   for(const r of REGIONS)state[r.id]={cur:0,stats:{},win:null,listening:false,manual:false};
   const bands=document.getElementById("bands");
   for(const [f,m,label] of BANDS){
