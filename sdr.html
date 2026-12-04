@@ -165,10 +165,11 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <button id="btnMute" class="chip">🔊 声音开</button>
       <button id="btnFav" class="chip">★ 收藏当前频率</button>
       <button id="btnEco" class="chip">省流量</button>
+      <button id="btnScan" class="chip">扫描本波段</button>
       <span id="bufInfo" class="followhint"></span>
       <span id="trafficInfo" class="followhint"></span>
     </div>
-    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
+    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随；点「扫描本波段」才扫描业余频率内有信号的频率（不自动扫描）；点卡片「听这台」秒切（不断连）。</div>
   </div>
 
   <div class="panel" id="wfPanel">
@@ -236,7 +237,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.7 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.8 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1004,12 +1005,6 @@ function scanStationPick(){
   for(const r of REGIONS){const st=state[r.id];if(st.connected)return r.id;}
   return null;
 }
-function maybeStartScan(f){
-  const band=bandForFreq(f);
-  if(!band)return;
-  if(scan&&!scan.done&&scan.band===band)return; /* 同波段已在扫 */
-  startScan(band);
-}
 function startScan(band){
   stopSkim();
   const sid=scanStationPick();
@@ -1478,9 +1473,15 @@ function init(){
   }
   document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>setModeAndSync(b.dataset.m)));
   let freqTimer=null;
-  document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);maybeStartScan(freq());},400);});
+  document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
   document.getElementById("btnScanStop").addEventListener("click",()=>{if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
   document.getElementById("btnRescan").addEventListener("click",()=>{const b=bandForFreq(freq());if(b)startScan(b);});
+  document.getElementById("btnScan").addEventListener("click",()=>{
+    if(scan&&!scan.done){finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");return;}
+    const b=bandForFreq(freq());
+    if(b)startScan(b);
+    else{document.getElementById("scanPanel").style.display="block";document.getElementById("scanTitle").textContent="波段扫描";document.getElementById("scanProg").textContent="当前频率不在业余波段内，无法扫描";}
+  });
   document.getElementById("btnAll").addEventListener("click",startAll);
   document.getElementById("btnStopAll").addEventListener("click",stopAll);
   document.getElementById("btnFollow").addEventListener("click",toggleFollow);
