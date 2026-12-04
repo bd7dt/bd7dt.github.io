@@ -162,12 +162,15 @@ async function fetchViaProxies(url){
     "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)
   ];
   let lastErr;
-  for(const u of tries){
-    try{
-      const txt=await fetchText(u,9000);
-      if(u.includes("/get?")){try{return JSON.parse(txt).contents||"";}catch(e){return txt;}}
-      return txt;
-    }catch(e){lastErr=e;}
+  for(let round=0;round<2;round++){
+    for(const u of tries){
+      try{
+        const txt=await fetchText(u,10000);
+        if(u.includes("/get?")){try{return JSON.parse(txt).contents||"";}catch(e){return txt;}}
+        return txt;
+      }catch(e){lastErr=e;}
+    }
+    if(round===0)await new Promise(r=>setTimeout(r,2500));
   }
   throw lastErr||new Error("fetch failed");
 }
@@ -197,7 +200,8 @@ function render(){
     const card=document.createElement("div");card.className="card"+(r.id===bestId?" rec":"");
     let dotCls="",pillTxt="状态加载中…";
     if(s){
-      if(!s.online){dotCls="bad";pillTxt="离线";}
+      if(s.failed){dotCls="";pillTxt="状态刷新失败 · 可直接收听";}
+      else if(!s.online){dotCls="bad";pillTxt="离线";}
       else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="已满员 · 在线 "+s.users+"/"+s.max;}
       else{
         dotCls="ok";
@@ -231,10 +235,10 @@ async function refresh(autoPick){
     const st=state[r.id];
     for(const idx of [0,1]){
       const cfg=idx===0?r.primary:r.backup;
-      const d=delay;delay+=200;
+      const d=idx===0?delay:1500+delay;delay+=300;
       setTimeout(async()=>{
         try{st.stats[idx]=await fetchStatus(cfg);}
-        catch(e){st.stats[idx]={online:false,users:null,max:null,snr:null,ms:null};}
+        catch(e){st.stats[idx]={failed:true,online:false,users:null,max:null,snr:null,ms:null};}
         if(idx===1){
           const p=st.stats[0],b=st.stats[1];
           if(isBad(st.stats[st.cur])&&!isBad(st.stats[1-st.cur])){st.cur=1-st.cur;st.manual=false;if(st.listening)listenOne(r.id);}
