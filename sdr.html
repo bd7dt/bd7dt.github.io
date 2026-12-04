@@ -9,34 +9,36 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:radial-gradient(1200px 600px at 50% -10%,#0d2138 0%,var(--bg) 60%);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
 a{color:var(--cyan);text-decoration:none}
-.topbar{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(5,9,15,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+.topbar{display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(5,9,15,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
 .topbar .logo{font-weight:700;font-size:17px;letter-spacing:.5px}
 .topbar .logo span{color:var(--cyan)}
 .topbar nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
 #btnLogout{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 14px;font-size:14px;cursor:pointer}
 #btnLogout:active{color:var(--red);border-color:var(--red)}
-.wrap{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
-h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;margin:8px 0 6px}
+.wrap{max-width:1080px;margin:0 auto;padding:12px 12px 36px}
+h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;margin:8px 0 6px}
 .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:4px}
-.testlabel{text-align:center;color:var(--amber);font-size:13px;margin-bottom:18px}
-.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.copyright{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
+.cbadge{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--cyan);border:1px solid var(--cyan);border-radius:999px;padding:3px 12px;background:rgba(77,227,255,.08)}
+.ctest{font-size:12px;color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:3px 12px;background:rgba(255,180,84,.08)}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .freqrow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:center}
 .freqbox{text-align:center}
 .freqbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:2px}
-#freq{width:210px;font-size:34px;font-weight:700;text-align:center;background:#04101e;border:1px solid var(--line);border-radius:12px;color:var(--green);padding:10px 6px;font-family:"SF Mono",Consolas,monospace;outline:none}
+#freq{width:185px;font-size:28px;font-weight:700;text-align:center;background:#04101e;border:1px solid var(--line);border-radius:12px;color:var(--green);padding:7px 6px;font-family:"SF Mono",Consolas,monospace;outline:none}
 #freq:focus{border-color:var(--cyan)}
 .seg{display:flex;background:#04101e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{flex:1;background:transparent;border:none;color:var(--muted);font-size:16px;font-weight:600;padding:14px 18px;cursor:pointer;min-width:64px}
+.seg button{flex:1;background:transparent;border:none;color:var(--muted);font-size:15px;font-weight:600;padding:10px 13px;cursor:pointer;min-width:54px}
 .seg button.on{background:linear-gradient(180deg,#123a5c,#0d2c47);color:var(--cyan)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
-.chip{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.chip{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}
 .chip:active,.chip.on{color:var(--cyan);border-color:var(--cyan)}
-.masterrow{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
-.bigbtn{font-size:19px;font-weight:700;border:none;border-radius:14px;padding:16px 34px;cursor:pointer;min-height:56px}
+.masterrow{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.bigbtn{font-size:17px;font-weight:700;border:none;border-radius:12px;padding:11px 26px;cursor:pointer;min-height:47px}
 #btnAll{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;box-shadow:0 6px 20px rgba(82,255,168,.25)}
 #btnStopAll{background:linear-gradient(180deg,#8c2f2f,#6b2222);color:#ffecec}
 .bigbtn:active{transform:scale(.98)}
-.followrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.followrow{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .followhint{color:var(--muted);font-size:12px}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 .scanhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -50,20 +52,27 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .scanitem .smode.cw{border-color:var(--amber);color:var(--amber)}
 .scanitem .ss{margin-left:auto;color:var(--muted);font-size:12px}
 .scanempty{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
-#wfCanvas{width:100%;height:160px;border-radius:10px;margin-top:10px;background:#000;cursor:pointer;display:block}
-.cwtext{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.6;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;min-height:48px;word-break:break-all;white-space:pre-wrap}
+#wfCanvas{width:100%;height:120px;border-radius:10px;margin-top:10px;background:#000;cursor:pointer;display:block}
+.cwtext{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.55;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;min-height:40px;word-break:break-all;white-space:pre-wrap}
 .mdrow{display:flex;gap:8px;align-items:baseline;padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--card);cursor:pointer}
 .mdrow .mf{font-weight:700;color:var(--cyan);white-space:nowrap}
 .mdrow .mw{color:var(--muted);font-size:12px;white-space:nowrap}
 .mdrow .mt{font-family:ui-monospace,Menlo,monospace;color:var(--green);word-break:break-all}
 .mdempty{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
-.cards{display:grid;grid-template-columns:1fr;gap:16px}
+.skimprog{color:var(--muted);font-size:12.5px;margin-top:8px;text-align:center}
+.skimrow{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--card);cursor:pointer}
+.skimrow .sf2{font-weight:700;color:var(--cyan);white-space:nowrap}
+.skimrow .sc{font-family:ui-monospace,Menlo,monospace;color:var(--green);word-break:break-all}
+.skimrow .st2{color:var(--muted);font-size:12px;word-break:break-all}
+.favchip{display:inline-flex;gap:6px;align-items:center}
+.favchip .fx{color:var(--red);font-weight:700;padding:0 2px}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
-.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .card.best{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 8px 30px rgba(0,0,0,.4)}
 .card.solo{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 8px 30px rgba(0,0,0,.4)}
 .regiontag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:2px;color:#04101e;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:6px;padding:4px 10px}
-.stname{font-size:19px;font-weight:700;line-height:1.35}
+.stname{font-size:16px;font-weight:700;line-height:1.35}
 .stmeta{color:var(--muted);font-size:13px}
 .pill{display:flex;align-items:center;gap:8px;background:#04101e;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;min-height:40px}
 .dot{width:9px;height:9px;border-radius:50%;background:#5a6b7d;flex:none}
@@ -79,12 +88,12 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .meter.lvl i{background:linear-gradient(90deg,#2b7a4a,var(--green))}
 .mval{flex:none;width:58px;text-align:right;font-family:"SF Mono",Consolas,monospace}
 .cardbtns{display:flex;gap:8px;margin-top:auto}
-.listenbtn{flex:1;font-size:16px;font-weight:700;border:none;border-radius:12px;padding:14px 8px;cursor:pointer;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;min-height:52px}
+.listenbtn{flex:1;font-size:15px;font-weight:700;border:none;border-radius:11px;padding:10px 8px;cursor:pointer;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;min-height:44px}
 .listenbtn.on{background:linear-gradient(180deg,#145c37,#0e4529);color:var(--green)}
-.swapbtn{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:14px 10px;font-size:13px;cursor:pointer;min-height:52px}
+.swapbtn{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:11px;padding:10px 10px;font-size:13px;cursor:pointer;min-height:44px}
 .pagelink{font-size:12px;color:var(--muted)}
 .pagelink:hover{color:var(--cyan)}
-.keysline{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.7}
+.keysline{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;line-height:1.7}
 #gate{position:fixed;inset:0;background:rgba(3,6,11,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:100%;max-width:360px;text-align:center}
 .gatebox h2{font-size:20px;margin-bottom:6px}
@@ -115,7 +124,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 <div class="wrap" id="main" style="display:none">
   <h1>美国远程接收机阵列</h1>
   <div class="sub">西海岸 · 中部 · 东海岸 — 三台音频直达本页，同步调谐、秒切、自动跟随最强信号</div>
-  <div class="testlabel">⚠️ 本模块仅供软件测试使用</div>
+  <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
 
   <div class="panel">
     <div class="freqrow">
@@ -134,6 +143,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       </div>
     </div>
     <div class="chips" id="bands"></div>
+    <div class="chips" id="favs" style="margin-top:6px"></div>
     <div class="masterrow">
       <button class="bigbtn" id="btnAll">▶ 一键接收</button>
       <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
@@ -142,6 +152,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <button id="btnFollow" class="chip on">自动跟随：开</button>
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
+      <button id="btnFav" class="chip">★ 收藏当前频率</button>
     </div>
     <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
   </div>
@@ -156,7 +167,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     </div>
     <div style="position:relative">
       <canvas id="wfCanvas" width="1024" height="160"></canvas>
-      <canvas id="wfOverlay" width="1024" height="160" style="position:absolute;inset:0;width:100%;height:160px;pointer-events:none"></canvas>
+      <canvas id="wfOverlay" width="1024" height="160" style="position:absolute;inset:0;width:100%;height:120px;pointer-events:none"></canvas>
     </div>
     <div class="hint">点瀑布图任意位置直接调谐到该频率（瀑布图跟随正在听的台）</div>
   </div>
@@ -174,12 +185,15 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
   <div class="panel" id="mdPanel">
     <div class="scanhead">
       <span class="stitle">CW 多信号解码（比赛）</span>
-      <span class="followhint" id="mdHint">USB 宽带下同时解码多个 CW 信号，点一行跳到该信号</span>
+      <span class="followhint" id="mdHint">同时解码通带内多个 CW 信号（CW 模式解通带内 · USB 宽通带解更多），点一行跳到该信号</span>
       <span class="spacer"></span>
+      <button class="chip" id="btnMdClear">清除</button>
+      <button class="chip" id="btnSkim">全波段扫描</button>
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
     </div>
     <div id="mdList"></div>
+    <div id="skimBox"></div>
   </div>
 
   <div class="cards" id="cards"></div>
@@ -195,7 +209,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.3 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v4.4 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -340,9 +354,9 @@ function tuneRegion(id){
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
 }
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
-function tuneStation(st,fKHz,m){
+function tuneStation(st,fKHz,m,pbOverride){
   if(!st.ws||st.ws.readyState!==1)return;
-  const pb=pbFor(m);
+  const pb=pbOverride||pbFor(m);
   const sf=(m==="cw")?fKHz-0.55:fKHz; /* CW 音调偏移同 tuneRegion */
   st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3));
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
@@ -595,46 +609,51 @@ function goertzel256(win,freqHz){
   for(let i=0;i<256;i++){const s0=win[i]*HANN256[i]+coeff*s1-s2;s2=s1;s1=s0;}
   return Math.sqrt(Math.max(s1*s1+s2*s2-coeff*s1*s2,0));
 }
-function mdRfFreq(hz){
+function mdRfFreq(hz,M){
+  if(M&&M.baseFreq!=null)return M.baseFreq+hz/1000; /* 全波段扫描实例：USB 宽通带 */
   const f=freq();
   if(mode==="lsb")return f-hz/1000;
   if(mode==="cw")return f+(hz-550)/1000;
   return f+hz/1000; /* usb/am */
 }
-function mdNewTrack(bin){
-  return {bin,hz:Math.round(bin*12000/512),lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:md.t,quietSince:0,hits:1};
+function mdNewTrack(bin,M){
+  return {bin,hz:Math.round(bin*12000/512),lvlS:null,peak:0,floor:0,on:false,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",lastSeen:M.t,quietSince:0,hits:1};
 }
-function mdFeed(pcm){
-  if(!md.on)return;
-  for(let i=0;i<pcm.length;i++)md.buf.push(pcm[i]);
-  while(md.buf.length>=512){
-    mdHop(md.buf.slice(0,512));
-    md.buf.splice(0,32);
+function mdFeed(pcm,M){
+  M=M||md;
+  if(!M.on)return;
+  for(let i=0;i<pcm.length;i++)M.buf.push(pcm[i]);
+  while(M.buf.length>=512){
+    mdHop(M.buf.slice(0,512),M);
+    M.buf.splice(0,32);
   }
-  if(md.buf.length>24000)md.buf.splice(0,md.buf.length-512);
+  if(M.buf.length>24000)M.buf.splice(0,M.buf.length-512);
 }
-function mdHop(win){
+function mdHop(win,M){
+  M=M||md;
   const re=new Float64Array(512),im=new Float64Array(512);
   for(let i=0;i<512;i++)re[i]=win[i]*HANN512[i];
   fftN(re,im,512);
   const mag=new Float64Array(256);
   for(let i=0;i<256;i++)mag[i]=Math.hypot(re[i],im[i]);
-  md.t+=32*1000/12000;
+  M.t+=32*1000/12000;
   /* 噪声底：230-2800Hz（bin 5-59）中位数 */
+  const mMode=(M&&M.mode)||mode;
+  const bLo=mMode==="cw"?13:10,bHi=mMode==="cw"?34:205; /* CW 模式只看 300–800Hz 通带内 */
   const band=[];
-  for(let b=10;b<=205;b++)band.push(mag[b]);
+  for(let b=bLo;b<=bHi;b++)band.push(mag[b]);
   band.sort((a,b)=>a-b);
   const noise=band[Math.floor(band.length/2)]||1e-6;
   /* 检峰：局部极大 + 高于噪声5倍 + 对±3bin 有突出度（拒旁瓣肩） */
   const peaks=[];
-  for(let b=11;b<=204;b++){
+  for(let b=bLo;b<=bHi;b++){
     if(mag[b]>mag[b-1]&&mag[b]>=mag[b+1]&&mag[b]>noise*5&&mag[b]>1.8*(mag[b-4]||0)&&mag[b]>1.8*(mag[b+4]||0))peaks.push(b);
   }
   /* 峰-轨迹关联（最小间隔 3 bin），抛物线插值精化频率 */
   for(const pb of peaks){
     let tr=null,best=4;
-    for(const t of md.tracks){const d=Math.abs(t.bin-pb);if(d<best){best=d;tr=t;}}
-    if(!tr&&md.tracks.length<20){tr=mdNewTrack(pb);md.tracks.push(tr);}
+    for(const t of M.tracks){const d=Math.abs(t.bin-pb);if(d<best){best=d;tr=t;}}
+    if(!tr&&M.tracks.length<20){tr=mdNewTrack(pb,M);M.tracks.push(tr);}
     if(tr){
       tr.bin=Math.round(tr.bin*0.7+pb*0.3);
       const a=mag[pb-1]||0,b=mag[pb],c=mag[pb+1]||0;
@@ -642,15 +661,15 @@ function mdHop(win){
       const hzF=(pb+Math.max(-0.5,Math.min(0.5,d)))*12000/512;
       tr.hzF=(tr.hzF==null)?hzF:tr.hzF*0.7+hzF*0.3;
       tr.hz=Math.round(tr.hzF);
-      tr.lastSeen=md.t;tr.hits++;
+      tr.lastSeen=M.t;tr.hits++;
     }
   }
   /* 每轨迹包络+解码：包络用 128 点 Goertzel（10.7ms 时间分辨率），FFT 只负责检峰跟踪 */
   const gwin=win.slice(384);
   const gwin256=win.slice(256);
-  for(const tr of md.tracks){
+  for(const tr of M.tracks){
     let near=false;
-    for(const o of md.tracks){if(o!==tr&&Math.abs(o.hz-tr.hz)<170){near=true;break;}}
+    for(const o of M.tracks){if(o!==tr&&Math.abs(o.hz-tr.hz)<170){near=true;break;}}
     const level=near?goertzel256(gwin256,tr.hz):goertzel128(gwin,tr.hz);
     tr.lvlS=(tr.lvlS==null)?level:tr.lvlS*0.35+level*0.65;
     if(tr.peak===0){tr.peak=tr.lvlS;tr.floor=tr.lvlS;}
@@ -663,23 +682,23 @@ function mdHop(win){
       else if(tr.on&&tr.lvlS<thr*0.8)on=false;
     }else on=false;
     if(on&&!tr.on){
-      const gap=md.t-tr.offAt+8; /* 边沿展宽使间隔偏短，补偿 8ms */
+      const gap=M.t-tr.offAt+8; /* 边沿展宽使间隔偏短，补偿 8ms */
       if(tr.sym&&gap>=2.0*tr.unit){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
       if(gap>=5*tr.unit&&tr.text&&!tr.text.endsWith(" "))tr.text+=" ";
-      tr.on=true;tr.onAt=md.t;
+      tr.on=true;tr.onAt=M.t;
     }else if(!on&&tr.on){
-      const dur=Math.max(0,md.t-tr.onAt-10);
+      const dur=Math.max(0,M.t-tr.onAt-10);
       if(dur>=0.4*tr.unit){
         if(dur<1.8*tr.unit){tr.sym+=".";tr.unit=Math.max(22,Math.min(200,0.65*tr.unit+0.35*dur));}
         else{tr.sym+="-";tr.unit=Math.max(22,Math.min(200,0.85*tr.unit+0.15*(dur/3)));}
       }
-      tr.on=false;tr.offAt=md.t;tr.offReal=performance.now();
+      tr.on=false;tr.offAt=M.t;tr.offReal=performance.now();
     }
     if(!tr.on&&tr.sym&&performance.now()-tr.offReal>3*tr.unit+150){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
-    if(tr.lvlS<=tr.floor*1.5){if(!tr.quietSince)tr.quietSince=md.t;}else tr.quietSince=0;
+    if(tr.lvlS<=tr.floor*1.5){if(!tr.quietSince)tr.quietSince=M.t;}else tr.quietSince=0;
   }
   /* 清理：未确认轨迹 2 秒无信号即删，已确认 10 秒 */
-  md.tracks=md.tracks.filter(tr=>!(tr.quietSince&&md.t-tr.quietSince>(tr.hits>=6?10000:2000)));
+  M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
 }
 function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
@@ -692,6 +711,114 @@ function mdRender(){
     const snr=(tr.floor>0&&tr.peak>0)?Math.round(20*Math.log10(tr.peak/tr.floor)):0;
     return '<div class="mdrow" data-rf="'+rf.toFixed(2)+'"'+(snr<12?' style="opacity:.55"':'')+'><span class="mf">'+rf.toFixed(2)+'</span><span class="mw">'+Math.round(1200/tr.unit)+' WPM · '+snr+'dB</span><span class="mt">'+tr.text.slice(-48).replace(/</g,"&lt;")+'</span></div>';
   }).join("");
+}
+
+
+/* ===== 全波段呼号扫描：用一台非监听台在 CW 波段内逐段移动（USB 宽通带），多信号解码收集呼号 ===== */
+let skim=null;
+function skimHarvest(){
+  if(!skim)return;
+  for(const tr of skim.md.tracks){
+    if(tr.hits<6)continue;
+    if(tr.sym){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
+    const rf=Math.round(mdRfFreq(tr.hz,skim.md)*10)/10;
+    const txt=tr.text.trim();
+    if(!txt)continue;
+    let r=skim.results.get(rf);
+    if(!r){r={rf,calls:new Set(),snips:[]};skim.results.set(rf,r);}
+    const found=txt.toUpperCase().match(/\b[A-Z]{1,2}[0-9][A-Z]{1,3}\b/g);
+    if(found)for(const c of found)r.calls.add(c);
+    if(txt.length>=3&&!r.snips.includes(txt))r.snips.push(txt);
+  }
+}
+function skimRender(note){
+  const box=document.getElementById("skimBox");if(!box)return;
+  if(!skim){box.innerHTML="";return;}
+  const total=skim.steps.length,idx=Math.min(skim.idx+1,total);
+  const pct=total?Math.round(skim.idx/total*100):0;
+  let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):"全波段扫描中 "+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+skim.results.size+" 个信号")+"</div>";
+  const rows=[...skim.results.values()].sort((a,b)=>a.rf-b.rf);
+  html+=rows.map(r=>{
+    const calls=[...r.calls].join(" ");
+    const snip=r.snips.length?r.snips[r.snips.length-1].slice(-40):"";
+    return '<div class="skimrow" data-rf="'+r.rf.toFixed(1)+'"><span class="sf2">'+r.rf.toFixed(1)+'</span><span class="sc">'+(calls||"").replace(/</g,"&lt;")+'</span><span class="st2">'+snip.replace(/</g,"&lt;")+'</span></div>';
+  }).join("");
+  box.innerHTML=html;
+}
+function skimStep(){
+  if(!skim||skim.done)return;
+  const st=state[skim.sid];
+  if(!st||!st.connected){finishSkim("扫描台断开，已停止");return;}
+  if(skim.idx>=skim.steps.length){finishSkim("全波段扫描完成 · 共发现 "+skim.results.size+" 个信号");return;}
+  const center=skim.steps[skim.idx];
+  skim.md.baseFreq=center;skim.md.tracks=[];skim.md.buf=[];
+  tuneStation(st,center,"usb",[200,5000]);
+  skimRender();
+  skim.timer=setTimeout(()=>{
+    if(!skim||skim.done)return;
+    skimHarvest();
+    skim.idx++;
+    skimStep();
+  },6000);
+}
+function startSkim(){
+  if(skim&&!skim.done){finishSkim("已手动停止 · 共发现 "+skim.results.size+" 个信号");return;}
+  const band=bandForFreq(freq());
+  const box=document.getElementById("skimBox");
+  if(!band||!band.cw){if(box)box.innerHTML='<div class="skimprog">当前频率不在有 CW 段的业余波段内，先调到 CW 波段（如 14030）再扫描</div>';return;}
+  const sid=scanStationPick();
+  if(!sid){if(box)box.innerHTML='<div class="skimprog">先点「一键接收」连上台站再扫描</div>';return;}
+  stopScan(true);
+  const steps=[];
+  for(let c=band.cw[0]+2.3;c-2.3<band.cw[1];c+=4.5)steps.push(Math.round(c*10)/10);
+  const st=state[sid];
+  st.scanning=true;
+  skim={sid,band,steps,idx:0,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:steps[0]}};
+  document.getElementById("btnSkim").textContent="停止扫描";
+  document.getElementById("btnSkim").classList.add("on");
+  skimRender();
+  skimStep();
+}
+function finishSkim(note){
+  if(!skim)return;
+  skim.done=true;
+  if(skim.timer)clearTimeout(skim.timer);
+  skimHarvest();
+  const st=state[skim.sid];
+  if(st){st.scanning=false;if(st.connected)tuneRegion(skim.sid);}
+  document.getElementById("btnSkim").textContent="全波段扫描";
+  document.getElementById("btnSkim").classList.remove("on");
+  skimRender(note);
+}
+function stopSkim(){
+  if(!skim)return;
+  if(skim.timer)clearTimeout(skim.timer);
+  const st=state[skim.sid];
+  if(st)st.scanning=false;
+  skim=null;
+  const b=document.getElementById("btnSkim");if(b){b.textContent="全波段扫描";b.classList.remove("on");}
+  const box=document.getElementById("skimBox");if(box)box.innerHTML="";
+}
+
+/* ===== 收藏频率（本机保存） ===== */
+function loadFavs(){try{return JSON.parse(localStorage.getItem("bd7dt_favs")||"[]");}catch(e){return [];}}
+function saveFavs(f){try{localStorage.setItem("bd7dt_favs",JSON.stringify(f));}catch(e){}}
+function renderFavs(){
+  const box=document.getElementById("favs");if(!box)return;
+  const favs=loadFavs();
+  box.innerHTML="";
+  favs.forEach((fv,i)=>{
+    const b=document.createElement("button");b.className="chip favchip";
+    b.innerHTML="<span>"+fv.f+" "+fv.m.toUpperCase()+'</span><span class="fx" data-del="'+i+'">×</span>';
+    b.addEventListener("click",e=>{
+      if(e.target.dataset&&e.target.dataset.del!=null){
+        const f2=loadFavs();f2.splice(i,1);saveFavs(f2);renderFavs();return;
+      }
+      document.getElementById("freq").value=fv.f;
+      setModeAndSync(fv.m);
+    });
+    box.appendChild(b);
+  });
 }
 
 /* ===== 波段扫描：用一台非监听台逐步调谐测 S 表，找有信号的频率 ===== */
@@ -727,6 +854,7 @@ function maybeStartScan(f){
   startScan(band);
 }
 function startScan(band){
+  stopSkim();
   const sid=scanStationPick();
   const panel=document.getElementById("scanPanel");
   panel.style.display="block";
@@ -905,6 +1033,7 @@ function handleBinary(id,data){
     st.queue.push(pcm);st.qlen+=pcm.length;
     if(id===soloId&&mode==="cw")cwFeed(pcm);
     if(id===soloId)mdFeed(pcm);
+    if(skim&&!skim.done&&id===skim.sid)mdFeed(pcm,skim.md);
     scheduleAudio(st);
   }
 }
@@ -1208,6 +1337,20 @@ function init(){
     e.currentTarget.textContent=md.on?"关闭":"开启";
     mdRender();
   });
+  document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];mdRender();});
+  document.getElementById("btnSkim").addEventListener("click",startSkim);
+  document.getElementById("skimBox").addEventListener("click",e=>{
+    const row=e.target.closest(".skimrow");if(!row)return;
+    document.getElementById("freq").value=row.dataset.rf;
+    setModeAndSync("cw");
+  });
+  document.getElementById("btnFav").addEventListener("click",()=>{
+    const f=Math.round(freq()*100)/100;
+    const favs=loadFavs();
+    if(!favs.some(x=>x.f===f&&x.m===mode)){favs.push({f,m:mode});saveFavs(favs);}
+    renderFavs();
+  });
+  renderFavs();
   document.getElementById("btnWidePB").addEventListener("click",e=>{
     widePB=!widePB;
     e.currentTarget.textContent=widePB?"宽通带 开":"宽通带 5kHz";
