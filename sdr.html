@@ -240,6 +240,9 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnWf">瀑布 关</button>
+      <button class="chip on" id="btnWfSegAll">全波段</button>
+      <button class="chip" id="btnWfSegCw">CW段</button>
+      <button class="chip" id="btnWfSegSsb">SSB段</button>
       <button class="chip" id="btnWfZoomOut">－ 缩小</button>
       <button class="chip" id="btnWfZoomIn">＋ 放大</button>
     </div>
@@ -247,7 +250,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <canvas id="wfCanvas" width="1024" height="160"></canvas>
       <canvas id="wfOverlay" width="1024" height="160" style="position:absolute;inset:0;width:100%;height:120px;pointer-events:none"></canvas>
     </div>
-    <div class="hint">瀑布只显示本波段业余频率 · 点瀑布上的信号自动对准真实频率（CW 精确对准 · SSB 对准载频边缘）</div>
+    <div class="hint">瀑布显示正在听的台的频谱，可切换全波段 / CW段 / SSB段 · 点瀑布上的信号自动对准真实频率（CW 精确对准 · SSB 对准载频边缘）</div>
   </div>
   </div>
   </div>
@@ -312,7 +315,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.36 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.37 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -490,6 +493,7 @@ let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastF
 let wfSpeed=1;
 let trafficBytes=0,trafficT0=Date.now();
 let wfOn=false;
+let wfSeg="all"; /* 瀑布显示段：all=全波段 / cw=CW段 / ssb=SSB段 */
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
 function wfBandRange(b){
@@ -498,17 +502,23 @@ function wfBandRange(b){
   eat(b.cw);eat(b.phone);if(b.segs)for(const s of b.segs)eat(s);
   return [lo,hi];
 }
-function wfComputeView(){ /* 瀑布显示范围：只显示本波段业余频率；不在业余波段时退回居中显示 */
+function wfSegRange(band){ /* 当前所选显示段的频率范围；该波段无此段时退回全波段 */
+  if(wfSeg==="cw"&&band.cw)return band.cw;
+  if(wfSeg==="ssb"&&band.phone)return band.phone;
+  return wfBandRange(band);
+}
+function wfComputeView(){ /* 瀑布显示范围：按所选段（全波段/CW段/SSB段）锁定；不在业余波段时退回居中显示 */
   const f=freq(),band=bandForFreq(f);
-  if(band&&band.name!==wf.lastBandName){ /* 换波段时自动缩放至整波段刚好显示 */
-    wf.lastBandName=band.name;
-    const br0=wfBandRange(band);
+  const segKey=band?(band.name+"|"+wfSeg):null;
+  if(band&&segKey!==wf.lastBandName){ /* 换波段或换显示段时自动缩放至整段刚好显示 */
+    wf.lastBandName=segKey;
+    const br0=wfSegRange(band);
     wf.zoom=Math.max(0,Math.min(13,Math.floor(Math.log2(30000/(br0[1]-br0[0])))));
   }
   const want=wfSpan();
   let lo,hi;
   if(band){
-    const br=wfBandRange(band),bw=br[1]-br[0];
+    const br=wfSegRange(band),bw=br[1]-br[0];
     if(want>=bw){lo=br[0];hi=br[1];}
     else{const c=Math.max(br[0]+want/2,Math.min(br[1]-want/2,f));lo=c-want/2;hi=c+want/2;}
   }else{lo=f-want/2;hi=f+want/2;}
@@ -521,7 +531,7 @@ function wfComputeView(){ /* 瀑布显示范围：只显示本波段业余频率
 function wfUpdateInfo(){
   const v=wf.view||wfComputeView();
   const el=document.getElementById("wfInfo");
-  if(el){const b=bandForFreq(freq());el.textContent=(b?b.name+" ":"")+v.lo.toFixed(1)+" – "+v.hi.toFixed(1)+" kHz";}
+  if(el){const b=bandForFreq(freq());const segName=wfSeg==="cw"?"CW段 ":wfSeg==="ssb"?"SSB段 ":"全波段 ";el.textContent=(b?b.name+" ":"")+segName+v.lo.toFixed(1)+" – "+v.hi.toFixed(1)+" kHz";}
   wfDrawOverlay();
 }
 function wfDrawOverlay(){
@@ -2000,6 +2010,13 @@ function init(){
   });
   document.getElementById("btnWfZoomIn").addEventListener("click",()=>{wf.zoom=Math.min(13,wf.zoom+1);wfRecenter();});
   document.getElementById("btnWfZoomOut").addEventListener("click",()=>{wf.zoom=Math.max(0,wf.zoom-1);wfRecenter();});
+  const wfSegBtns={all:"btnWfSegAll",cw:"btnWfSegCw",ssb:"btnWfSegSsb"};
+  for(const seg in wfSegBtns)document.getElementById(wfSegBtns[seg]).addEventListener("click",()=>{
+    wfSeg=seg;
+    for(const s2 in wfSegBtns)document.getElementById(wfSegBtns[s2]).classList.toggle("on",s2===seg);
+    wf.lastBandName=null; /* 强制按新段重新缩放 */
+    wfRecenter();
+  });
   document.getElementById("btnCwClear").addEventListener("click",()=>{cw.core=makeCwCore(5);cw.text="";cwRender();});
   document.getElementById("btnCwAfc").addEventListener("click",()=>cwAfc(true));
   document.getElementById("btnCwAutoAfc").addEventListener("click",e=>{cwAutoAfc=!cwAutoAfc;e.currentTarget.classList.toggle("on",cwAutoAfc);e.currentTarget.textContent=cwAutoAfc?"自动对准 开":"自动对准";});
