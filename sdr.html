@@ -287,6 +287,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button class="chip" id="btnMdToggle">开启</button>
       <button class="chip" id="btnMd3">三台解码</button>
       <button class="chip" id="btnIq">IQ解码</button>
+      <button class="chip" id="btnDeepCw">AI解码</button>
     </div>
     <div id="mdList"></div>
     <div id="skimBox"></div>
@@ -317,7 +318,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.51 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.52 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1106,6 +1107,12 @@ function mdRender(){
         e.n+=n;
         if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);}
       }
+      if(tr.aiText)for(const [c,n] of extractCalls(tr.aiText)){ /* DeepCW 第二意见：AI 独有呼号标 AI */
+        if(OWN_CALLS.has(c.split("/")[0]))continue;
+        let e=map.get(c);
+        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,ai:true};map.set(c,e);}
+        e.n+=n;
+      }
     }
     const rows=[...map.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),off:e.rf-freq()}));
     rows.sort((a,b)=>((b.spot?1:0)-(a.spot?1:0))||(b.n-a.n)||(b.snr-a.snr));
@@ -1113,7 +1120,7 @@ function mdRender(){
     const head=rows.length?'<div class="mdempty">共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台</div>':"";
     list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!e.spot?fuzzySpot(e.call,e.rf):null;
-      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))+'</span></span></div>';
+      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))+'</span></span></div>';
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
     return;
   }
@@ -1146,7 +1153,7 @@ const IQ_HANN=(()=>{const h=new Float64Array(IQ_N);for(let i=0;i<IQ_N;i++)h[i]=0
 function iqNewChan(offHz,snr){
   return {offHz,rfAbs:iq.center+offHz/1000,hz:Math.round(offHz),phase:0,dph:2*Math.PI*offHz/12000,
     bI:new Float64Array(CW_FIR.length),bQ:new Float64Array(CW_FIR.length),bp:0,cnt:0,
-    core:makeCwCore(5),text:"",unit:60,snrDb:Math.round(snr),hits:1,lastSeen:iq.t,quietSince:0,cqCall:null,cqN:0,_cqLen:0,env:[],envN:0};
+    core:makeCwCore(5),text:"",unit:60,snrDb:Math.round(snr),hits:1,lastSeen:iq.t,quietSince:0,cqCall:null,cqN:0,_cqLen:0,env:[],envN:0,bbI:new Float32Array(2400),bbQ:new Float32Array(2400),bbP:0,bbN:0,aiText:"",_aiPrev:""};
 }
 function iqChanPush(ch,I,Q){
   const cph=Math.cos(ch.phase),sph=Math.sin(ch.phase);
@@ -1157,6 +1164,7 @@ function iqChanPush(ch,I,Q){
     let si=0,sq=0;const T=CW_FIR.length;
     for(let k=0;k<T;k++){const idx=(ch.bp-1-k+T*2)%T;si+=CW_FIR[k]*ch.bI[idx];sq+=CW_FIR[k]*ch.bQ[idx];}
     const mag=Math.hypot(si,sq);ch.core.feedMag(mag);
+    ch.bbI[ch.bbP]=si;ch.bbQ[ch.bbP]=sq;ch.bbP=(ch.bbP+1)%2400;if(ch.bbN<2400)ch.bbN++; /* 基带环（200Hz 复数，12 秒），供 DeepCW 用 */
     if(++ch.envN%4===0){ch.env.push(mag);if(ch.env.length>120)ch.env.shift();} /* 包络环（约 2.4 秒），供重复检测合并用 */
   }
 }
@@ -1294,6 +1302,124 @@ function iqDisconnect(keepOn){
   if(iq.ws){try{iq.ws.close();}catch(e){}iq.ws=null;}
   iq.key=null;iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];
   if(!keepOn)iq.on=false;
+}
+
+/* ===== DeepCW 神经网络并行解码（e04/deepcw-engine 窄带模型，MIT）：IQ 通道基带 → 800Hz 音频 → ONNX → CTC 文本，作为第二意见并入呼号提取 ===== */
+const DCW_CHARS=[",",".","/","0","1","2","3","4","5","6","7","8","9","?","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"," "];
+const DCW_BLANK=41;
+const DCW_HANN=(()=>{const h=new Float64Array(256);for(let i=0;i<256;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/256);return h;})();
+let deepCw={on:false,ready:false,busy:false,timer:null,session:null,loading:false};
+function deepCwLoadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+async function deepCwInit(){
+  if(deepCw.ready||deepCw.loading)return;
+  deepCw.loading=true;
+  const b=document.getElementById("btnDeepCw");
+  try{
+    let ortBase="ort/";
+    if(!window.ort){
+      try{await deepCwLoadScript("ort/ort.min.js");}catch(e){}
+      if(!window.ort){ortBase="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";await deepCwLoadScript(ortBase+"ort.min.js");}
+    }
+    ort.env.wasm.wasmPaths=new URL(ortBase,location.href).href;
+    ort.env.wasm.numThreads=1;
+    let modelBuf=null;
+    for(const u of ["model_narrow.onnx","https://bd7dt.github.io/model_narrow.onnx"]){
+      try{const r=await fetch(u);if(r.ok){modelBuf=await r.arrayBuffer();break;}}catch(e){}
+    }
+    if(!modelBuf)throw new Error("model load failed");
+    deepCw.session=await ort.InferenceSession.create(modelBuf,{executionProviders:["wasm"]});
+    deepCw.ready=true;
+    if(b)b.textContent="AI解码 开";
+    deepCw.timer=setInterval(deepCwCycle,4000);
+    deepCwCycle();
+  }catch(e){
+    deepCw.on=false;
+    if(b){b.classList.remove("on");b.textContent="AI解码";}
+  }
+  deepCw.loading=false;
+}
+function deepCwAudio(ch){
+  const n=Math.min(ch.bbN,2400);if(n<400)return null; /* 至少 2 秒基带 */
+  /* 残余频偏校正：对基带做 FFT 找载波峰，把音调精确对准 800Hz（DeepCW 只看 787.5–812.5 三个 bin） */
+  const FN=2048,re=new Float64Array(FN),im=new Float64Array(FN);
+  for(let k=0;k<Math.min(n,FN);k++){const idx=(ch.bbP-n+k+2400)%2400;re[k]=ch.bbI[idx];im[k]=ch.bbQ[idx];}
+  fftN(re,im,FN);
+  let pk=0,pv=-1;const maxBin=Math.round(60*FN/200);
+  for(let b=-maxBin;b<=maxBin;b++){const k=(b+FN)%FN;const m=re[k]*re[k]+im[k]*im[k];if(m>pv){pv=m;pk=b;}}
+  const resid=pk*200/FN; /* 基带里载波的残余偏移 Hz */
+  const tone=800-resid;
+  const nOut=n*16,audio=new Float32Array(nOut);
+  for(let i=0;i<nOut;i++){
+    const pos=i/16,lo=Math.min(Math.floor(pos),n-1),hi=Math.min(lo+1,n-1),f=pos-lo;
+    const i0=(ch.bbP-n+lo+2400)%2400,i1=(ch.bbP-n+hi+2400)%2400;
+    const ci=ch.bbI[i0]*(1-f)+ch.bbI[i1]*f,cq=ch.bbQ[i0]*(1-f)+ch.bbQ[i1]*f;
+    const ph=2*Math.PI*tone*i/3200;
+    audio[i]=ci*Math.cos(ph)-cq*Math.sin(ph);
+  }
+  return audio;
+}
+function deepCwSpec(audio){
+  const FFTL=256,HOP=48,pad=128;
+  const a=new Float32Array(audio.length+pad*2);
+  for(let i=0;i<pad;i++)a[i]=audio[Math.min(pad-i,audio.length-1)];
+  a.set(audio,pad);
+  for(let i=0;i<pad;i++)a[pad+audio.length+i]=audio[Math.max(0,audio.length-2-i)];
+  const frames=1+Math.floor((a.length-FFTL)/HOP);
+  const spec=new Float32Array(frames*3);
+  const re=new Float64Array(FFTL),im=new Float64Array(FFTL);
+  for(let fr=0;fr<frames;fr++){
+    for(let i=0;i<FFTL;i++){re[i]=a[fr*HOP+i]*DCW_HANN[i];im[i]=0;}
+    fftN(re,im,FFTL);
+    for(let b=0;b<3;b++){const k=63+b;spec[fr*3+b]=Math.hypot(re[k],im[k]);}
+  }
+  const flat=Float32Array.from(spec).sort();
+  const ray=Math.sqrt(-2*Math.log(0.1));
+  const noise=Math.max(flat[Math.floor(0.9*(flat.length-1))]/ray,flat[flat.length-1]*1e-3,1e-5);
+  for(let i=0;i<spec.length;i++)spec[i]=Math.log1p(spec[i]/noise);
+  return {data:spec,frames};
+}
+function deepCwCtc(lp,T){
+  let out="",prev=-1;
+  for(let t=0;t<T;t++){
+    let bi=0,bv=-1e30;
+    for(let c=0;c<42;c++){const v=lp[t*42+c];if(v>bv){bv=v;bi=c;}}
+    if(bi!==prev&&bi!==DCW_BLANK)out+=DCW_CHARS[bi];
+    prev=bi;
+  }
+  return out;
+}
+async function deepCwCycle(){
+  if(!deepCw.on||!deepCw.ready||deepCw.busy||!iq.on)return;
+  deepCw.busy=true;
+  try{
+    const chans=[...iq.channels].filter(c=>c.hits>=3&&c.bbN>=400).sort((a,b)=>b.snrDb-a.snrDb).slice(0,6);
+    for(const ch of chans){
+      const audio=deepCwAudio(ch);if(!audio)continue;
+      const sp=deepCwSpec(audio);
+      const out=await deepCw.session.run({spectrogram:new ort.Tensor("float32",sp.data,[1,1,sp.frames,3])});
+      ch.aiText=deepCwCtc(out.log_probs.data,out.log_probs.dims[1]);
+      if(ch.aiText!==ch._aiPrev){ /* AI 文本变化时才计 CQ 次数，避免重复计数 */
+        ch._aiPrev=ch.aiText;
+        const cq=extractCqCalls(ch.aiText);
+        if(cq.size){let best=null,bn=0;for(const [c,n] of cq)if(n>bn){bn=n;best=c;}if(!ch.cqCall)ch.cqCall=best;ch.cqN=(ch.cqN||0)+bn;}
+      }
+    }
+    if(chans.length)mdRender();
+  }catch(e){}
+  deepCw.busy=false;
+}
+function toggleDeepCw(){
+  deepCw.on=!deepCw.on;
+  const b=document.getElementById("btnDeepCw");
+  b.classList.toggle("on",deepCw.on);
+  if(deepCw.on){
+    if(!iq.on)toggleIq(); /* AI 解码吃 IQ 通道基带，顺带开 IQ */
+    b.textContent="AI加载中…";
+    deepCwInit();
+  }else{
+    b.textContent="AI解码";
+    if(deepCw.timer){clearInterval(deepCw.timer);deepCw.timer=null;}
+  }
 }
 function toggleIq(){
   iq.on=!iq.on;
@@ -2290,6 +2416,7 @@ function init(){
     mdRender();
   });
   document.getElementById("btnIq").addEventListener("click",toggleIq);
+  document.getElementById("btnDeepCw").addEventListener("click",toggleDeepCw);
   document.getElementById("btnSpotToggle").addEventListener("click",e=>{
     spotOn=!spotOn;
     e.currentTarget.textContent=spotOn?"关闭":"开启";
