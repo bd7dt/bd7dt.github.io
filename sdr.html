@@ -110,11 +110,6 @@ iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border
 
   <div class="grid" id="cards"></div>
 
-  <div class="panel" id="twentePanel" style="display:none">
-    <h3 style="margin:.2rem 0 .6rem">西欧 · Twente WebSDR（页面内收听）</h3>
-    <div id="twenteBox"></div>
-  </div>
-
   <div class="panel note">
     说明：四台都是志愿者公开台站。KiwiSDR 每台同时 4–8 人，满员就进不去（状态里会标红）；Twente 是大容量 WebSDR，基本不会满。点「收听」会在新标签页打开该台并自动调到当前频率/模式（同一台重复点会复用同一标签页同步改频）；每台标签页里可单独调音量/静音，想同时听几台就开几台。信号强弱以实际收听为准：同一信号四台对比着听，哪台清楚听哪台。长时间占用请轮换，给其他火腿留位置。备选台：北欧 Julussdalen#1（julussdalen1.proxy.kiwisdr.com:8073）、西欧 PA3HEA Zoetermeer（bwa-lb.entrydns.org:8073）。
   </div>
@@ -137,7 +132,7 @@ const NODES=[
  {id:"de",region:"中欧",name:"DL0ABT · Berlin, 德国",type:"kiwi",base:"http://astw.proxy.kiwisdr.com:8073",
   meta:"KiwiSDR · JO62RL · 柏林市内台 · GPS 锁定"},
  {id:"nl",region:"西欧",name:"Twente WebSDR · Enschede, 荷兰",type:"twente",base:"https://websdr.ewi.utwente.nl:8901",
-  meta:"大学大容量 WebSDR · 数百人同时收听 · 延迟低 · 本页内嵌收听"},
+  meta:"大学大容量 WebSDR · 数百人同时收听 · 延迟低 · 免排队"},
  {id:"fi",region:"俄罗斯附近",name:"Kuopio · 芬兰东部",type:"kiwi",base:"http://kiwi-kuo.aprs.fi:8073",
   meta:"KiwiSDR · KP33pb · Bonito Megaloop FX · 距俄边境约 200 km"},
 ];
@@ -155,31 +150,16 @@ function nodeUrl(n){
 }
 function listen(id){
   const n=NODES.find(x=>x.id===id);
-  if(n.type==="twente"){
-    document.getElementById("twentePanel").style.display="block";
-    document.getElementById("twenteBox").innerHTML=`<iframe class="player" src="${nodeUrl(n)}" allow="autoplay"></iframe>`;
-    document.getElementById("twentePanel").scrollIntoView({behavior:"smooth"});
-  }else{
-    wins[id]=window.open(nodeUrl(n),"sdr_"+id);
-  }
+  wins[id]=window.open(nodeUrl(n),"sdr_"+id);
   markBtns();
 }
 function stopNode(id){
-  const n=NODES.find(x=>x.id===id);
-  if(n.type==="twente"){document.getElementById("twenteBox").innerHTML="";document.getElementById("twentePanel").style.display="none";}
-  else if(wins[id]&&!wins[id].closed){wins[id].close();}
+  if(wins[id]&&!wins[id].closed){wins[id].close();}
   markBtns();
 }
-function syncAll(){NODES.forEach(n=>{
-  if(n.type==="twente"&&document.getElementById("twenteBox").innerHTML)listen(n.id);
-  else if(wins[n.id]&&!wins[n.id].closed)listen(n.id);
-});}
+function syncAll(){NODES.forEach(n=>{if(wins[n.id]&&!wins[n.id].closed)listen(n.id);});}
 function stopAll(){NODES.forEach(n=>stopNode(n.id));}
-function isOpen(id){
-  const n=NODES.find(x=>x.id===id);
-  if(n.type==="twente")return !!document.getElementById("twenteBox").innerHTML;
-  return wins[id]&&!wins[id].closed;
-}
+function isOpen(id){return wins[id]&&!wins[id].closed;}
 function markBtns(){
   NODES.forEach(n=>{
     const b=document.getElementById("btn_"+n.id);if(!b)return;
@@ -190,9 +170,20 @@ function markBtns(){
 }
 async function fetchStatus(n){
   if(n.type==="twente")return {users:"—",max:"∞",snr:"—",ms:null,full:false};
-  const t0=performance.now();
-  const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(n.base+"/status"));
-  const txt=await r.text();const ms=Math.round(performance.now()-t0);
+  const target=n.base+"/status";
+  const proxies=[u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+                 u=>"https://corsproxy.io/?url="+encodeURIComponent(u),
+                 u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)];
+  let txt=null,ms=null,lastErr=null;
+  for(const px of proxies){
+    try{const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+      const r=await fetch(px(target),{signal:ctl.signal});clearTimeout(to);
+      if(!r.ok)throw new Error("http "+r.status);
+      txt=await r.text();ms=Math.round(performance.now()-t0);
+      if(txt&&txt.includes("users="))break; txt=null;
+    }catch(e){lastErr=e;}
+  }
+  if(!txt)throw lastErr||new Error("status fetch failed");
   const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
   const users=parseInt(get("users"))||0,max=parseInt(get("users_max"))||0;
   const snr=get("snr").split(",")[0]||"—";
