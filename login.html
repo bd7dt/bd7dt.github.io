@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 俱乐部接收机阵列 · 湘野DX俱乐部</title>
+<style>
+:root{--bg:#05090f;--panel:#0b1420;--panel2:#0e1a2b;--line:#1c2f47;--text:#e8f4ff;--muted:#8fb3d9;--cyan:#4de3ff;--green:#52ffa8;--amber:#ffb454;--red:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#03060b;color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+#gate{position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#0a2a4a 0%,#03060b 60%);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:24px 24px 20px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(77,227,255,.08)}
+.gatebox h2{font-size:21px;margin-bottom:4px;letter-spacing:2px}
+.gatebox p{color:var(--muted);font-size:13px;margin-bottom:14px}
+.gatefreq{font-family:"SF Mono",Consolas,monospace;font-size:26px;font-weight:700;color:var(--green);background:linear-gradient(180deg,#06203a,#04101e);border:1px solid var(--line);border-radius:10px;padding:6px 0 4px;margin-bottom:10px;letter-spacing:2px;text-shadow:0 0 14px rgba(82,255,168,.4)}
+.gatefreq small{font-size:12px;color:var(--cyan);letter-spacing:1px}
+#gateWf{width:100%;height:84px;border-radius:10px;border:1px solid var(--line);background:#000;display:block;margin-bottom:12px}
+.gatemorse{color:var(--amber);font-family:"SF Mono",Consolas,monospace;font-size:13px;letter-spacing:3px;margin-bottom:12px;opacity:.9}
+.gate73{color:var(--muted);font-size:12px;margin-top:12px;letter-spacing:1px}
+.arrbadge{font-family:"SF Mono",Consolas,monospace;font-size:12px;line-height:1;padding:3px 8px;border-radius:999px;color:#04101e;background:linear-gradient(90deg,var(--cyan),#7ceeff);box-shadow:0 0 10px rgba(77,227,255,.45);vertical-align:1px}
+.arrbadge.two{background:linear-gradient(90deg,var(--green),#8dffc4);box-shadow:0 0 10px rgba(82,255,168,.45)}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gatebox">
+    <h2>📻 短波远程接收机</h2>
+    <p>俱乐部接收机阵列 <b class="arrbadge" id="gateArr">1</b> · 俱乐部内部模块</p>
+    <div class="gatefreq"><span id="gateFreqNum">14.270.00</span> <small>MHz · USB</small></div>
+    <canvas id="gateWf" width="360" height="84"></canvas>
+    <div class="gatemorse">−·−&nbsp;&nbsp;·−··&nbsp;&nbsp;·−··&nbsp;&nbsp;−···&nbsp;&nbsp;−··−&nbsp;&nbsp;·−··</div>
+    <input id="gu" type="text" placeholder="用户名（呼号）" autocomplete="username">
+    <input id="gp" type="password" placeholder="密码" autocomplete="off">
+    <button id="gbtn">登录</button>
+    <div id="gateerr"></div>
+    <div class="gate73">73 de BD7DT · © BD7BM 测试开发 · v4.19</div>
+  </div>
+</div>
+
+<script>
+const GATE_HASH="42eeebd6f20867fa52fc30722b09b165db8b24904d9c0cf0a6ed2732c320cd96";
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function tryGate(){
+  const err=document.getElementById("gateerr");
+  const lock=+(localStorage.getItem("bd7dt_gate_lock")||0);
+  if(Date.now()<lock){err.textContent="尝试次数过多，请 "+Math.ceil((lock-Date.now())/1000)+" 秒后再试";return;}
+  const u=document.getElementById("gu").value.trim().toLowerCase();
+  const p=document.getElementById("gp").value;
+  if(await sha(u+":"+p)===GATE_HASH){
+    localStorage.removeItem("bd7dt_gate_fails");localStorage.removeItem("bd7dt_gate_lock");
+    sessionStorage.setItem("bd7dt_sdr","1");document.getElementById("gp").value="";location.href="sdr.html";
+  }else{
+    const n=+(localStorage.getItem("bd7dt_gate_fails")||0)+1;
+    if(n>=5){localStorage.setItem("bd7dt_gate_lock",Date.now()+5*60*1000);localStorage.setItem("bd7dt_gate_fails",0);err.textContent="尝试次数过多，锁定 5 分钟";}
+    else{localStorage.setItem("bd7dt_gate_fails",n);err.textContent="用户名或密码不对（还可试 "+(5-n)+" 次）";}
+  }
+}
+document.getElementById("gbtn").addEventListener("click",tryGate);
+document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
+document.getElementById("gu").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
+if(location.hostname.includes("pages.dev")){const ga=document.getElementById("gateArr");if(ga){ga.textContent="2";ga.classList.add("two");}}
+if(sessionStorage.getItem("bd7dt_sdr")==="1"){location.replace("sdr.html");}
+(function gateAnim(){
+  const cv=document.getElementById("gateWf");if(!cv)return;
+  const ctx=cv.getContext("2d");const W=cv.width,H=cv.height;
+  const sigs=Array.from({length:7},()=>({x:Math.random()*W,w:2+Math.random()*5,v:(Math.random()-.5)*.6}));
+  let last=0;
+  function draw(ts){
+    if(ts-last>110){
+      last=ts;
+      ctx.drawImage(cv,0,1);
+      const row=ctx.createImageData(W,1);
+      for(let i=0;i<W;i++){
+        let v=18+Math.random()*26;
+        for(const sg of sigs){const d=Math.abs(i-sg.x);if(d<sg.w)v+=170*(1-d/sg.w)*(0.6+Math.random()*0.4);}
+        const o=i*4;
+        row.data[o]=v*0.35;row.data[o+1]=v*0.85;row.data[o+2]=v*1.15;row.data[o+3]=255;
+      }
+      ctx.putImageData(row,0,0);
+      for(const sg of sigs){sg.x+=sg.v;if(sg.x<0||sg.x>W)sg.v*=-1;}
+      const fn=document.getElementById("gateFreqNum");
+      if(fn&&Math.random()<0.06)fn.textContent=(14.2+Math.random()*0.15).toFixed(2)+".00";
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

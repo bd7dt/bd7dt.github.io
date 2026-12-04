@@ -129,20 +129,6 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
 </style>
 </head>
 <body>
-<div id="gate">
-  <div class="gatebox">
-    <h2>📻 短波远程接收机</h2>
-    <p>俱乐部接收机阵列 <b class="arrbadge" id="gateArr">1</b> · 俱乐部内部模块</p>
-    <div class="gatefreq"><span id="gateFreqNum">14.270.00</span> <small>MHz · USB</small></div>
-    <canvas id="gateWf" width="360" height="84"></canvas>
-    <div class="gatemorse">−·−&nbsp;&nbsp;·−··&nbsp;&nbsp;·−··&nbsp;&nbsp;−···&nbsp;&nbsp;−··−&nbsp;&nbsp;·−··</div>
-    <input id="gu" type="text" placeholder="用户名（呼号）" autocomplete="username">
-    <input id="gp" type="password" placeholder="密码" autocomplete="off">
-    <button id="gbtn">登录</button>
-    <div id="gateerr"></div>
-    <div class="gate73">73 de BD7DT · © BD7BM 测试开发 · v4.18</div>
-  </div>
-</div>
 
 <div class="wrap" id="main" style="display:none">
   <h1>远程接收机阵列</h1>
@@ -255,61 +241,19 @@ h1{font-size:26px;letter-spacing:3px;text-align:center;background:linear-gradien
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.18 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.19 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
 function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 const GATE_HASH="42eeebd6f20867fa52fc30722b09b165db8b24904d9c0cf0a6ed2732c320cd96";
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function tryGate(){
-  const err=document.getElementById("gateerr");
-  const lock=+(localStorage.getItem("bd7dt_gate_lock")||0);
-  if(Date.now()<lock){err.textContent="尝试次数过多，请 "+Math.ceil((lock-Date.now())/1000)+" 秒后再试";return;}
-  const u=document.getElementById("gu").value.trim().toLowerCase();
-  const p=document.getElementById("gp").value;
-  if(await sha(u+":"+p)===GATE_HASH){
-    localStorage.removeItem("bd7dt_gate_fails");localStorage.removeItem("bd7dt_gate_lock");
-    sessionStorage.setItem("bd7dt_sdr","1");document.getElementById("gp").value="";enter();
-  }else{
-    const n=+(localStorage.getItem("bd7dt_gate_fails")||0)+1;
-    if(n>=5){localStorage.setItem("bd7dt_gate_lock",Date.now()+5*60*1000);localStorage.setItem("bd7dt_gate_fails",0);err.textContent="尝试次数过多，锁定 5 分钟";}
-    else{localStorage.setItem("bd7dt_gate_fails",n);err.textContent="用户名或密码不对（还可试 "+(5-n)+" 次）";}
-  }
-}
-function enter(){document.getElementById("gate").style.display="none";document.getElementById("main").style.display="block";document.getElementById("btnLogout").style.display="block";init();}
-function logout(){stopAll();sessionStorage.removeItem("bd7dt_sdr");document.getElementById("gp").value="";document.getElementById("gateerr").textContent="";document.getElementById("main").style.display="none";document.getElementById("btnLogout").style.display="none";document.getElementById("gate").style.display="flex";}
+
+function enter(){document.getElementById("main").style.display="block";document.getElementById("btnLogout").style.display="block";init();}
+function logout(){stopAll();sessionStorage.removeItem("bd7dt_sdr");location.href="login.html";}
 document.getElementById("btnLogout").addEventListener("click",logout);
-document.getElementById("gbtn").addEventListener("click",tryGate);
-document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
-if(location.hostname.includes("pages.dev")){const ga=document.getElementById("gateArr");if(ga){ga.textContent="2";ga.classList.add("two");}}
-if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
-(function gateAnim(){
-  const cv=document.getElementById("gateWf");if(!cv)return;
-  const ctx=cv.getContext("2d");const W=cv.width,H=cv.height;
-  const sigs=Array.from({length:7},()=>({x:Math.random()*W,w:2+Math.random()*5,v:(Math.random()-.5)*.6}));
-  let last=0;
-  function draw(ts){
-    if(document.getElementById("gate").style.display==="none")return; /* 已登录停动画 */
-    if(ts-last>110){
-      last=ts;
-      ctx.drawImage(cv,0,1);
-      const row=ctx.createImageData(W,1);
-      for(let i=0;i<W;i++){
-        let v=18+Math.random()*26;
-        for(const sg of sigs){const d=Math.abs(i-sg.x);if(d<sg.w)v+=170*(1-d/sg.w)*(0.6+Math.random()*0.4);}
-        const o=i*4;
-        row.data[o]=v*0.35;row.data[o+1]=v*0.85;row.data[o+2]=v*1.15;row.data[o+3]=255;
-      }
-      ctx.putImageData(row,0,0);
-      for(const sg of sigs){sg.x+=sg.v;if(sg.x<0||sg.x>W)sg.v*=-1;}
-      const fn=document.getElementById("gateFreqNum");
-      if(fn&&Math.random()<0.06)fn.textContent=(14.2+Math.random()*0.15).toFixed(2)+".00";
-    }
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
+if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}else{location.replace("login.html");}
+
 
 /* ===== 台站配置 =====
    加台方法：在对应区域的 stations 数组里加一项 {key,name,meta,page}。
