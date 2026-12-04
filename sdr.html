@@ -315,7 +315,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.38 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.39 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1738,7 +1738,8 @@ async function fetchStatus(cfg){
   const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
   const users=parseInt(get("users"),10),max=parseInt(get("users_max"),10);
   const snrParts=get("snr").split(",").map(Number).filter(x=>!isNaN(x));
-  return {online:get("offline")!=="yes"&&get("status")==="active",users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max.apply(null,snrParts):null,ms:Math.round(performance.now()-t0)};
+  const stt=get("status");
+  return {online:get("offline")!=="yes"&&(stt==="active"||stt==="private"||stt===""),users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max.apply(null,snrParts):null,ms:Math.round(performance.now()-t0)};
 }
 function isBad(s){return !s||!s.online||(s.users!=null&&s.max!=null&&s.users>=s.max);}
 function refresh(){
