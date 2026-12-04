@@ -66,6 +66,12 @@
       .nav-links { margin-left: auto; display: flex; gap: .15rem; flex-wrap: wrap; }
       .nav-links a { color: var(--ink-soft); text-decoration: none; font-size: .9rem; font-weight: 500; padding: .45rem .65rem; border-radius: 4px; min-height: 2.25rem; display: inline-flex; align-items: center; }
       .nav-links a:hover { color: var(--cyan); background: rgba(77,227,255,.07); }
+      .nav-links a.nav-sdr { font-weight: 700; gap: .35rem; }
+      .nav-links a.nav-sdr1 { color: var(--cyan); }
+      .nav-links a.nav-sdr2 { color: var(--green); }
+      .nav-links a.nav-sdr b { font-family: "SF Mono", Consolas, monospace; font-size: .78rem; line-height: 1; padding: .22rem .42rem; border-radius: 999px; color: #04101e; }
+      .nav-links a.nav-sdr1 b { background: linear-gradient(90deg, var(--cyan), #7ceeff); box-shadow: 0 0 10px rgba(77,227,255,.45); }
+      .nav-links a.nav-sdr2 b { background: linear-gradient(90deg, var(--green), #8dffc4); box-shadow: 0 0 10px rgba(82,255,168,.45); }
       .lang-switch { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; }
       .lang-switch button { font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; background: var(--panel); color: var(--ink-soft); border: 1px solid var(--line-bright); border-radius: 4px; padding: .38rem .7rem; min-height: 2.25rem; }
       .lang-switch button:hover { color: var(--cyan); border-color: var(--cyan-dim); }
@@ -554,7 +560,8 @@
         <a class="nav-brand" href="#top"><span class="dot"></span>湘野DX俱乐部<span class="mono">BD7DT · B7C</span></a>
         <div class="nav-links">
           <a href="#listen">在线收听</a>
-          <a href="sdr.html">美国接收机阵列</a>
+          <a class="nav-sdr nav-sdr1" href="sdr.html">📡 俱乐部接收机阵列<b>1</b></a>
+          <a class="nav-sdr nav-sdr2" href="https://bd7dt-sdr.pages.dev/sdr.html">📡 俱乐部接收机阵列<b>2</b></a>
           <a href="#about">介绍</a>
           <a href="#results">成绩</a>
           <a href="#records">纪录墙</a>
