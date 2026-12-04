@@ -317,7 +317,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.44 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.45 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1092,11 +1092,13 @@ function mdRender(){
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
+    const OWN_CALLS=new Set(["BD7BM","BD7DT"]); /* 自己的呼号不算回答台 */
     const map=new Map();
     for(const tr of confirmed){
       const rf=mdRfFreqTr(tr);
       const snr=Math.round(tr.snrDb||0);
       for(const [c,n] of extractCalls(tr.text)){
+        if(OWN_CALLS.has(c.split("/")[0]))continue;
         let e=map.get(c);
         if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0};map.set(c,e);}
         e.n+=n;
@@ -1105,7 +1107,9 @@ function mdRender(){
     }
     const rows=[...map.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),off:e.rf-freq()}));
     rows.sort((a,b)=>((b.spot?1:0)-(a.spot?1:0))||(b.n-a.n)||(b.snr-a.snr));
-    list.innerHTML=rows.length?rows.map(e=>{
+    const nOk=rows.filter(e=>e.spot||e.n>=2).length;
+    const head=rows.length?'<div class="mdempty">共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台</div>':"";
+    list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!e.spot?fuzzySpot(e.call,e.rf):null;
       return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))+'</span></span></div>';
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
