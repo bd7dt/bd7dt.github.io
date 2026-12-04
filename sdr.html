@@ -298,7 +298,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span class="followhint" id="scanProg"></span>
       <span class="spacer"></span>
       <button class="chip segchip" data-seg="cw">CW段</button>
-      <button class="chip segchip" data-seg="phone">话音段</button>
+      <button class="chip segchip" data-seg="phone">SSB段</button>
       <button class="chip segchip" data-seg="all">全波段</button>
       <button class="chip" id="btnRescan">重新扫描</button>
       <button class="chip" id="btnScanStop">停止</button>
@@ -307,7 +307,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.31 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.32 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1169,7 +1169,7 @@ function bandForFreq(f){
   }
   return null;
 }
-let scan=null,scanSeg="all"; /* scanSeg：cw=只扫CW段，phone=只扫话音段，all=全波段（只扫业余频率） */
+let scan=null,scanSeg="all"; /* scanSeg：cw=只扫CW段，phone=只扫SSB段，all=全波段（只扫业余频率） */
 function scanStationPick(){
   for(const r of REGIONS){const st=state[r.id];if(st.connected&&r.id!==soloId)return r.id;}
   for(const r of REGIONS){const st=state[r.id];if(st.connected)return r.id;}
@@ -1180,7 +1180,7 @@ function startScan(band){
   const sid=scanStationPick();
   const panel=document.getElementById("scanPanel");
   panel.style.display="block";
-  const segName=scanSeg==="cw"?" · CW段":scanSeg==="phone"?" · 话音段":"";
+  const segName=scanSeg==="cw"?" · CW段":scanSeg==="phone"?" · SSB段":"";
   document.querySelectorAll(".segchip").forEach(b=>b.classList.toggle("on",b.dataset.seg===scanSeg));
   if(!sid){
     document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
@@ -1190,14 +1190,14 @@ function startScan(band){
   }
   stopScan(true);
   const steps=[];
-  if(scanSeg!=="cw"){ /* 话音段（60米只扫信道段，信道间非业余频率不扫） */
+  if(scanSeg!=="cw"){ /* SSB段（60米只扫信道段，信道间非业余频率不扫） */
     if(band.segs){for(const sg of band.segs)for(let f=sg[0];f<sg[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:350});}
     else if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
   }
   if(scanSeg!=="phone"&&band.cw)for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
   if(!steps.length){
     document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
-    document.getElementById("scanProg").textContent=scanSeg==="cw"?"该波段没有 CW 段，换「话音段」或「全波段」":"该波段没有话音段，换「CW段」或「全波段」";
+    document.getElementById("scanProg").textContent=scanSeg==="cw"?"该波段没有 CW 段，换「SSB段」或「全波段」":"该波段没有SSB段，换「CW段」或「全波段」";
     document.getElementById("scanResults").innerHTML="";
     return;
   }
@@ -1516,13 +1516,20 @@ function snrFeed(st,pcm){
     for(let i=0;i<SNR_WIN;i++)xw[i]=x[i]*(0.5-0.5*Math.cos(2*Math.PI*i/(SNR_WIN-1)));
     const powers=[];let mx=0,mi=0;
     for(let f=300;f<=800;f+=25){const p=goertzelPower(xw,f,12000);powers.push(p);if(p>mx){mx=p;mi=powers.length-1;}}
+    /* 优先测正在听的那个音调（cw.toneF）处的信噪比，而不是通带内最强的音调——
+       强干扰信号在别的台上更响时，不该把跟随带偏。无跟踪信号时退回最强音调法。 */
+    let ti=mi,corrDb=6;
+    if(cw.core&&cw.core.active&&cw.toneF>=300&&cw.toneF<=800){
+      ti=Math.max(0,Math.min(powers.length-1,Math.round((cw.toneF-300)/25)));
+      corrDb=0; /* 定点探针无 max 选择偏差，不扣 6dB */
+    }
     let nsum=0,nn=0;
-    for(let i=0;i<powers.length;i++){if(Math.abs(i-mi)>2){nsum+=powers[i];nn++;}}
+    for(let i=0;i<powers.length;i++){if(Math.abs(i-ti)>2){nsum+=powers[i];nn++;}}
     const noise=nn?nsum/nn:0;
     if(noise>0){
       st.snrNoise=(st.snrNoise==null)?noise:st.snrNoise*0.9+noise*0.1;
-      st.snrToneHold=Math.max(mx,st.snrToneHold*0.93); /* 峰值保持：键控间隙不掉 */
-      st.audioSnr=Math.max(0,Math.min(45,10*Math.log10(st.snrToneHold/st.snrNoise)-6)); /* -6dB 校正纯噪声时 max/mean 的统计偏差 */
+      st.snrToneHold=Math.max(powers[ti],st.snrToneHold*0.93); /* 峰值保持：键控间隙不掉 */
+      st.audioSnr=Math.max(0,Math.min(45,10*Math.log10(st.snrToneHold/st.snrNoise)-corrDb)); /* -6dB 校正纯噪声时 max/mean 的统计偏差 */
     }
   }else{
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
