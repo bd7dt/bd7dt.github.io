@@ -1,266 +1,287 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>欧洲远程接收机阵列 · 湘野DX俱乐部 BD7DT / B7C</title>
-<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>美国远程接收机阵列 · 湘野DX俱乐部</title>
 <style>
-:root{
-  --bg:#05090f; --bg-2:#080e16; --panel:#0a121d; --panel-2:#0d1622;
-  --line:#1b2a3a; --line-bright:#2b4258; --ink:#e8f1f8; --ink-soft:#93a7ba; --ink-dim:#6f879c;
-  --cyan:#4de3ff; --cyan-dim:#1d7f99; --amber:#ffb454; --green:#52ffa8; --red:#ff6b6b;
-  --glow:0 0 24px rgba(77,227,255,.14);
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
-  background-image:linear-gradient(rgba(77,227,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(77,227,255,.03) 1px,transparent 1px);
-  background-size:44px 44px;}
-.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
-a{color:var(--cyan)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 1rem 3rem}
-.nav{position:sticky;top:0;z-index:60;background:rgba(5,9,15,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav-inner{max-width:1180px;margin:0 auto;padding:.55rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-.nav-brand{color:var(--ink);text-decoration:none;font-weight:900;font-size:1.02rem;display:inline-flex;align-items:center;gap:.5rem}
-.nav-brand .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-.nav-brand .mono{color:var(--cyan);font-size:.78rem;font-weight:700}
-.nav-links{margin-left:auto;display:flex;gap:.15rem;flex-wrap:wrap}
-.nav-links a{color:var(--ink-soft);text-decoration:none;font-size:.9rem;padding:.45rem .65rem;border-radius:4px}
-.nav-links a:hover{color:var(--cyan);background:rgba(77,227,255,.07)}
-h1{font-size:1.5rem;margin:1.2rem 0 .2rem}
-.sub{color:var(--ink-soft);font-size:.9rem;margin-bottom:1rem}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem;margin-bottom:1rem;box-shadow:var(--glow)}
-.ctl{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-.ctl label{color:var(--ink-soft);font-size:.85rem}
-input[type=number],select{background:var(--bg-2);color:var(--ink);border:1px solid var(--line-bright);border-radius:6px;padding:.5rem .6rem;font-size:1rem}
-input[type=number]{width:9.5rem}
-button{background:var(--panel-2);color:var(--ink);border:1px solid var(--line-bright);border-radius:6px;padding:.5rem .8rem;font-size:.9rem;cursor:pointer}
-button:hover{border-color:var(--cyan);color:var(--cyan)}
-button.primary{background:rgba(77,227,255,.12);border-color:var(--cyan-dim);color:var(--cyan);font-weight:700}
-button.on{background:rgba(82,255,168,.14);border-color:var(--green);color:var(--green)}
-.bands{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
-.bands button{font-size:.82rem;padding:.35rem .6rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.45rem}
-.card.best{border-color:var(--green);box-shadow:0 0 18px rgba(82,255,168,.15)}
-.region{align-self:flex-start;font-size:.75rem;font-weight:800;letter-spacing:.08em;color:var(--bg);background:var(--cyan);border-radius:4px;padding:.15rem .5rem}
-.card h3{margin:0;font-size:1.02rem}
-.meta{color:var(--ink-soft);font-size:.83rem;line-height:1.55}
-.stat{font-size:.83rem;color:var(--ink-soft)}
-.stat b{color:var(--ink)}
-.full{color:var(--red);font-weight:700}
-.ok{color:var(--green);font-weight:700}
-.besttag{color:var(--green);font-weight:800}
-.row{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:auto}
-iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border-radius:8px;background:#000}
-.note{color:var(--ink-dim);font-size:.8rem;line-height:1.7}
-#gate{position:fixed;inset:0;z-index:100;background:rgba(3,6,10,.96);display:flex;align-items:center;justify-content:center;padding:1rem}
-#gate .box{background:var(--panel);border:1px solid var(--line-bright);border-radius:12px;padding:1.6rem;width:min(360px,100%);box-shadow:var(--glow)}
-#gate h2{margin:.2rem 0 .4rem;font-size:1.15rem}
-#gate p{color:var(--ink-soft);font-size:.85rem}
-#gate input{width:100%;background:var(--bg-2);color:var(--ink);border:1px solid var(--line-bright);border-radius:6px;padding:.6rem;margin:.35rem 0;font-size:1rem}
-#gate button{width:100%;margin-top:.6rem}
-#gateErr{color:var(--red);font-size:.85rem;min-height:1.2em}
-@media(max-width:640px){iframe.player{height:440px}input[type=number]{width:8rem}}
+:root{--bg:#05090f;--panel:#0b1420;--panel2:#0e1a2b;--line:#1c2f47;--text:#e8f4ff;--muted:#8fb3d9;--cyan:#4de3ff;--green:#52ffa8;--amber:#ffb454;--red:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#0d2138 0%,var(--bg) 60%);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+a{color:var(--cyan);text-decoration:none}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(5,9,15,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+.topbar .logo{font-weight:700;font-size:17px;letter-spacing:.5px}
+.topbar .logo span{color:var(--cyan)}
+.topbar nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;margin:8px 0 6px}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:4px}
+.testlabel{text-align:center;color:var(--amber);font-size:13px;margin-bottom:18px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.freqrow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:center}
+.freqbox{text-align:center}
+.freqbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:2px}
+#freq{width:210px;font-size:34px;font-weight:700;text-align:center;background:#04101e;border:1px solid var(--line);border-radius:12px;color:var(--green);padding:10px 6px;font-family:"SF Mono",Consolas,monospace;outline:none}
+#freq:focus{border-color:var(--cyan)}
+.seg{display:flex;background:#04101e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;background:transparent;border:none;color:var(--muted);font-size:16px;font-weight:600;padding:14px 18px;cursor:pointer;min-width:64px}
+.seg button.on{background:linear-gradient(180deg,#123a5c,#0d2c47);color:var(--cyan)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chip{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.chip:active,.chip.on{color:var(--cyan);border-color:var(--cyan)}
+.masterrow{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.bigbtn{font-size:19px;font-weight:700;border:none;border-radius:14px;padding:16px 34px;cursor:pointer;min-height:56px}
+#btnAll{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;box-shadow:0 6px 20px rgba(82,255,168,.25)}
+#btnStopAll{background:linear-gradient(180deg,#8c2f2f,#6b2222);color:#ffecec}
+.bigbtn:active{transform:scale(.98)}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+.cards{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.card.rec{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 8px 30px rgba(0,0,0,.4)}
+.regiontag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:2px;color:#04101e;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:6px;padding:4px 10px}
+.stname{font-size:19px;font-weight:700;line-height:1.35}
+.stmeta{color:var(--muted);font-size:13px}
+.pill{display:flex;align-items:center;gap:8px;background:#04101e;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;min-height:40px}
+.dot{width:9px;height:9px;border-radius:50%;background:#5a6b7d;flex:none}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.full{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.dot.bad{background:var(--red);box-shadow:0 0 8px var(--red)}
+.recmark{color:var(--amber);font-weight:700}
+.cardbtns{display:flex;gap:10px;margin-top:auto}
+.listenbtn{flex:1;font-size:17px;font-weight:700;border:none;border-radius:12px;padding:14px;cursor:pointer;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;min-height:52px}
+.listenbtn.stop{background:linear-gradient(180deg,#8c2f2f,#6b2222);color:#ffecec}
+.swapbtn{background:#0a1a2e;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:14px 12px;font-size:13px;cursor:pointer;min-height:52px}
+#gate{position:fixed;inset:0;background:rgba(3,6,11,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.gatebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:100%;max-width:360px;text-align:center}
+.gatebox h2{font-size:20px;margin-bottom:6px}
+.gatebox p{color:var(--muted);font-size:13px;margin-bottom:16px}
+.gatebox input{width:100%;background:#04101e;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:16px;padding:13px;margin-bottom:12px;outline:none}
+.gatebox input:focus{border-color:var(--cyan)}
+.gatebox button{width:100%;font-size:17px;font-weight:700;border:none;border-radius:12px;padding:14px;background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;cursor:pointer}
+#gateerr{color:var(--red);font-size:13px;min-height:18px;margin-top:10px}
 </style>
 </head>
 <body>
+<div class="topbar">
+  <div class="logo">湘野<span>DX</span>俱乐部</div>
+  <nav><a href="index.html">返回主页</a></nav>
+</div>
+
 <div id="gate">
-  <div class="box">
-    <h2>🔒 俱乐部内部模块</h2>
-    <p>欧洲远程接收机阵列 · 湘野DX俱乐部（BD7DT / B7C）<br>请输入俱乐部账号密码进入。</p>
+  <div class="gatebox">
+    <h2>美国远程接收机阵列</h2>
+    <p>俱乐部内部模块，请输入用户名和密码</p>
     <input id="gu" type="text" placeholder="用户名" autocomplete="username">
     <input id="gp" type="password" placeholder="密码" autocomplete="current-password">
-    <div id="gateErr"></div>
-    <button class="primary" onclick="tryLogin()">进入</button>
+    <button id="gbtn">进入</button>
+    <div id="gateerr"></div>
   </div>
 </div>
 
-<nav class="nav"><div class="nav-inner">
-  <a class="nav-brand" href="./"><span class="dot"></span>湘野DX俱乐部<span class="mono">BD7DT · B7C</span></a>
-  <div class="nav-links">
-    <a href="./#listen">在线收听</a><a href="./">返回主页</a>
-  </div>
-</div></nav>
-
-<div class="wrap">
-  <h1>欧洲远程接收机阵列</h1>
-  <div class="sub">北欧 · 中欧 · 西欧 · 俄罗斯附近 — 四台公开接收机同步调谐，单独静音，同时听几台都行。状态自动刷新，每区自动选在线人数多的台，⭐为当前推荐。</div>
-  <div class="sub" style="color:var(--amber)">⚠️ 本模块仅供软件测试使用</div>
+<div class="wrap" id="main" style="display:none">
+  <h1>美国远程接收机阵列</h1>
+  <div class="sub">西海岸 · 中部 · 东海岸 — 三台同步调谐，一键接收、一键停止</div>
+  <div class="testlabel">⚠️ 本模块仅供软件测试使用</div>
 
   <div class="panel">
-    <div class="ctl">
-      <label>频率</label>
-      <input type="number" id="freq" value="14270" step="1" min="10" max="30000"> <span class="mono" style="color:var(--ink-soft)">kHz</span>
-      <span class="mono" id="mhz" style="color:var(--cyan)"></span>
-      <label>模式</label>
-      <select id="mode">
-        <option value="usb" selected>SSB · USB</option>
-        <option value="lsb">SSB · LSB</option>
-        <option value="cw">CW</option>
-        <option value="am">AM</option>
-      </select>
-      <button onclick="stepF(-5)">−5</button><button onclick="stepF(5)">+5</button>
-      <button class="primary" onclick="syncAll()">⟳ 同步调谐（已开的全部跟随）</button>
-      <button onclick="stopAll()">⏹ 全部停止</button>
-      <button onclick="refreshStatus(true)">刷新状态</button>
+    <div class="freqrow">
+      <div class="freqbox">
+        <label>频率 kHz</label>
+        <input id="freq" type="number" value="14270" min="10" max="30000">
+      </div>
+      <div class="freqbox">
+        <label>模式</label>
+        <div class="seg" id="modeseg">
+          <button data-m="usb" class="on">USB</button>
+          <button data-m="lsb">LSB</button>
+          <button data-m="cw">CW</button>
+          <button data-m="am">AM</button>
+        </div>
+      </div>
     </div>
-    <div class="bands" id="bands"></div>
+    <div class="chips" id="bands"></div>
+    <div class="masterrow">
+      <button class="bigbtn" id="btnAll">▶ 一键接收</button>
+      <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
+    </div>
+    <div class="hint">点「一键接收」三台同时打开并自动调谐；改频率或模式，已打开的台会自动跟随。</div>
   </div>
 
-  <div class="grid" id="cards"></div>
-
+  <div class="cards" id="cards"></div>
 </div>
 
 <script>
 const GATE_HASH="42eeebd6f20867fa52fc30722b09b165db8b24904d9c0cf0a6ed2732c320cd96";
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function tryLogin(){
-  const u=document.getElementById("gu").value.trim().toLowerCase(),p=document.getElementById("gp").value;
-  if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");document.getElementById("gate").style.display="none";}
-  else document.getElementById("gateErr").textContent="用户名或密码不对";
+async function tryGate(){
+  const u=document.getElementById("gu").value.trim().toUpperCase();
+  const p=document.getElementById("gp").value;
+  if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");enter();}
+  else{document.getElementById("gateerr").textContent="用户名或密码不对";}
 }
-document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin();});
-if(sessionStorage.getItem("bd7dt_sdr")==="1")document.getElementById("gate").style.display="none";
+function enter(){document.getElementById("gate").style.display="none";document.getElementById("main").style.display="block";init();}
+document.getElementById("gbtn").addEventListener("click",tryGate);
+document.getElementById("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryGate();});
+if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
 
-const NODES=[
- {id:"no",region:"北欧",name:"Julussdalen #2 · Elverum, 挪威",type:"kiwi",base:"http://julussdalen2.proxy.kiwisdr.com:8073",
-  meta:"KiwiSDR 2 · JP51ua · Wellbrook ALA1530LNP（227°/47°）· GPS 锁定",
-  alt:{name:"Julussdalen #1 · Elverum, 挪威",type:"kiwi",base:"http://julussdalen1.proxy.kiwisdr.com:8073",
-   meta:"KiwiSDR 2 · JP51ua · Wellbrook ALA1530LNP · GPS 锁定"}},
- {id:"de",region:"中欧",name:"DL0ABT · Berlin, 德国",type:"kiwi",base:"http://astw.proxy.kiwisdr.com:8073",
-  meta:"KiwiSDR · JO62RL · 柏林市内台 · GPS 锁定",
-  alt:{name:"DH8WR · Rudolstadt, 德国",type:"kiwi",base:"http://22355.proxy.kiwisdr.com:8073",
-   meta:"KiwiSDR 2 · JO50QR · 80m Delta Loop · GPS 锁定"}},
- {id:"nl",region:"西欧",name:"Twente WebSDR · Enschede, 荷兰",type:"twente",base:"https://websdr.ewi.utwente.nl:8901",
-  meta:"大学大容量 WebSDR · 数百人同时收听 · 延迟低 · 免排队",
-  alt:{name:"PA3HEA · Zoetermeer, 荷兰",type:"kiwi",base:"http://bwa-lb.entrydns.org:8073",
-   meta:"Web-888 · 0–62 MHz · MultiTurn Active Loop · GPS 锁定"}},
- {id:"fi",region:"俄罗斯附近",name:"Kuopio · 芬兰东部",type:"kiwi",base:"http://kiwi-kuo.aprs.fi:8073",
-  meta:"KiwiSDR · KP33pb · Bonito Megaloop FX · 距俄边境约 200 km",
-  alt:{name:"Karelia SW DX · Joensuu, 芬兰东部",type:"kiwi",base:"http://kareliaswdx.ddns.net:8073",
-   meta:"KiwiSDR · KP20id · 300m 长线天线 · 距俄边境约 70 km"}},
+const REGIONS=[
+ {id:"west",label:"西海岸",
+  primary:{name:"KFS WebSDR · Half Moon Bay, 加州",meta:"TCI-530 全向天线 · 海边电台旧址",type:"websdr",base:"http://websdr1.kfsdr.com:8901"},
+  backup:{name:"KPH KiwiSDR · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kphsdr.com:8073"}},
+ {id:"central",label:"中部",
+  primary:{name:"北犹他 KiwiSDR #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kiwisdr1.sdrutah.org:8073"},
+  backup:{name:"北犹他 KiwiSDR #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",type:"kiwi",base:"http://kiwisdr2.sdrutah.org:8074"}},
+ {id:"east",label:"东海岸",
+  primary:{name:"NA5B WebSDR · Washington DC",meta:"160–10 米全波段",type:"websdr",base:"http://na5b.com:8901"},
+  backup:{name:"K3FEF WebSDR · Milford, 宾州",meta:"160–6 米全波段 · G5RV 天线",type:"websdr",base:"http://k3fef.com:8901"}}
 ];
-function cur(n){return n.useAlt?n.alt:n;}
-function toggleAlt(id){const n=NODES.find(x=>x.id===id);n.useAlt=!n.useAlt;paintCard(n);refreshStatus(false);}
-function paintCard(n){
-  const c=cur(n);
-  document.getElementById("name_"+n.id).textContent=c.name+(n.useAlt?"（备选台）":"");
-  document.getElementById("meta_"+n.id).textContent=c.meta;
-  document.getElementById("alt_"+n.id).textContent=n.useAlt?"↩ 换回主台":"⇄ 换备选台";
-}
-const BANDS=[["160m",1840,"lsb"],["80m",3650,"lsb"],["40m",7150,"lsb"],["20m",14270,"usb"],["15m",21300,"usb"],["10m",28400,"usb"],["UVB-76 4625",4625,"usb"],["WWV 10000",10000,"am"]];
-const wins={}; let statusData={};
+const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
+let mode="usb";
+const state={};
 
-function fkhz(){return parseFloat(document.getElementById("freq").value)||14270;}
-function fmode(){return document.getElementById("mode").value;}
-function showMhz(){document.getElementById("mhz").textContent="= "+(fkhz()/1000).toFixed(3)+" MHz";}
-function stepF(d){const el=document.getElementById("freq");el.value=(fkhz()+d);showMhz();}
-function nodeUrl(n){
-  const f=Math.round(fkhz()),m=fmode(),c=cur(n);
-  if(c.type==="twente")return c.base+"/?tune="+f+(m==="am"?"":m);
-  return c.base+"/?f="+f+"&m="+m;
+function freq(){const v=parseInt(document.getElementById("freq").value,10);return isNaN(v)?14270:v;}
+function nodeUrl(cfg){
+  const f=freq();
+  if(cfg.type==="kiwi")return cfg.base+"/?f="+f+"&m="+mode;
+  return cfg.base+"/?tune="+f+mode;
 }
-function listen(id){
-  const n=NODES.find(x=>x.id===id);
-  wins[id]=window.open(nodeUrl(n),"sdr_"+id);
-  markBtns();
+async function fetchText(url,ms){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||9000);
+  try{const r=await fetch(url,{signal:c.signal});clearTimeout(t);if(!r.ok)throw new Error("http "+r.status);return await r.text();}
+  catch(e){clearTimeout(t);throw e;}
 }
-function stopNode(id){
-  if(wins[id]&&!wins[id].closed){wins[id].close();}
-  markBtns();
-}
-function syncAll(){NODES.forEach(n=>{if(wins[n.id]&&!wins[n.id].closed)listen(n.id);});}
-function stopAll(){NODES.forEach(n=>stopNode(n.id));}
-function isOpen(id){return wins[id]&&!wins[id].closed;}
-function markBtns(){
-  NODES.forEach(n=>{
-    const b=document.getElementById("btn_"+n.id);if(!b)return;
-    const open=isOpen(n.id);
-    b.textContent=open?"▶ 收听中（点我同步改频）":"▶ 收听";
-    b.classList.toggle("on",open);
-  });
-}
-async function fetchStatus(n){return fetchCfg(cur(n));}
-async function fetchCfg(c){
-  if(c.type==="twente")return {users:"—",max:"∞",snr:"—",ms:null,full:false};
-  const target=c.base+"/status";
-  const proxies=[{u:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),json:false},
-                 {u:u=>"https://api.allorigins.win/get?url="+encodeURIComponent(u),json:true},
-                 {u:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),json:false}];
-  let txt=null,ms=null,lastErr=null;
-  for(const px of proxies){
-    try{const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);
-      const r=await fetch(px.u(target),{signal:ctl.signal});clearTimeout(to);
-      if(!r.ok)throw new Error("http "+r.status);
-      txt=px.json?(await r.json()).contents:await r.text();ms=Math.round(performance.now()-t0);
-      if(txt&&txt.includes("users="))break; txt=null;
+async function fetchViaProxies(url){
+  const tries=[
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://api.allorigins.win/get?url="+encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)
+  ];
+  let lastErr;
+  for(const u of tries){
+    try{
+      const txt=await fetchText(u,9000);
+      if(u.includes("/get?")){try{return JSON.parse(txt).contents||"";}catch(e){return txt;}}
+      return txt;
     }catch(e){lastErr=e;}
   }
-  if(!txt)throw lastErr||new Error("status fetch failed");
-  const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
-  const users=parseInt(get("users"))||0,max=parseInt(get("users_max"))||0;
-  const snr=get("snr").split(",")[0]||"—";
-  return {users,max,snr,ms,full:max>0&&users>=max,offline:get("offline")==="yes"};
+  throw lastErr||new Error("fetch failed");
 }
-async function refreshStatus(manual){
-  for(const n of NODES){
-    // 主备两台都查，选在线人数多的（满员/离线/失败的除外）
-    const cands=[];
-    for(const useAlt of [false,true]){
-      const cfg=useAlt?n.alt:n;
-      if(cfg.type==="twente"){cands.push({useAlt,s:{users:"—",max:"∞",snr:"—",ms:null,full:false}});continue;}
-      try{cands.push({useAlt,s:await fetchCfg(cfg)});}catch(e){cands.push({useAlt,s:{err:true}});}
-      await new Promise(r=>setTimeout(r,200));
-    }
-    const usable=cands.filter(c=>!c.s.err&&!c.s.offline&&!c.s.full);
-    let pick=null;
-    if(usable.length){
-      usable.sort((a,b)=>((parseFloat(b.s.users)||0)-(parseFloat(a.s.users)||0))||((parseFloat(b.s.snr)||0)-(parseFloat(a.s.snr)||0)));
-      pick=usable[0];
-    }else{
-      pick=cands.find(c=>!c.s.err)||cands[0];
-    }
-    if(pick.useAlt!==!!n.useAlt){n.useAlt=pick.useAlt;paintCard(n);}
-    statusData[n.id]=pick.s;
-    await new Promise(r=>setTimeout(r,200));
+async function fetchStatus(cfg){
+  const t0=performance.now();
+  if(cfg.type==="kiwi"){
+    const txt=await fetchViaProxies(cfg.base+"/status");
+    const get=k=>{const m=txt.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():"";};
+    const users=parseInt(get("users"),10),max=parseInt(get("users_max"),10);
+    const snrParts=get("snr").split(",").map(Number);
+    return {online:get("offline")!=="yes"&&get("status")==="active",users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max(...snrParts):null,ms:Math.round(performance.now()-t0)};
   }
-  // 推荐：未满员里优先在线人数多，其次信噪比高、延迟低
-  let best=null,bestScore=-1e9;
-  NODES.forEach(n=>{const s=statusData[n.id];if(!s||s.err||s.full||s.offline)return;
-    const score=(parseFloat(s.users)||0)*100+(parseFloat(s.snr)||0)*10-(s.ms==null?300:s.ms);
-    if(score>bestScore){bestScore=score;best=n.id;}});
-  NODES.forEach(n=>{
-    const el=document.getElementById("stat_"+n.id),card=document.getElementById("card_"+n.id);
-    const s=statusData[n.id];
-    card.classList.toggle("best",best===n.id);
-    if(!s||s.err){el.innerHTML="状态：<b>刷新失败</b>（稍后再试）";return;}
-    if(s.offline){el.innerHTML="状态：<span class=\"full\">离线</span>";return;}
-    el.innerHTML=`状态：${s.full?'<span class="full">已满员</span>':'<span class="ok">可收听</span>'} · 在线 <b>${s.users}/${s.max}</b> · 信噪比 <b>${s.snr}</b>${s.ms!=null?` · 状态延迟 <b>${s.ms} ms</b>`:""}${best===n.id?' · <span class="besttag">⭐ 当前推荐</span>':""}`;
-  });
-  if(manual)markBtns();
+  const txt=await fetchViaProxies(cfg.base+"/");
+  const m=txt.match(/currently\s+(\d+)\s+users/i);
+  return {online:true,users:m?parseInt(m[1],10):null,max:null,snr:null,ms:Math.round(performance.now()-t0)};
 }
+function isBad(s){return !s||!s.online||(s.users!=null&&s.max!=null&&s.users>=s.max);}
 function render(){
-  document.getElementById("cards").innerHTML=NODES.map(n=>`
-   <div class="card" id="card_${n.id}">
-    <span class="region">${n.region}</span>
-    <h3 id="name_${n.id}">${n.name}</h3>
-    <div class="meta" id="meta_${n.id}">${n.meta}</div>
-    <div class="stat" id="stat_${n.id}">状态：加载中…</div>
-    <div class="row">
-      <button class="primary" id="btn_${n.id}" onclick="listen('${n.id}')">▶ 收听</button>
-      <button onclick="stopNode('${n.id}')">⏹ 停止</button>
-      <button id="alt_${n.id}" onclick="toggleAlt('${n.id}')">⇄ 换备选台</button>
-      <button onclick="window.open(nodeUrl(NODES.find(x=>x.id==='${n.id}')))↗ 单独打开</button>
-    </div>
-   </div>`).join("");
-  document.getElementById("bands").innerHTML=BANDS.map(([t,f,m])=>`<button onclick="document.getElementById('freq').value=${f};document.getElementById('mode').value='${m}';showMhz()">${t}</button>`).join("");
+  const wrap=document.getElementById("cards");wrap.innerHTML="";
+  let bestId=null,bestScore=-1;
+  for(const r of REGIONS){
+    const st=state[r.id];const s=st.stats[st.cur];
+    if(s&&s.online){const score=(s.users==null?-1:s.users)*100+(s.snr||0);if(score>bestScore){bestScore=score;bestId=r.id;}}
+  }
+  for(const r of REGIONS){
+    const st=state[r.id];const cfg=st.cur===0?r.primary:r.backup;const s=st.stats[st.cur];
+    const card=document.createElement("div");card.className="card"+(r.id===bestId?" rec":"");
+    let dotCls="",pillTxt="状态加载中…";
+    if(s){
+      if(!s.online){dotCls="bad";pillTxt="离线";}
+      else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="已满员 · 在线 "+s.users+"/"+s.max;}
+      else{
+        dotCls="ok";
+        pillTxt="可收听";
+        if(s.users!=null)pillTxt+=" · 在线 "+s.users+(s.max!=null?"/"+s.max:" 人");
+        if(s.snr!=null)pillTxt+=" · 信噪比 "+s.snr;
+        if(s.ms!=null)pillTxt+=" · 延迟 "+s.ms+" ms";
+      }
+      if(r.id===bestId)pillTxt+=' · <span class="recmark">⭐ 当前推荐</span>';
+    }
+    card.innerHTML=
+      '<div class="regiontag">'+r.label+(st.cur===1?" · 备选台":"")+'</div>'+
+      '<div class="stname">'+cfg.name+'</div>'+
+      '<div class="stmeta">'+cfg.meta+'</div>'+
+      '<div class="pill"><span class="dot '+dotCls+'"></span><span>'+pillTxt+'</span></div>'+
+      '<div class="cardbtns">'+
+        '<button class="listenbtn'+(st.listening?" stop":"")+'" data-act="listen" data-id="'+r.id+'">'+(st.listening?"■ 停止":"▶ 收听")+'</button>'+
+        '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">'+(st.cur===0?"⇄ 换备选台":"↩ 换回主台")+'</button>'+
+      '</div>';
+    wrap.appendChild(card);
+  }
+  wrap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    const id=b.dataset.id;
+    if(b.dataset.act==="listen"){state[id].listening?stopOne(id):listenOne(id);}
+    else{swapOne(id);}
+  }));
 }
-render();showMhz();refreshStatus(false);
-setInterval(()=>refreshStatus(false),60000);
-setInterval(markBtns,2000);
-document.getElementById("freq").addEventListener("input",showMhz);
+async function refresh(autoPick){
+  let delay=0;
+  for(const r of REGIONS){
+    const st=state[r.id];
+    for(const idx of [0,1]){
+      const cfg=idx===0?r.primary:r.backup;
+      const d=delay;delay+=200;
+      setTimeout(async()=>{
+        try{st.stats[idx]=await fetchStatus(cfg);}
+        catch(e){st.stats[idx]={online:false,users:null,max:null,snr:null,ms:null};}
+        if(idx===1){
+          const p=st.stats[0],b=st.stats[1];
+          if(isBad(st.stats[st.cur])&&!isBad(st.stats[1-st.cur])){st.cur=1-st.cur;st.manual=false;if(st.listening)listenOne(r.id);}
+          else if(autoPick&&!st.manual&&p&&b&&p.online&&b.online&&p.users!=null&&b.users!=null&&b.users>p.users){st.cur=1;if(st.listening)listenOne(r.id);}
+        }
+        render();
+      },d);
+    }
+  }
+}
+function listenOne(id){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  const cfg=st.cur===0?r.primary:r.backup;
+  st.win=window.open(nodeUrl(cfg),"sdr_"+id);
+  st.listening=true;render();
+}
+function stopOne(id){
+  const st=state[id];
+  if(st.win&&!st.win.closed)st.win.close();
+  st.listening=false;render();
+}
+function swapOne(id){
+  const st=state[id];st.cur=1-st.cur;st.manual=true;
+  if(st.listening)listenOne(id);else render();
+}
+let syncTimer=null;
+function syncOpen(){
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{
+    for(const r of REGIONS){const st=state[r.id];if(st.listening&&st.win&&!st.win.closed)listenOne(r.id);}
+  },700);
+}
+function init(){
+  for(const r of REGIONS)state[r.id]={cur:0,stats:{},win:null,listening:false,manual:false};
+  const bands=document.getElementById("bands");
+  for(const [f,m,label] of BANDS){
+    const c=document.createElement("button");c.className="chip";c.textContent=label+" "+f;
+    c.addEventListener("click",()=>{document.getElementById("freq").value=f;setMode(m);syncOpen();});
+    bands.appendChild(c);
+  }
+  document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>{setMode(b.dataset.m);syncOpen();}));
+  document.getElementById("freq").addEventListener("input",syncOpen);
+  document.getElementById("btnAll").addEventListener("click",()=>{for(const r of REGIONS)listenOne(r.id);});
+  document.getElementById("btnStopAll").addEventListener("click",()=>{for(const r of REGIONS)stopOne(r.id);});
+  render();refresh(true);
+  setInterval(()=>refresh(false),60000);
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll("#modeseg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+}
 </script>
 </body>
 </html>
