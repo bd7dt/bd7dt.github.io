@@ -50,6 +50,8 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .scanitem .smode.cw{border-color:var(--amber);color:var(--amber)}
 .scanitem .ss{margin-left:auto;color:var(--muted);font-size:12px}
 .scanempty{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
+#wfCanvas{width:100%;height:160px;border-radius:10px;margin-top:10px;background:#000;cursor:pointer;display:block}
+.cwtext{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.6;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;min-height:48px;word-break:break-all;white-space:pre-wrap}
 .cards{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -139,6 +141,28 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
   </div>
 
+  <div class="panel" id="wfPanel">
+    <div class="scanhead">
+      <span class="stitle">瀑布图</span>
+      <span class="followhint" id="wfInfo"></span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnWfZoomOut">－ 缩小</button>
+      <button class="chip" id="btnWfZoomIn">＋ 放大</button>
+    </div>
+    <canvas id="wfCanvas" width="1024" height="160"></canvas>
+    <div class="hint">点瀑布图任意位置直接调谐到该频率（瀑布图跟随正在听的台）</div>
+  </div>
+
+  <div class="panel" id="cwPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle">CW 自动解码</span>
+      <span class="followhint" id="cwWpm"></span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnCwClear">清空</button>
+    </div>
+    <div id="cwText" class="cwtext"></div>
+  </div>
+
   <div class="cards" id="cards"></div>
 
   <div class="panel" id="scanPanel" style="display:none">
@@ -152,7 +176,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v3.5 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v3.7 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -284,17 +308,177 @@ function tuneRegion(id){
   const st=state[id];if(!st.ws||st.ws.readyState!==1)return;
   if(st.scanning)return; /* 扫描中的台由扫描逻辑控制，扫完自动跟回 */
   const pb=PB[mode];
-  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+freq().toFixed(3)); /* freq 单位 kHz */
-  st.ws.send("SET compression=0");
+  const sf=(mode==="cw")?freq()-0.55:freq(); /* CW：服务器把载频解调到 DC，须减 550Hz 音调偏移（与原站 UI 一致），页面频率=载频 */
+  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz */
+  st.ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半 */
   st.ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50");
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
 }
-function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);}
+function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
 function tuneStation(st,fKHz,m){
   if(!st.ws||st.ws.readyState!==1)return;
   const pb=PB[m];
-  st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+fKHz.toFixed(3));
+  const sf=(m==="cw")?fKHz-0.55:fKHz; /* CW 音调偏移同 tuneRegion */
+  st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3));
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
+}
+
+/* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
+let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,lastDraw:0};
+const WF_LUT=(()=>{const stops=[[0,0,0],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
+function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
+function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";}
+function wfSendSetup(){
+  if(!wf.ws||wf.ws.readyState!==1)return;
+  wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));
+  wf.ws.send("SET maxdb=0 mindb=-110");
+  wf.ws.send("SET wf_speed=1");
+  wf.ws.send("SET wf_comp=0");
+  wfUpdateInfo();
+}
+function wfRecenter(){if(wf.ws&&wf.ws.readyState===1){wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));wfUpdateInfo();}}
+function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
+function wfConnect(){
+  const id=soloId;
+  if(!id){wfDisconnect();return;}
+  const st=state[id];
+  if(!st||!st.connected){wfDisconnect();return;}
+  const cfg=curCfg(id);
+  if(wf.ws&&wf.key===cfg.key&&wf.ws.readyState<=1)return;
+  wfDisconnect();
+  const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/W/F");
+  ws.binaryType="arraybuffer";wf.ws=ws;wf.key=cfg.key;
+  ws.onopen=()=>{
+    ws.send("SET auth t=kiwi p=#");
+    wfSendSetup();
+    clearInterval(wf.kaTimer);
+    wf.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
+  };
+  ws.onmessage=e=>{if(typeof e.data!=="string")wfHandle(e.data);};
+  ws.onclose=()=>{clearInterval(wf.kaTimer);if(wf.ws===ws){wf.ws=null;wf.key=null;}};
+  ws.onerror=()=>{};
+}
+function wfHandle(data){
+  const buf=new Uint8Array(data);
+  if(buf.length<16+512)return;
+  if(buf[0]!==0x57||buf[1]!==0x2f||buf[2]!==0x46)return; /* "W/F" */
+  const bins=buf.subarray(16,16+1024);
+  if(bins.length<1024)return;
+  /* 噪声底跟踪：每 16 个 bin 采样取 20 分位 */
+  const samp=[];for(let i=0;i<1024;i+=16)samp.push(bins[i]);
+  samp.sort((a,b)=>a-b);
+  const pct=samp[Math.floor(samp.length*0.2)];
+  wf.floor=wf.floor*0.95+pct*0.05;
+  const now=performance.now();
+  if(now-wf.lastDraw<110)return; /* 限帧省电 */
+  wf.lastDraw=now;
+  const cv=document.getElementById("wfCanvas");if(!cv)return;
+  const ctx=cv.getContext("2d");
+  ctx.drawImage(cv,0,1);
+  const row=ctx.createImageData(1024,1);
+  const lo=wf.floor,hi=wf.floor+70;
+  for(let i=0;i<1024;i++){
+    let t=(bins[i]-lo)/(hi-lo);if(t<0)t=0;if(t>1)t=1;
+    const c=WF_LUT[Math.floor(t*255)];
+    row.data[i*4]=c[0];row.data[i*4+1]=c[1];row.data[i*4+2]=c[2];row.data[i*4+3]=255;
+  }
+  ctx.putImageData(row,0,0);
+}
+
+/* ===== CW 自动解码：FFT 音调跟踪（128点FFT+Hann窗，300-800Hz内跟踪峰值bin，自适应电平门限）+ 摩尔斯译码 ===== */
+const MORSE={".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H","..":"I",".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P","--.-":"Q",".-.":"R","...":"S","-":"T","..-":"U","...-":"V",".--":"W","-..-":"X","-.--":"Y","--..":"Z","-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5","-....":"6","--...":"7","---..":"8","----.":"9",".-.-.-":".","--..--":",","..--..":"?","-..-.":"/","-....-":"-","-.--.":"(","-.--.-":")",".-...":"&","---...":":","-.-.-.":";","-...-":"=",".-.-.":"+","..--.-":"_",".-..-.":"\"","...-..-":"$",".--.-.":"@"};
+let cw={on:false,t:0,onAt:0,offAt:0,offReal:0,unit:60,sym:"",text:"",toneBin:null,toneHz:0,lvlS:null,peak:0,floor:0};
+let cwBuf=[];
+const HANN=(()=>{const h=new Float64Array(128);for(let i=0;i<128;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/127);return h;})();
+function fft128(re,im){
+  const n=128;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;
+    for(;j&bit;bit>>=1)j^=bit;
+    j^=bit;
+    if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}
+  }
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len;
+    const wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){
+      let cwr=1,cwi=0;
+      for(let k=0;k<len/2;k++){
+        const ur=re[i+k],ui=im[i+k];
+        const vr=re[i+k+len/2]*cwr-im[i+k+len/2]*cwi;
+        const vi=re[i+k+len/2]*cwi+im[i+k+len/2]*cwr;
+        re[i+k]=ur+vr;im[i+k]=ui+vi;
+        re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;
+        const nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;
+      }
+    }
+  }
+}
+function cwFlushLetter(){
+  if(!cw.sym)return;
+  cw.text+=(MORSE[cw.sym]||"�");
+  cw.sym="";
+  cwRender();
+}
+function cwRender(){
+  const el=document.getElementById("cwText");if(!el)return;
+  el.textContent=cw.text.slice(-600);
+  const w=document.getElementById("cwWpm");if(w)w.textContent="约 "+Math.round(1200/cw.unit)+" WPM"+(cw.toneHz?" · 音调 "+cw.toneHz+" Hz":"");
+}
+function cwFeed(pcm){
+  for(let i=0;i<pcm.length;i++)cwBuf.push(pcm[i]);
+  while(cwBuf.length>=128){
+    cwHop(cwBuf.slice(0,128));
+    cwBuf.splice(0,32);
+  }
+  if(cwBuf.length>12000)cwBuf.splice(0,cwBuf.length-128);
+}
+function cwHop(win){
+  const re=new Float64Array(128),im=new Float64Array(128);
+  for(let i=0;i<128;i++)re[i]=win[i]*HANN[i];
+  fft128(re,im);
+  const mag=new Float64Array(64);
+  for(let i=0;i<64;i++)mag[i]=Math.hypot(re[i],im[i]);
+  /* 300-800Hz 对应 bin 3-9（bin 宽 93.75Hz） */
+  let pk=3,pv=0;
+  for(let b=3;b<=9;b++)if(mag[b]>pv){pv=mag[b];pk=b;}
+  const nb=[];
+  for(let b=2;b<=14;b++)if(Math.abs(b-pk)>1)nb.push(mag[b]);
+  nb.sort((a,b)=>a-b);
+  const noise=nb[Math.floor(nb.length/2)]||1e-6;
+  if(pv>noise*3.5)cw.toneBin=(cw.toneBin==null||pv>noise*8)?pk:Math.round(cw.toneBin*0.8+pk*0.2);
+  const tb=(cw.toneBin==null)?pk:cw.toneBin;
+  const level=Math.max(mag[tb-1]||0,mag[tb],mag[tb+1]||0);
+  cw.toneHz=Math.round(tb*12000/128);
+  cw.lvlS=(cw.lvlS==null)?level:cw.lvlS*0.35+level*0.65;
+  if(cw.peak===0){cw.peak=cw.lvlS;cw.floor=cw.lvlS;}
+  if(cw.lvlS>cw.peak)cw.peak=cw.lvlS;else cw.peak*=0.9995;
+  if(cw.lvlS<cw.floor)cw.floor=cw.lvlS;else cw.floor+=(cw.lvlS-cw.floor)*0.0002;
+  cw.t+=32*1000/12000;
+  /* 自适应门限：峰值/底噪几何中点，动态范围不足 4 倍视为无信号 */
+  let on=cw.on;
+  if(cw.peak>cw.floor*4){
+    const thr=Math.sqrt(cw.peak*cw.floor);
+    if(!cw.on&&cw.lvlS>thr*1.25)on=true;
+    else if(cw.on&&cw.lvlS<thr*0.8)on=false;
+  }else on=false;
+  if(on&&!cw.on){
+    const gap=cw.t-cw.offAt;
+    if(cw.sym&&gap>=2.2*cw.unit)cwFlushLetter();
+    if(gap>=5*cw.unit&&cw.text&&!cw.text.endsWith(" "))cw.text+=" ";
+    cw.on=true;cw.onAt=cw.t;
+  }else if(!on&&cw.on){
+    const dur=Math.max(0,cw.t-cw.onAt-6); /* 补偿 FFT 窗口/平滑的边沿展宽约 6ms */
+    if(dur>=0.4*cw.unit){
+      if(dur<1.8*cw.unit){cw.sym+=".";cw.unit=Math.max(22,Math.min(200,0.8*cw.unit+0.2*dur));}
+      else cw.sym+="-";
+    }
+    cw.on=false;cw.offAt=cw.t;cw.offReal=performance.now();
+  }
+}
+function cwTick(){
+  if(mode!=="cw")return;
+  if(cw.sym&&!cw.on&&performance.now()-cw.offReal>3*cw.unit+150)cwFlushLetter();
 }
 
 /* ===== 波段扫描：用一台非监听台逐步调谐测 S 表，找有信号的频率 ===== */
@@ -394,11 +578,11 @@ function refineNext(){
   const st=state[scan.sid];
   if(!st||!st.connected){finishScan("扫描台断开，已停止");return;}
   const isCw=c.m==="cw";
-  const span=isCw?0.5:1.0,step=isCw?0.1:0.2,dwell=isCw?220:260;
+  const span=isCw?0.4:1.5,step=isCw?0.1:0.25,dwell=isCw?300:340;
   const pts=[];
   for(let f=c.f-span;f<=c.f+span+1e-9;f+=step)pts.push(Math.round(f*100)/100);
   let i=0;const vals=[];
-  st.scanSettle=100;
+  st.scanSettle=120;
   (function sweep(){
     if(!scan||scan.done)return;
     if(i>=pts.length){
@@ -406,7 +590,7 @@ function refineNext(){
         const mx=Math.max.apply(null,vals.map(v=>v.sm));
         const top=vals.filter(v=>v.sm>=mx-1);
         const fc=top.reduce((s,v)=>s+v.f,0)/top.length;
-        let corr=isCw?fc+0.55:(c.m==="lsb"?fc+0.15:fc-0.15);
+        let corr=isCw?fc:(c.m==="lsb"?fc+0.15:fc-0.15); /* CW 偏移已在调谐时补偿，峰值即载频 */
         c.f=Math.round(corr*20)/20;c.refined=true;
       }
       scan.refIdx++;renderScan();refineNext();return;
@@ -489,8 +673,9 @@ function handleBinary(id,data){
   const flags=buf[3];
   const dv=new DataView(data);
   const sm=dv.getInt16(8,false)/10-127; /* S表原始值在帧头第9-10字节,约dBm */
+  st.smRaw=sm;
   st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
-  if(st.scanning&&Date.now()-st.scanTuneAt>(st.scanSettle||150)){if(st.scanMax==null||st.smeter>st.scanMax)st.scanMax=st.smeter;}
+  if(st.scanning&&Date.now()-st.scanTuneAt>(st.scanSettle||150)){if(st.scanMax==null||st.smRaw>st.scanMax)st.scanMax=st.smRaw;} /* 扫描用原始值，平滑值有滞后会偏峰 */
   let pcm;
   if(flags&0x20)st.adpcm={pred:0,idx:0}; /* 流重启标志 */
   if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(10));}
@@ -504,6 +689,7 @@ function handleBinary(id,data){
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
     st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
     st.queue.push(pcm);st.qlen+=pcm.length;
+    if(id===soloId&&mode==="cw")cwFeed(pcm);
     scheduleAudio(st);
   }
 }
@@ -527,12 +713,14 @@ function connectRegion(id){
     clearInterval(st.kaTimer);
     st.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
     tuneRegion(id);applyGains();updateCard(id);
+    if(id===soloId)wfConnect();
   };
   ws.onmessage=e=>{if(typeof e.data==="string")handleText(id,e.data);else handleBinary(id,e.data);};
   ws.onclose=()=>{
     const was=st.connected||st.connecting;
     clearInterval(st.kaTimer);st.ws=null;st.connected=false;st.connecting=false;st.smeter=null;
     if(was&&!st.intentional){st.msg="连接断开";autoFallback(id,"断线");}
+    if(id===soloId&&!st.connected)wfDisconnect();
     applyGains();updateCard(id);
   };
   ws.onerror=()=>{};
@@ -541,6 +729,7 @@ function connectRegion(id){
 function disconnectRegion(id){
   const st=state[id];
   st.intentional=true;closeWs(id);
+  if(id===soloId)wfDisconnect();
   st.msg="未连接";st.smeter=null;st.level=0;st.queue=[];st.qlen=0;
   applyGains();updateCard(id);
 }
@@ -561,7 +750,7 @@ function swapStation(id){
 }
 
 /* ===== 收听控制 ===== */
-function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);}
+function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);wfConnect();}
 function manualSolo(id){
   if(scan&&scan.sid===id)stopScan();
   const st=state[id];
@@ -718,6 +907,7 @@ function updateMeters(){
 function setMode(m){
   mode=m;
   document.querySelectorAll("#modeseg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  const cp=document.getElementById("cwPanel");if(cp)cp.style.display=(m==="cw")?"block":"none";
 }
 function setModeAndSync(m){setMode(m);tuneAllConnected();for(const r of REGIONS)updateCard(r.id);}
 function modeForFreq(f){
@@ -797,7 +987,19 @@ function init(){
   updateFollowHint();
   refresh();
   setInterval(refresh,60000);
-  setInterval(updateMeters,250);
+  setInterval(()=>{updateMeters();cwTick();},250);
+  document.getElementById("btnWfZoomIn").addEventListener("click",()=>{wf.zoom=Math.min(13,wf.zoom+1);wfRecenter();});
+  document.getElementById("btnWfZoomOut").addEventListener("click",()=>{wf.zoom=Math.max(0,wf.zoom-1);wfRecenter();});
+  document.getElementById("btnCwClear").addEventListener("click",()=>{cw.text="";cw.sym="";cwRender();});
+  document.getElementById("wfCanvas").addEventListener("click",e=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    const ratio=(e.clientX-r.left)/r.width;
+    const f=freq()+(ratio-0.5)*wfSpan();
+    document.getElementById("freq").value=Math.round(f*100)/100;
+    followModeForFreq();tuneAllConnected();
+    for(const rg of REGIONS)updateCard(rg.id);
+  });
+  wfUpdateInfo();
   setInterval(followTick,500);
 }
 </script>
