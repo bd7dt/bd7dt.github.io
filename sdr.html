@@ -117,7 +117,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 const GATE_HASH="42eeebd6f20867fa52fc30722b09b165db8b24904d9c0cf0a6ed2732c320cd96";
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function tryGate(){
-  const u=document.getElementById("gu").value.trim().toUpperCase();
+  const u=document.getElementById("gu").value.trim().toLowerCase();
   const p=document.getElementById("gp").value;
   if(await sha(u+":"+p)===GATE_HASH){sessionStorage.setItem("bd7dt_sdr","1");enter();}
   else{document.getElementById("gateerr").textContent="用户名或密码不对";}
