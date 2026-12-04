@@ -548,6 +548,22 @@
       .backtop { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 1px solid var(--line-bright); background: rgba(10,18,29,.92); color: var(--cyan); font-size: 1.15rem; font-weight: 900; cursor: pointer; transition: border-color .2s; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
       .backtop:hover { border-color: var(--cyan); }
       @media (prefers-reduced-motion: reduce) { .backtop { transition: none; } }
+      /* ===== 排版美化 v2（2026-12-04） ===== */
+      ::selection { background: rgba(77,227,255,.35); color: #fff; }
+      section { padding-top: 3.6rem; }
+      .sec-head { align-items: center; border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, var(--cyan), transparent 55%) 1; padding-bottom: .85rem; margin-bottom: 1.35rem; }
+      .sec-head .idx { background: linear-gradient(135deg, var(--cyan), #2b9fd8); color: #04101e; padding: .3rem .62rem; border-radius: 8px; box-shadow: 0 0 14px rgba(77,227,255,.35); }
+      .sec-head h2 { letter-spacing: .02em; }
+      .card { border-radius: 14px; background: linear-gradient(180deg, rgba(20,38,62,.55), rgba(11,20,32,.78)); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(143,179,217,.07); }
+      .card:hover { border-color: rgba(77,227,255,.45); box-shadow: 0 14px 36px rgba(0,0,0,.45), 0 0 18px rgba(77,227,255,.08); }
+      .card h3 { color: var(--cyan); font-size: 1.05rem; letter-spacing: .03em; margin-bottom: .6rem; }
+      .card p { line-height: 1.75; }
+      .fact-list li { padding: .68rem 0; align-items: baseline; }
+      .fact-list .v { line-height: 1.55; }
+      .log-table th { background: rgba(77,227,255,.06); }
+      .log-table td { padding: .58rem .6rem; }
+      .log-table tbody tr:hover td { background: rgba(77,227,255,.05); }
+
       @media print {
         .nav, .quickbar, .onair-bar, .wf-wrap, .backtop, #scrollProgress { display: none !important; }
       }
