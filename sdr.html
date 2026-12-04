@@ -203,7 +203,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span class="stitle">瀑布图</span>
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
-      <button class="chip on" id="btnWf">瀑布 开</button>
+      <button class="chip" id="btnWf">瀑布 关</button>
       <button class="chip" id="btnWfZoomOut">－ 缩小</button>
       <button class="chip" id="btnWfZoomIn">＋ 放大</button>
     </div>
@@ -266,7 +266,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.23 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.24 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -433,7 +433,7 @@ function tuneStation(st,fKHz,m,pbOverride){
 let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false};
 let wfSpeed=1;
 let trafficBytes=0,trafficT0=Date.now();
-let wfOn=true;
+let wfOn=false;
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
 function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";wfDrawOverlay();}
@@ -1570,6 +1570,7 @@ function init(){
     e.currentTarget.classList.toggle("on",narrowCW);
     tuneAllConnected();
   });
+  if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
   document.getElementById("btnWf").addEventListener("click",e=>{
     wfOn=!wfOn;
     e.currentTarget.textContent=wfOn?"瀑布 开":"瀑布 关";
