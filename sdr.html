@@ -111,7 +111,7 @@ iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border
   <div class="grid" id="cards"></div>
 
   <div class="panel note">
-    说明：四台都是志愿者公开台站。KiwiSDR 每台同时 4–8 人，满员就进不去（状态里会标红）；Twente 是大容量 WebSDR，基本不会满。点「收听」会在新标签页打开该台并自动调到当前频率/模式（同一台重复点会复用同一标签页同步改频）；每台标签页里可单独调音量/静音，想同时听几台就开几台。信号强弱以实际收听为准：同一信号四台对比着听，哪台清楚听哪台。长时间占用请轮换，给其他火腿留位置。备选台：北欧 Julussdalen#1（julussdalen1.proxy.kiwisdr.com:8073）、西欧 PA3HEA Zoetermeer（bwa-lb.entrydns.org:8073）。
+    说明：四台都是志愿者公开台站。KiwiSDR 每台同时 4–8 人，满员就进不去（状态里会标红）；Twente 是大容量 WebSDR，基本不会满。点「收听」会在新标签页打开该台并自动调到当前频率/模式（同一台重复点会复用同一标签页同步改频）；每台标签页里可单独调音量/静音，想同时听几台就开几台。信号强弱以实际收听为准：同一信号四台对比着听，哪台清楚听哪台。长时间占用请轮换，给其他火腿留位置。每区都配了备选台：状态刷新失败会自动换备选，也可手动点「换备选台」。备选：北欧 Julussdalen#1、中欧 DH8WR Rudolstadt、西欧 PA3HEA Zoetermeer、俄罗斯附近 Karelia SW DX（Joensuu）。
   </div>
 </div>
 
@@ -128,14 +128,30 @@ if(sessionStorage.getItem("bd7dt_sdr")==="1")document.getElementById("gate").sty
 
 const NODES=[
  {id:"no",region:"北欧",name:"Julussdalen #2 · Elverum, 挪威",type:"kiwi",base:"http://julussdalen2.proxy.kiwisdr.com:8073",
-  meta:"KiwiSDR 2 · JP51ua · Wellbrook ALA1530LNP（227°/47°）· GPS 锁定"},
+  meta:"KiwiSDR 2 · JP51ua · Wellbrook ALA1530LNP（227°/47°）· GPS 锁定",
+  alt:{name:"Julussdalen #1 · Elverum, 挪威",type:"kiwi",base:"http://julussdalen1.proxy.kiwisdr.com:8073",
+   meta:"KiwiSDR 2 · JP51ua · Wellbrook ALA1530LNP · GPS 锁定"}},
  {id:"de",region:"中欧",name:"DL0ABT · Berlin, 德国",type:"kiwi",base:"http://astw.proxy.kiwisdr.com:8073",
-  meta:"KiwiSDR · JO62RL · 柏林市内台 · GPS 锁定"},
+  meta:"KiwiSDR · JO62RL · 柏林市内台 · GPS 锁定",
+  alt:{name:"DH8WR · Rudolstadt, 德国",type:"kiwi",base:"http://22355.proxy.kiwisdr.com:8073",
+   meta:"KiwiSDR 2 · JO50QR · 80m Delta Loop · GPS 锁定"}},
  {id:"nl",region:"西欧",name:"Twente WebSDR · Enschede, 荷兰",type:"twente",base:"https://websdr.ewi.utwente.nl:8901",
-  meta:"大学大容量 WebSDR · 数百人同时收听 · 延迟低 · 免排队"},
+  meta:"大学大容量 WebSDR · 数百人同时收听 · 延迟低 · 免排队",
+  alt:{name:"PA3HEA · Zoetermeer, 荷兰",type:"kiwi",base:"http://bwa-lb.entrydns.org:8073",
+   meta:"Web-888 · 0–62 MHz · MultiTurn Active Loop · GPS 锁定"}},
  {id:"fi",region:"俄罗斯附近",name:"Kuopio · 芬兰东部",type:"kiwi",base:"http://kiwi-kuo.aprs.fi:8073",
-  meta:"KiwiSDR · KP33pb · Bonito Megaloop FX · 距俄边境约 200 km"},
+  meta:"KiwiSDR · KP33pb · Bonito Megaloop FX · 距俄边境约 200 km",
+  alt:{name:"Karelia SW DX · Joensuu, 芬兰东部",type:"kiwi",base:"http://kareliaswdx.ddns.net:8073",
+   meta:"KiwiSDR · KP20id · 300m 长线天线 · 距俄边境约 70 km"}},
 ];
+function cur(n){return n.useAlt?n.alt:n;}
+function toggleAlt(id){const n=NODES.find(x=>x.id===id);n.useAlt=!n.useAlt;paintCard(n);refreshStatus(false);}
+function paintCard(n){
+  const c=cur(n);
+  document.getElementById("name_"+n.id).textContent=c.name+(n.useAlt?"（备选台）":"");
+  document.getElementById("meta_"+n.id).textContent=c.meta;
+  document.getElementById("alt_"+n.id).textContent=n.useAlt?"↩ 换回主台":"⇄ 换备选台";
+}
 const BANDS=[["160m",1840,"lsb"],["80m",3650,"lsb"],["40m",7150,"lsb"],["20m",14270,"usb"],["15m",21300,"usb"],["10m",28400,"usb"],["UVB-76 4625",4625,"usb"],["WWV 10000",10000,"am"]];
 const wins={}; let statusData={};
 
@@ -144,9 +160,9 @@ function fmode(){return document.getElementById("mode").value;}
 function showMhz(){document.getElementById("mhz").textContent="= "+(fkhz()/1000).toFixed(3)+" MHz";}
 function stepF(d){const el=document.getElementById("freq");el.value=(fkhz()+d);showMhz();}
 function nodeUrl(n){
-  const f=Math.round(fkhz()),m=fmode();
-  if(n.type==="twente")return n.base+"/?tune="+f+(m==="am"?"":m);
-  return n.base+"/?f="+f+"&m="+m;
+  const f=Math.round(fkhz()),m=fmode(),c=cur(n);
+  if(c.type==="twente")return c.base+"/?tune="+f+(m==="am"?"":m);
+  return c.base+"/?f="+f+"&m="+m;
 }
 function listen(id){
   const n=NODES.find(x=>x.id===id);
@@ -169,17 +185,18 @@ function markBtns(){
   });
 }
 async function fetchStatus(n){
-  if(n.type==="twente")return {users:"—",max:"∞",snr:"—",ms:null,full:false};
-  const target=n.base+"/status";
-  const proxies=[u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
-                 u=>"https://corsproxy.io/?url="+encodeURIComponent(u),
-                 u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)];
+  const c=cur(n);
+  if(c.type==="twente")return {users:"—",max:"∞",snr:"—",ms:null,full:false};
+  const target=c.base+"/status";
+  const proxies=[{u:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),json:false},
+                 {u:u=>"https://api.allorigins.win/get?url="+encodeURIComponent(u),json:true},
+                 {u:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),json:false}];
   let txt=null,ms=null,lastErr=null;
   for(const px of proxies){
-    try{const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
-      const r=await fetch(px(target),{signal:ctl.signal});clearTimeout(to);
+    try{const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);
+      const r=await fetch(px.u(target),{signal:ctl.signal});clearTimeout(to);
       if(!r.ok)throw new Error("http "+r.status);
-      txt=await r.text();ms=Math.round(performance.now()-t0);
+      txt=px.json?(await r.json()).contents:await r.text();ms=Math.round(performance.now()-t0);
       if(txt&&txt.includes("users="))break; txt=null;
     }catch(e){lastErr=e;}
   }
@@ -190,9 +207,16 @@ async function fetchStatus(n){
   return {users,max,snr,ms,full:max>0&&users>=max,offline:get("offline")==="yes"};
 }
 async function refreshStatus(manual){
-  await Promise.all(NODES.map(async n=>{
-    try{statusData[n.id]=await fetchStatus(n);}catch(e){statusData[n.id]={err:true};}
-  }));
+  for(const n of NODES){
+    try{statusData[n.id]=await fetchStatus(n);}
+    catch(e){
+      // 刷新失败自动换备选台再试
+      n.useAlt=!n.useAlt;paintCard(n);
+      try{statusData[n.id]=await fetchStatus(n);}
+      catch(e2){statusData[n.id]={err:true};}
+    }
+    await new Promise(r=>setTimeout(r,250));
+  }
   // 推荐：未满员里 (延迟 + 占用惩罚 − 信噪比) 最小
   let best=null,bestScore=1e9;
   NODES.forEach(n=>{const s=statusData[n.id];if(!s||s.err||s.full||s.offline)return;
@@ -212,12 +236,13 @@ function render(){
   document.getElementById("cards").innerHTML=NODES.map(n=>`
    <div class="card" id="card_${n.id}">
     <span class="region">${n.region}</span>
-    <h3>${n.name}</h3>
-    <div class="meta">${n.meta}</div>
+    <h3 id="name_${n.id}">${n.name}</h3>
+    <div class="meta" id="meta_${n.id}">${n.meta}</div>
     <div class="stat" id="stat_${n.id}">状态：加载中…</div>
     <div class="row">
       <button class="primary" id="btn_${n.id}" onclick="listen('${n.id}')">▶ 收听</button>
       <button onclick="stopNode('${n.id}')">⏹ 停止</button>
+      <button id="alt_${n.id}" onclick="toggleAlt('${n.id}')">⇄ 换备选台</button>
       <button onclick="window.open(nodeUrl(NODES.find(x=>x.id==='${n.id}')))↗ 单独打开</button>
     </div>
    </div>`).join("");
