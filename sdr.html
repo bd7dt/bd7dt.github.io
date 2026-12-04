@@ -286,6 +286,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
       <button class="chip" id="btnMd3">三台解码</button>
+      <button class="chip" id="btnIq">IQ解码</button>
     </div>
     <div id="mdList"></div>
     <div id="skimBox"></div>
@@ -316,7 +317,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.43 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.44 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -511,7 +512,7 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-function tuneAllConnected(){probeResetFreq();bandProbeCheck();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
+function tuneAllConnected(){probeResetFreq();bandProbeCheck();if(iq.on)iqRetune();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
 /* 换波段自动测台：新波段上哪个台最好未知，停稳 2 秒后把已连接的区逐个测一遍选最佳 */
 function bandProbeCheck(){
   const b=bandForFreq(freq());
@@ -1002,6 +1003,7 @@ function goertzel256(win,freqHz){
   for(let i=0;i<256;i++){const s0=win[i]*HANN256[i]+coeff*s1-s2;s2=s1;s1=s0;}
   return Math.sqrt(Math.max(s1*s1+s2*s2-coeff*s1*s2,0));
 }
+function mdRfFreqTr(tr){return tr.rfAbs!=null?tr.rfAbs:mdRfFreq(tr.hz);} /* IQ 轨迹自带绝对频率 */
 function mdRfFreq(hz,M){
   if(M&&M.baseFreq!=null)return M.baseFreq+hz/1000; /* 全波段扫描实例：USB 宽通带 */
   const f=freq();
@@ -1077,7 +1079,8 @@ function mdHop(win,M){
   /* 清理：未确认轨迹 2 秒无信号即删，已确认 10 秒 */
   M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
 }
-function mdAllTracks(){ /* 三台解码时合并三台接收机的轨迹；单台时用主实例 */
+function mdAllTracks(){ /* IQ 解码开时用 IQ 轨迹；三台解码时合并三台接收机的轨迹；单台时用主实例 */
+  if(iq.on)return iq.channels;
   if(!md3On)return md.tracks;
   const all=[];
   for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks)all.push(tr);}
@@ -1091,7 +1094,7 @@ function mdRender(){
   if(pileupOn){
     const map=new Map();
     for(const tr of confirmed){
-      const rf=mdRfFreq(tr.hz);
+      const rf=mdRfFreqTr(tr);
       const snr=Math.round(tr.snrDb||0);
       for(const [c,n] of extractCalls(tr.text)){
         let e=map.get(c);
@@ -1111,7 +1114,7 @@ function mdRender(){
   const byCall=new Map(); /* 只显示喊 CQ 的主叫台；同一呼号多台听到时合并为一行（取信噪比最佳的台） */
   for(const tr of confirmed){
     if(!tr.cqCall)continue;
-    const rf=mdRfFreq(tr.hz),snr=Math.round(tr.snrDb||0);
+    const rf=mdRfFreqTr(tr),snr=Math.round(tr.snrDb||0);
     let e=byCall.get(tr.cqCall);
     if(!e){e={call:tr.cqCall,rf,snr,wpm:Math.round(1200/tr.unit),n:0,stations:0};byCall.set(tr.cqCall,e);}
     e.n+=tr.cqN||1;e.stations++;
@@ -1127,6 +1130,156 @@ function mdRender(){
 }
 
 
+
+/* ===== IQ 解码（Skimmer）：FFT 信道化 + 载频检测 + 每载频窄带解码 =====
+   IQ 流只喂解码、监听仍走音频流；±6kHz 全跨度同时解多个 CW 信号。
+   台架验证：cwtest/test-iq-skim.js（同逻辑，载频合并半径 80Hz）。 */
+const IQ_N=2048,IQ_HOPFFT=4096,IQ_MAXCH=12;
+let iq={on:false,ws:null,key:null,center:0,kaTimer:null,bufI:[],bufQ:[],spec:null,fftCnt:0,channels:[],powRing:new Float32Array(2400),powIdx:0,powMed:1e-9,powCnt:0,t:0};
+const IQ_HANN=(()=>{const h=new Float64Array(IQ_N);for(let i=0;i<IQ_N;i++)h[i]=0.5-0.5*Math.cos(2*Math.PI*i/(IQ_N-1));return h;})();
+function iqNewChan(offHz,snr){
+  return {offHz,rfAbs:iq.center+offHz/1000,hz:Math.round(offHz),phase:0,dph:2*Math.PI*offHz/12000,
+    bI:new Float64Array(CW_FIR.length),bQ:new Float64Array(CW_FIR.length),bp:0,cnt:0,
+    core:makeCwCore(5),text:"",unit:60,snrDb:Math.round(snr),hits:1,lastSeen:iq.t,quietSince:0,cqCall:null,cqN:0,_cqLen:0};
+}
+function iqChanPush(ch,I,Q){
+  const cph=Math.cos(ch.phase),sph=Math.sin(ch.phase);
+  ch.bI[ch.bp]=I*cph+Q*sph;ch.bQ[ch.bp]=Q*cph-I*sph;
+  ch.phase+=ch.dph;if(ch.phase>6.283185307)ch.phase-=6.283185307;else if(ch.phase<-6.283185307)ch.phase+=6.283185307;
+  ch.bp=(ch.bp+1)%CW_FIR.length;ch.cnt++;
+  if(ch.cnt%60===0){
+    let si=0,sq=0;const T=CW_FIR.length;
+    for(let k=0;k<T;k++){const idx=(ch.bp-1-k+T*2)%T;si+=CW_FIR[k]*ch.bI[idx];sq+=CW_FIR[k]*ch.bQ[idx];}
+    ch.core.feedMag(Math.hypot(si,sq));
+  }
+}
+function iqDetect(){
+  if(!iq.spec)return;
+  const N=IQ_N,binHz=12000/N;
+  const db=new Float64Array(N);
+  for(let i=0;i<N;i++)db[i]=10*Math.log10(iq.spec[i]+1e-12);
+  const freqOf=k=>(k<N/2?k:k-N)*binHz;
+  const halfWin=Math.round(500/binHz);
+  const floor=new Float64Array(N);
+  for(let k=0;k<N;k+=4){
+    const vals=[];
+    for(let j=-halfWin;j<=halfWin;j+=4)vals.push(db[(k+j+N)%N]);
+    vals.sort((a,b)=>a-b);
+    const med=vals[Math.floor(vals.length/2)];
+    for(let j=0;j<4&&k+j<N;j++)floor[k+j]=med;
+  }
+  const cands=[];
+  for(let k=1;k<N-1;k++){
+    const f=freqOf(k);
+    if(Math.abs(f)>5900||Math.abs(f)<40)continue; /* 跳过 DC 附近（直流毛刺） */
+    if(db[k]>db[k-1]&&db[k]>=db[k+1]&&db[k]-floor[k]>12){
+      const a=db[k-1],b=db[k],c=db[k+1],den=a-2*b+c;
+      const frac=den!==0?Math.max(-0.5,Math.min(0.5,0.5*(a-c)/den)):0;
+      cands.push({freq:f+frac*binHz,snr:db[k]-floor[k]});
+    }
+  }
+  cands.sort((x,y)=>y.snr-x.snr);
+  const picked=[];
+  for(const c of cands){
+    if(picked.some(p=>Math.abs(p.freq-c.freq)<80))continue; /* 80Hz 内同台合并（台架 40Hz 会双检） */
+    picked.push(c);
+    if(picked.length>=IQ_MAXCH)break;
+  }
+  for(const c of picked){
+    let ch=null,best=80;
+    for(const t of iq.channels){const d=Math.abs(t.offHz-c.freq);if(d<best){best=d;ch=t;}}
+    if(!ch&&iq.channels.length<IQ_MAXCH){ch=iqNewChan(c.freq,c.snr);iq.channels.push(ch);}
+    if(ch){
+      ch.offHz=ch.offHz*0.7+c.freq*0.3;ch.dph=2*Math.PI*ch.offHz/12000;
+      ch.rfAbs=iq.center+ch.offHz/1000;ch.hz=Math.round(ch.offHz);
+      ch.snrDb=Math.round(c.snr);ch.hits++;ch.lastSeen=iq.t;
+    }
+  }
+}
+function iqHandleFrame(ab){
+  const u8=new Uint8Array(ab);
+  if(u8.length<24||u8[0]!==0x53||u8[1]!==0x4e||u8[2]!==0x44)return; /* "SND" */
+  const dv=new DataView(ab);
+  const nSamp=(u8.length-20)>>2; /* 10B 头 + 10B GPS 时间戳 + (I,Q) int16 大端交错 */
+  for(let i=0;i<nSamp;i++){
+    let I=dv.getInt16(20+i*4,false)/32768,Q=dv.getInt16(22+i*4,false)/32768;
+    const P=I*I+Q*Q; /* 宽带噪声消隐：功率远超滑动中位数就置零 */
+    iq.powRing[iq.powIdx]=P;iq.powIdx=(iq.powIdx+1)%2400;
+    if(++iq.powCnt>=2400){iq.powCnt=0;const s=Array.from(iq.powRing).sort((a,b)=>a-b);iq.powMed=s[1200]||1e-9;} /* 中位数每 0.2 秒重算一次（变化慢，省算力） */
+    if(P>iq.powMed*40){I=0;Q=0;}
+    iq.bufI.push(I);iq.bufQ.push(Q);
+    for(const ch of iq.channels)iqChanPush(ch,I,Q);
+  }
+  iq.t+=nSamp*1000/12000;
+  while(iq.bufI.length>=IQ_HOPFFT){
+    const re=new Float64Array(IQ_N),im=new Float64Array(IQ_N);
+    for(let i=0;i<IQ_N;i++){re[i]=iq.bufI[i]*IQ_HANN[i];im[i]=iq.bufQ[i]*IQ_HANN[i];}
+    fftN(re,im,IQ_N);
+    if(!iq.spec)iq.spec=new Float64Array(IQ_N);
+    for(let i=0;i<IQ_N;i++){const p=re[i]*re[i]+im[i]*im[i];iq.spec[i]=iq.spec[i]*0.7+p*0.3;}
+    iq.bufI.splice(0,IQ_HOPFFT);iq.bufQ.splice(0,IQ_HOPFFT);
+    iq.fftCnt++;
+    if(iq.fftCnt%3===0)iqDetect(); /* 约 1 秒检一次载频 */
+  }
+  iq.frameCnt=(iq.frameCnt||0)+1;
+  if(iq.frameCnt%10!==0)return; /* 文本/CQ 维护每 10 帧一次（约 0.4 秒），省算力 */
+  for(const ch of iq.channels){
+    ch.text=ch.core.text+ch.core.partial;
+    if(ch.text.length!==ch._cqLen){
+      ch._cqLen=ch.text.length;
+      const cq=extractCqCalls(ch.text);
+      if(cq.size){let best=null,bn=0;for(const [c,n] of cq)if(n>bn){bn=n;best=c;}ch.cqCall=best;ch.cqN=(ch.cqN||0)+bn;}
+    }
+    ch.unit=Math.max(20,ch.core.T+ch.core.B);
+    if(!ch.core.active){if(!ch.quietSince)ch.quietSince=iq.t;}else ch.quietSince=0;
+  }
+  iq.channels=iq.channels.filter(ch=>!(ch.quietSince&&iq.t-ch.quietSince>(ch.hits>=6?10000:3000)));
+}
+function iqConnect(){
+  if(!iq.on||!soloId)return;
+  const st=state[soloId];if(!st||!st.connected)return;
+  const cfg=curCfg(soloId);
+  if(iq.ws&&iq.key===cfg.key&&iq.ws.readyState<=1){iqRetune();return;}
+  iqDisconnect(true);
+  iq.key=cfg.key;iq.center=freq();iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];iq.fftCnt=0;iq.t=0;
+  const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/SND");
+  ws.binaryType="arraybuffer";iq.ws=ws;
+  ws.onopen=()=>{
+    ws.send("SET auth t=kiwi p=#");
+    ws.send("SET mod=iq low_cut=-6000 high_cut=6000 freq="+iq.center.toFixed(3));
+    ws.send("SET agc=0 hang=0 thresh=-100 slope=6 decay=600 manGain=50"); /* IQ 不开 AGC（台架口径） */
+    ws.send("SET compression=0");
+    ws.send("SET AR OK in=12000 out=44100");
+    clearInterval(iq.kaTimer);
+    iq.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
+  };
+  ws.onmessage=e=>{if(typeof e.data!=="string")iqHandleFrame(e.data);};
+  ws.onclose=()=>{clearInterval(iq.kaTimer);if(iq.ws===ws)iq.ws=null;};
+  ws.onerror=()=>{};
+}
+function iqRetune(){
+  if(!iq.on||!iq.ws||iq.ws.readyState!==1)return;
+  const f=freq();
+  if(Math.abs(f-iq.center)<0.001)return;
+  iq.center=f;iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];iq.fftCnt=0;
+  iq.ws.send("SET mod=iq low_cut=-6000 high_cut=6000 freq="+f.toFixed(3));
+}
+function iqDisconnect(keepOn){
+  clearInterval(iq.kaTimer);
+  if(iq.ws){try{iq.ws.close();}catch(e){}iq.ws=null;}
+  iq.key=null;iq.channels=[];iq.spec=null;iq.bufI=[];iq.bufQ=[];
+  if(!keepOn)iq.on=false;
+}
+function toggleIq(){
+  iq.on=!iq.on;
+  const b=document.getElementById("btnIq");
+  b.classList.toggle("on",iq.on);b.textContent=iq.on?"IQ解码 开":"IQ解码";
+  if(iq.on){
+    if(!md.on)document.getElementById("btnMdToggle").click(); /* 顺带开启多信号解码面板 */
+    iqConnect();
+  }else iqDisconnect();
+  mdRender();
+}
 
 /* ===== 完整呼号提取：只认完整呼号（ITU 前缀形 + 数字 + 后缀），可带 /P /M 等 ===== */
 const CALL_CORE="(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9][A-Z]{1,3}(?:\\/[A-Z0-9]{1,4})?";
@@ -1606,6 +1759,7 @@ function connectRegion(id){
     st.kaTimer=setInterval(()=>{if(ws.readyState===1)ws.send("SET keepalive");},5000);
     tuneRegion(id);applyGains();updateCard(id);
     if(id===soloId)wfConnect();
+    if(id===soloId&&iq.on)iqConnect(); /* IQ 跟随正在听的台 */
   };
   ws.onmessage=e=>{if(typeof e.data==="string")handleText(id,e.data);else handleBinary(id,e.data);};
   ws.onclose=()=>{
@@ -1622,6 +1776,7 @@ function disconnectRegion(id){
   const st=state[id];
   st.intentional=true;st.probing=null;st.probeQueue=null;closeWs(id);
   if(id===soloId)wfDisconnect();
+  if(id===soloId&&iq.on)iqDisconnect(true); /* IQ 随 solo 断开，重连时自动恢复 */
   st.msg="未连接";st.smeter=null;st.level=0;st.queue=[];st.qlen=0;
   applyGains();updateCard(id);
 }
@@ -1719,7 +1874,7 @@ function probeTick(){
 }
 
 /* ===== 收听控制 ===== */
-function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);wfConnect();}
+function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);wfConnect();if(iq.on)iqConnect();}
 function manualSolo(id){
   if(scan&&scan.sid===id)stopScan();
   const st=state[id];
@@ -2089,6 +2244,7 @@ function init(){
     }
     mdRender();
   });
+  document.getElementById("btnIq").addEventListener("click",toggleIq);
   document.getElementById("btnSpotToggle").addEventListener("click",e=>{
     spotOn=!spotOn;
     e.currentTarget.textContent=spotOn?"关闭":"开启";
@@ -2101,7 +2257,7 @@ function init(){
     setModeAndSync("cw");
   });
   setInterval(()=>{if(spotOn||md.on||(skim&&!skim.done))fetchSpots();},60000);
-  document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];mdRender();});
+  document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];iq.channels=[];mdRender();});
   document.getElementById("btnPileup").addEventListener("click",e=>{
     pileupOn=!pileupOn;
     e.currentTarget.textContent=pileupOn?"主叫视图 开":"主叫视图";
