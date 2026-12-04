@@ -315,7 +315,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.39 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.40 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -509,7 +509,7 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
+function tuneAllConnected(){probeResetFreq();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
 function tuneStation(st,fKHz,m,pbOverride){
   if(!st.ws||st.ws.readyState!==1)return;
   const pb=pbOverride||pbFor(m);
@@ -1582,13 +1582,14 @@ function connectRegion(id){
 }
 function disconnectRegion(id){
   const st=state[id];
-  st.intentional=true;closeWs(id);
+  st.intentional=true;st.probing=null;st.probeQueue=null;closeWs(id);
   if(id===soloId)wfDisconnect();
   st.msg="未连接";st.smeter=null;st.level=0;st.queue=[];st.qlen=0;
   applyGains();updateCard(id);
 }
 function autoFallback(id,reason){
   const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  if(st.probing){probeFail(id);return;} /* 测台中连不上：走测台的失败处理，不走普通备选 */
   if(r.stations.length<2)return;
   if(st.fallbacks>=2){st.msg="主备台都连不上（"+reason+"）";updateCard(id);return;}
   st.fallbacks++;
@@ -1598,9 +1599,85 @@ function autoFallback(id,reason){
 }
 function swapStation(id){
   const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  st.manualSwapAt=Date.now();st.probing=null;st.probeQueue=null;st.triedIdx={};st.noSigSince=0; /* 手动优先：取消测台、重置无信号计时 */
   st.cur=(st.cur+1)%r.stations.length;
   st.note="已手动切换";
   if(st.connected||st.connecting)connectRegion(id);else updateCard(id);
+}
+
+/* ===== 信号验证选台：在线≠有信号，测过再定 =====
+   触发：本区信噪比持续≈0（10 秒）且别区有明显信号（≥8dB）→ 自动试下一个备选台，
+   测 8 秒比原台好就留、不好切回；每台只试一次，换频率/有信号后重置。
+   「测台」按钮：把本区所有台逐个连上测一遍，留信噪比最好的。 */
+function probeResetFreq(){for(const r of REGIONS){const st=state[r.id];st.triedIdx={};st.noSigSince=0;}}
+function probeNextIdx(id){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  for(let k=1;k<=r.stations.length;k++){const i=(st.cur+k)%r.stations.length;if(i===st.cur)continue;if(st.triedIdx[i])continue;const s=st.stats[i];if(s&&isBadFreq(s))continue;return i;}
+  return -1;
+}
+function startProbe(id,mode){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  if(st.probing||st.scanning)return;
+  if(mode==="all"){
+    st.probeQueue=r.stations.map((_,i)=>i).filter(i=>{const s=st.stats[i];return !(s&&isBadFreq(s));});
+    if(st.probeQueue.length<2){st.note="只有一个台可测";updateCard(id);return;}
+    st.probeResults={};
+    st.probing={mode:"all",prevCur:st.cur,since:Date.now()};
+    probeStep(id);
+  }else{
+    const ni=probeNextIdx(id);if(ni<0){st.lastAutoProbe=Date.now();return;}
+    st.probing={mode:"auto",prevCur:st.cur,prevSnr:snrScore(st),since:Date.now()};
+    st.triedIdx[ni]=1;st.cur=ni;st.note="原台此频率无信号，试备选台…";
+    connectRegion(id);updateCard(id);
+  }
+}
+function probeStep(id){
+  const st=state[id];
+  if(!st.probeQueue||!st.probeQueue.length){probeFinishAll(id);return;}
+  const idx=st.probeQueue.shift();
+  st.probing.curIdx=idx;st.probing.since=Date.now();
+  st.cur=idx;st.note="测台中…（还剩 "+(st.probeQueue.length+1)+" 台）";
+  connectRegion(id);updateCard(id);
+}
+function probeFinishAll(id){
+  const r=REGIONS.find(x=>x.id===id);const st=state[id];
+  let bestI=st.probing?st.probing.prevCur:st.cur,bestV=-Infinity;
+  for(const k in st.probeResults){const v=st.probeResults[k];if(v!=null&&v>bestV){bestV=v;bestI=parseInt(k,10);}}
+  st.probing=null;st.probeQueue=null;st.lastAutoProbe=Date.now();
+  if(bestI!==st.cur||!st.connected){st.cur=bestI;connectRegion(id);}
+  st.note="测台完成："+r.stations[bestI].name.split(" · ")[0]+" 最佳"+(bestV>-Infinity?"（"+Math.round(bestV)+" dB）":"");
+  updateCard(id);
+}
+function probeFail(id){
+  const st=state[id];const p=st.probing;if(!p)return;
+  if(p.mode==="all"){st.probeResults[p.curIdx]=null;probeStep(id);return;}
+  st.probing=null;st.cur=p.prevCur;st.note="备选台连不上，已切回原台";st.lastAutoProbe=Date.now();
+  connectRegion(id);updateCard(id);
+}
+function probeTick(){
+  const now=Date.now();
+  for(const r of REGIONS){
+    const st=state[r.id];const p=st.probing;if(!p)continue;
+    if(!st.connected){if(now-p.since>15000)probeFail(r.id);continue;}
+    const sc=snrScore(st);
+    if(sc==null||now-p.since<8000)continue;
+    if(p.mode==="all"){st.probeResults[p.curIdx]=sc;probeStep(r.id);continue;}
+    st.probing=null;st.lastAutoProbe=now;
+    if(sc>=6||(p.prevSnr!=null&&sc>=p.prevSnr+3)){st.note="已自动换台：原台此频率无信号";st.noSigSince=0;}
+    else{st.cur=p.prevCur;st.note="备选台也不好，已切回原台";connectRegion(r.id);}
+    updateCard(r.id);
+  }
+  let bestOther=-Infinity;
+  for(const r of REGIONS){const st=state[r.id];if(st.connected&&!st.scanning&&!st.probing){const sc=snrScore(st);if(sc!=null&&sc>bestOther)bestOther=sc;}}
+  for(const r of REGIONS){
+    const st=state[r.id];
+    if(!st.connected||st.scanning||st.probing)continue;
+    if(!st.openAt||now-st.openAt<15000)continue;
+    const sc=snrScore(st);
+    if(sc!=null&&sc<2){if(!st.noSigSince)st.noSigSince=now;}
+    else{st.noSigSince=0;if(sc!=null&&sc>=6)st.triedIdx={};continue;}
+    if(now-st.noSigSince>=10000&&bestOther>=8&&now-st.lastAutoProbe>90000&&now-st.manualSwapAt>60000)startProbe(r.id,"auto");
+  }
 }
 
 /* ===== 收听控制 ===== */
@@ -1722,6 +1799,7 @@ function followTick(){
       else followCand={id:best,since:now};
     }else followCand={id:null,since:0};
   }else if(!followOn||now<=followPauseUntil){followCand={id:null,since:0};}
+  probeTick(); /* 信号验证选台：无信号区自动试备选台 */
   for(const r of REGIONS)updateCard(r.id);
   updateFollowHint();
 }
@@ -1739,9 +1817,12 @@ async function fetchStatus(cfg){
   const users=parseInt(get("users"),10),max=parseInt(get("users_max"),10);
   const snrParts=get("snr").split(",").map(Number).filter(x=>!isNaN(x));
   const stt=get("status");
-  return {online:get("offline")!=="yes"&&(stt==="active"||stt==="private"||stt===""),users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max.apply(null,snrParts):null,ms:Math.round(performance.now()-t0)};
+  const bm=get("bands").match(/(\d+)-(\d+)/);
+  return {online:get("offline")!=="yes"&&(stt==="active"||stt==="private"||stt===""),users:isNaN(users)?null:users,max:isNaN(max)?null:max,snr:snrParts.length?Math.max.apply(null,snrParts):null,ms:Math.round(performance.now()-t0),bandLo:bm?parseInt(bm[1],10):null,bandHi:bm?parseInt(bm[2],10):null,ant:get("ant_connected")};
 }
 function isBad(s){return !s||!s.online||(s.users!=null&&s.max!=null&&s.users>=s.max);}
+/* 在线≠能听：天线没接、或台站频率范围不覆盖当前频率，也算坏台 */
+function isBadFreq(s){if(isBad(s))return true;if(s.ant==="0")return true;const f=freq()*1000;if(s.bandLo!=null&&s.bandHi!=null&&(f<s.bandLo||f>s.bandHi))return true;return false;}
 function refresh(){
   let delay=0;
   for(const r of REGIONS){
@@ -1751,7 +1832,7 @@ function refresh(){
       setTimeout(async()=>{
         try{st.stats[idx]=await fetchStatus(cfg);}
         catch(e){st.stats[idx]={failed:true,online:false,users:null,max:null,snr:null,ms:null};}
-        if(!st.connected&&!st.connecting&&isBad(st.stats[st.cur])&&st.stats[1-st.cur]&&!isBad(st.stats[1-st.cur])){st.cur=1-st.cur;st.note="按在线状态自动选台";}
+        if(!st.connected&&!st.connecting&&isBadFreq(st.stats[st.cur])){for(let i=0;i<r.stations.length;i++){if(i!==st.cur&&st.stats[i]&&!isBadFreq(st.stats[i])){st.cur=i;st.note="按在线状态自动选台";break;}}}
         updateCard(r.id);
       },d);
     });
@@ -1775,6 +1856,7 @@ function buildCards(){
         '<button class="listenbtn" data-act="solo" data-id="'+r.id+'">▶ 听这台</button>'+
         '<button class="swapbtn" data-act="conn" data-id="'+r.id+'">连接</button>'+
         '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">⇄ 备选</button>'+
+        '<button class="swapbtn" data-act="probe" data-id="'+r.id+'">🔍 测台</button>'+
       '</div>'+
       '<a class="pagelink" id="page-'+r.id+'" target="_blank" rel="noopener">打开台站页面 ↗</a>';
     wrap.appendChild(card);
@@ -1903,7 +1985,7 @@ let inited=false;
 function init(){
   if(inited){for(const r of REGIONS)updateCard(r.id);refresh();return;}
   inited=true;
-  for(const r of REGIONS)state[r.id]={cur:0,stats:{},ws:null,connected:false,connecting:false,intentional:false,msg:"未连接",note:"",sampleRate:12000,smeter:null,level:0,gain:null,queue:[],qlen:0,nextTime:0,adpcm:{pred:0,idx:0},kaTimer:null,fallbacks:0};
+  for(const r of REGIONS)state[r.id]={cur:0,stats:{},ws:null,connected:false,connecting:false,intentional:false,msg:"未连接",note:"",sampleRate:12000,smeter:null,level:0,gain:null,queue:[],qlen:0,nextTime:0,adpcm:{pred:0,idx:0},kaTimer:null,fallbacks:0,noSigSince:0,lastAutoProbe:0,manualSwapAt:0,probing:null,probeQueue:null,probeResults:null,triedIdx:{}};
   buildCards();
   const bands=document.getElementById("bands");
   for(const [f,m,label] of BANDS){
@@ -1943,6 +2025,7 @@ function init(){
     if(act==="solo")manualSolo(id);
     else if(act==="conn"){const st=state[id];(st.connected||st.connecting)?disconnectRegion(id):connectRegion(id);}
     else if(act==="swap")swapStation(id);
+    else if(act==="probe")startProbe(id,"all");
   });
   for(const r of REGIONS)updateCard(r.id);
   updateFollowHint();
