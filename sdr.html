@@ -39,6 +39,17 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .followrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .followhint{color:var(--muted);font-size:12px}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+.scanhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scanhead .stitle{font-weight:700;color:var(--cyan);font-size:15px}
+.scanhead .spacer{flex:1}
+.scanresults{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.scanitem{display:flex;align-items:center;gap:10px;background:#0a1a2e;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;width:100%;color:var(--text)}
+.scanitem:active{border-color:var(--cyan)}
+.scanitem .sf{font-size:16px;font-weight:700;min-width:92px}
+.scanitem .smode{font-size:11px;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;padding:2px 8px}
+.scanitem .smode.cw{border-color:var(--amber);color:var(--amber)}
+.scanitem .ss{margin-left:auto;color:var(--muted);font-size:12px}
+.scanempty{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
 .cards{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -130,7 +141,18 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 
   <div class="cards" id="cards"></div>
 
-  <div class="keysline">v3.2 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="panel" id="scanPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle" id="scanTitle">波段扫描</span>
+      <span class="followhint" id="scanProg"></span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnRescan">重新扫描</button>
+      <button class="chip" id="btnScanStop">停止</button>
+    </div>
+    <div class="scanresults" id="scanResults"></div>
+  </div>
+
+  <div class="keysline">v3.3 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -260,6 +282,7 @@ function decodeAdpcm(st,data){
 /* ===== KiwiSDR 连接 ===== */
 function tuneRegion(id){
   const st=state[id];if(!st.ws||st.ws.readyState!==1)return;
+  if(st.scanning)return; /* 扫描中的台由扫描逻辑控制，扫完自动跟回 */
   const pb=PB[mode];
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+freq().toFixed(3)); /* freq 单位 kHz */
   st.ws.send("SET compression=0");
@@ -267,6 +290,135 @@ function tuneRegion(id){
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
 }
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);}
+function tuneStation(st,fKHz,m){
+  if(!st.ws||st.ws.readyState!==1)return;
+  const pb=PB[m];
+  st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+fKHz.toFixed(3));
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
+}
+
+/* ===== 波段扫描：用一台非监听台逐步调谐测 S 表，找有信号的频率 ===== */
+const BANDSEG=[
+  {name:"160米",cw:[1800,1843],phone:[1843,2000],pm:"lsb"},
+  {name:"80米",cw:[3500,3600],phone:[3600,4000],pm:"lsb"},
+  {name:"40米",cw:[7000,7125],phone:[7125,7300],pm:"lsb"},
+  {name:"30米",cw:[10100,10150],phone:null,pm:null},
+  {name:"20米",cw:[14000,14150],phone:[14150,14350],pm:"usb"},
+  {name:"17米",cw:[18068,18110],phone:[18110,18168],pm:"usb"},
+  {name:"15米",cw:[21000,21200],phone:[21200,21450],pm:"usb"},
+  {name:"12米",cw:[24890,24930],phone:[24930,24990],pm:"usb"},
+  {name:"10米",cw:[28000,28300],phone:[28300,29700],pm:"usb"}
+];
+function bandForFreq(f){
+  for(const b of BANDSEG){
+    if(f>=b.cw[0]&&f<b.cw[1])return b;
+    if(b.phone&&f>=b.phone[0]&&f<b.phone[1])return b;
+  }
+  return null;
+}
+let scan=null;
+function scanStationPick(){
+  for(const r of REGIONS){const st=state[r.id];if(st.connected&&r.id!==soloId)return r.id;}
+  for(const r of REGIONS){const st=state[r.id];if(st.connected)return r.id;}
+  return null;
+}
+function maybeStartScan(f){
+  const band=bandForFreq(f);
+  if(!band)return;
+  if(scan&&!scan.done&&scan.band===band)return; /* 同波段已在扫 */
+  startScan(band);
+}
+function startScan(band){
+  const sid=scanStationPick();
+  const panel=document.getElementById("scanPanel");
+  panel.style.display="block";
+  if(!sid){
+    document.getElementById("scanTitle").textContent="波段扫描 · "+band.name;
+    document.getElementById("scanProg").textContent="先点「一键接收」连上台站再扫描";
+    document.getElementById("scanResults").innerHTML="";
+    return;
+  }
+  stopScan(true);
+  const steps=[];
+  if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
+  for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
+  const st=state[sid];
+  st.scanning=true;st.scanMax=null;st.scanTuneAt=0;
+  scan={band,sid,steps,idx:0,samples:[],results:[],timer:null,done:false};
+  document.getElementById("scanTitle").textContent="波段扫描 · "+band.name;
+  renderScan();
+  scanStep();
+}
+function scanStep(){
+  if(!scan||scan.done)return;
+  const st=state[scan.sid];
+  if(!st||!st.connected){finishScan("扫描台断开，已停止");return;}
+  if(scan.idx>=scan.steps.length){finishScan(null);return;}
+  const s=scan.steps[scan.idx];
+  st.scanMax=null;st.scanTuneAt=Date.now();
+  tuneStation(st,s.f,s.m);
+  scan.timer=setTimeout(()=>{
+    if(!scan||scan.done)return;
+    const sm=st.scanMax;
+    if(sm!=null){
+      scan.samples.push(sm);
+      const floor=scanFloor();
+      if(floor!=null&&sm>=floor+6)addScanResult(s.f,s.m,sm);
+    }
+    scan.idx++;
+    renderScan();
+    scanStep();
+  },s.dwell);
+}
+function scanFloor(){
+  if(!scan||scan.samples.length<8)return null;
+  const a=[...scan.samples].sort((x,y)=>x-y);
+  return a[Math.floor(a.length*0.3)];
+}
+function addScanResult(f,m,sm){
+  const last=scan.results[scan.results.length-1];
+  if(last&&last.m===m&&Math.abs(f-last.f)<=2){if(sm>last.sm){last.f=f;last.sm=sm;}return;}
+  scan.results.push({f,m,sm});
+}
+function finishScan(note){
+  if(!scan)return;
+  const st=state[scan.sid];
+  if(st){st.scanning=false;st.scanMax=null;if(st.connected)tuneRegion(scan.sid);}
+  scan.done=true;
+  document.getElementById("scanProg").textContent=note||("扫描完成 · 共找到 "+scan.results.length+" 个信号（点一条直接跳过去听）");
+  renderScan();
+}
+function stopScan(silent){
+  if(!scan)return;
+  if(scan.timer)clearTimeout(scan.timer);
+  const st=state[scan.sid];
+  if(st){st.scanning=false;st.scanMax=null;if(st.connected&&!silent)tuneRegion(scan.sid);}
+  scan=null;
+}
+function renderScan(){
+  if(!scan)return;
+  const prog=document.getElementById("scanProg");
+  if(!scan.done){
+    const s=scan.steps[Math.min(scan.idx,scan.steps.length-1)];
+    const pct=Math.round(scan.idx/scan.steps.length*100);
+    prog.textContent="正在扫 "+(s?s.f:"")+" kHz · "+pct+"% · 已找到 "+scan.results.length+" 个信号";
+  }
+  const box=document.getElementById("scanResults");
+  if(!scan.results.length){box.innerHTML='<div class="scanempty">正在寻找有信号的频率…</div>';return;}
+  const sorted=[...scan.results].sort((a,b)=>a.f-b.f);
+  box.innerHTML="";
+  for(const r of sorted){
+    const b=document.createElement("button");b.className="scanitem";
+    b.innerHTML='<span class="sf">'+r.f.toFixed(1)+'</span><span class="smode'+(r.m==="cw"?" cw":"")+'">'+r.m.toUpperCase()+'</span><span class="ss">'+Math.round(r.sm)+' dBm</span>';
+    b.addEventListener("click",()=>{
+      document.getElementById("freq").value=r.f;
+      setMode(r.m);
+      tuneAllConnected();
+      for(const rg of REGIONS)updateCard(rg.id);
+    });
+    box.appendChild(b);
+  }
+}
 function handleText(id,msg){
   const st=state[id];
   if(msg.indexOf("sample_rate=")>=0){
@@ -289,6 +441,7 @@ function handleBinary(id,data){
   const dv=new DataView(data);
   const sm=dv.getInt16(8,false)/10-127; /* S表原始值在帧头第9-10字节,约dBm */
   st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
+  if(st.scanning&&Date.now()-st.scanTuneAt>150){if(st.scanMax==null||st.smeter>st.scanMax)st.scanMax=st.smeter;}
   let pcm;
   if(flags&0x20)st.adpcm={pred:0,idx:0}; /* 流重启标志 */
   if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(10));}
@@ -361,6 +514,7 @@ function swapStation(id){
 /* ===== 收听控制 ===== */
 function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);}
 function manualSolo(id){
+  if(scan&&scan.sid===id)stopScan();
   const st=state[id];
   if(!st.connected&&!st.connecting)connectRegion(id);
   setSolo(id);
@@ -372,7 +526,7 @@ function startAll(){
   for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
   if(!soloId)setSolo("west");
 }
-function stopAll(){for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
+function stopAll(){stopScan(true);for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
 function toggleAll(){
   const any=REGIONS.some(r=>state[r.id].connected||state[r.id].connecting);
   if(any)stopAll();else startAll();
@@ -401,7 +555,7 @@ function updateFollowHint(){
 function followTick(){
   const now=Date.now();
   let best=null,bestV=-Infinity;
-  for(const r of REGIONS){const st=state[r.id];if(st.connected&&st.smeter!=null&&st.smeter>bestV){bestV=st.smeter;best=r.id;}}
+  for(const r of REGIONS){const st=state[r.id];if(st.connected&&!st.scanning&&st.smeter!=null&&st.smeter>bestV){bestV=st.smeter;best=r.id;}}
   bestId=best;
   if(followOn&&best&&soloId&&best!==soloId&&now>followPauseUntil){
     const cur=state[soloId];
@@ -576,7 +730,9 @@ function init(){
   }
   document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>setModeAndSync(b.dataset.m)));
   let freqTimer=null;
-  document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
+  document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);maybeStartScan(freq());},400);});
+  document.getElementById("btnScanStop").addEventListener("click",()=>{if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
+  document.getElementById("btnRescan").addEventListener("click",()=>{const b=bandForFreq(freq());if(b)startScan(b);});
   document.getElementById("btnAll").addEventListener("click",startAll);
   document.getElementById("btnStopAll").addEventListener("click",stopAll);
   document.getElementById("btnFollow").addEventListener("click",toggleFollow);
