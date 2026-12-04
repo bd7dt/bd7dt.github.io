@@ -315,7 +315,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.37 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.38 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -378,8 +378,38 @@ function ensureAudio(){
     comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=0.003;comp.release.value=0.25;comp.knee.value=0;
     masterGain.connect(comp);comp.connect(actx.destination);
     for(const r of REGIONS){const g=actx.createGain();g.gain.value=0;g.connect(masterGain);state[r.id].gain=g;}
+    setupPhoneAudio();
   }
   if(actx.state==="suspended")actx.resume();
+}
+/* ===== 手机后台播放：audioSession playback + 屏幕常亮 + 锁屏控制 ===== */
+let wakeLockObj=null;
+function msUpdate(){
+  if(!("mediaSession" in navigator))return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:"BD7DT SDR · "+freq().toFixed(2)+" kHz "+mode.toUpperCase(),artist:"湘野DX俱乐部",album:"KiwiSDR 远程接收"});
+    navigator.mediaSession.playbackState=muted?"paused":"playing";
+  }catch(e){}
+}
+async function acquireWakeLock(){
+  try{ if("wakeLock" in navigator&&document.visibilityState==="visible")wakeLockObj=await navigator.wakeLock.request("screen"); }catch(e){}
+}
+function setupPhoneAudio(){
+  try{ if("audioSession" in navigator)navigator.audioSession.type="playback"; }catch(e){} /* iOS: 后台存活 + 不受静音开关影响 */
+  if("mediaSession" in navigator){
+    try{
+      navigator.mediaSession.setActionHandler("play",()=>{ if(muted)toggleMute(); if(actx&&actx.state==="suspended")actx.resume(); msUpdate(); });
+      navigator.mediaSession.setActionHandler("pause",()=>{ if(!muted)toggleMute(); msUpdate(); });
+    }catch(e){}
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"){
+      if(actx&&actx.state==="suspended")actx.resume(); /* 回到前台自动恢复声音 */
+      acquireWakeLock();
+    }
+  });
+  acquireWakeLock();
+  msUpdate();
 }
 function normGain(st){ /* 每台音量均衡：把每台输出响度拉到同一目标（-20dBFS RMS），切台不跳音量、底噪一致 */
   if(!st||st.loud==null||st.loud<1e-5)return 1;
@@ -479,7 +509,7 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
+function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
 function tuneStation(st,fKHz,m,pbOverride){
   if(!st.ws||st.ws.readyState!==1)return;
   const pb=pbOverride||pbFor(m);
@@ -1605,6 +1635,7 @@ function toggleMute(){
   if(masterGain)masterGain.gain.value=muted?0:1;
   document.getElementById("btnMute").textContent=muted?"🔇 已静音":"🔊 声音开";
   document.getElementById("btnMute").classList.toggle("on",muted);
+  msUpdate();
 }
 function toggleFollow(){
   followOn=!followOn;
