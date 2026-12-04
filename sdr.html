@@ -224,6 +224,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button id="btnEco" class="chip on">省流量 开</button>
       <button id="btnScan" class="chip">扫描本波段</button>
       <span id="bufInfo" class="followhint"></span>
+      <span id="latInfo" class="followhint"></span>
       <span id="trafficInfo" class="followhint"></span>
     </div>
     <div class="hint">默认省流量：点「一键接收」只连正在听的台、瀑布慢速；关掉「省流量」三台同连可比较跟随。改频率同步跟随；点「扫描本波段」才扫描（不自动扫描）；点卡片「听这台」秒切。</div>
@@ -311,7 +312,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.35 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.36 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1481,6 +1482,7 @@ function handleBinary(id,data){
     for(let i=0;i<n;i++)pcm[i]=dv.getInt16(10+i*2,le)/32768;
   }
   if(pcm.length){
+    if(st.firstFrameMs==null&&st.openAt)st.firstFrameMs=Math.round(performance.now()-st.openAt); /* 连接→首帧音频的时间 */
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
     st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
     if(!st.scanning){ /* 响度估计（1秒窗+慢速EMA）：供每台音量均衡，扫描时频率乱跳不更新 */
@@ -1518,6 +1520,7 @@ function connectRegion(id){
   ws.binaryType="arraybuffer";st.ws=ws;
   ws.onopen=()=>{
     st.connecting=false;st.connected=true;st.msg="已连接";st.fallbacks=0;
+    st.openAt=performance.now();st.firstFrameMs=null; /* 记连接首帧时间，供延迟显示 */
     ws.send("SET auth t=kiwi p=#");
     ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半（只设一次） */
     ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=600 manGain=50"); /* AGC 只设一次，调谐时重发会重置增益 */
@@ -1768,6 +1771,12 @@ function updateCard(id){
   connBtn.textContent=(st.connected||st.connecting)?"断开":"连接";
   document.getElementById("page-"+id).href=cfg.page+"?f="+freq()+"&m="+mode;
 }
+let latRtt=null,latPingAt=0;
+async function latPing(){ /* 测浏览器→中转代理的网络往返时间（no-cors 只计时、不读内容），供实时延迟显示；代理测不到时退回测本站 */
+  const t0=performance.now();
+  try{await fetch("https://sdr-proxy.pages.dev/",{mode:"no-cors",cache:"no-store"});const dt=performance.now()-t0;latRtt=latRtt==null?dt:latRtt*0.7+dt*0.3;return;}catch(e){}
+  try{const t1=performance.now();await fetch(location.href,{method:"HEAD",cache:"no-store"});const dt=performance.now()-t1;latRtt=latRtt==null?dt:latRtt*0.7+dt*0.3;}catch(e){}
+}
 function updateMeters(){
   for(const r of REGIONS){
     const st=state[r.id];const sb=document.getElementById("sbar-"+r.id);if(!sb)continue;
@@ -1778,6 +1787,17 @@ function updateMeters(){
   }
   const bi=document.getElementById("bufInfo");
   if(bi){const st2=soloId?state[soloId]:null;bi.textContent=(actx&&st2&&st2.connected)?("缓冲 "+Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000))+"ms"):"";}
+  const li=document.getElementById("latInfo"); /* 实时延迟：网络往返（实测）+ 音频缓冲（实测）+ 设备输出延迟，合计为估算 */
+  if(li){
+    const st2=soloId?state[soloId]:null;
+    if(actx&&st2&&st2.connected){
+      const bufMs=Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000));
+      const outMs=actx.outputLatency?Math.round(actx.outputLatency*1000):0;
+      const netMs=latRtt!=null?Math.round(latRtt/2):0;
+      li.textContent="延迟约 "+(netMs+bufMs+outMs)+"ms（网络往返 "+(latRtt!=null?Math.round(latRtt)+"ms":"测中…")+" · 缓冲 "+bufMs+"ms"+(st2.firstFrameMs!=null?" · 连接首帧 "+st2.firstFrameMs+"ms":"")+"）";
+    }else li.textContent="";
+    if(Date.now()-latPingAt>4000){latPingAt=Date.now();latPing();}
+  }
   const ti=document.getElementById("trafficInfo");
   if(ti){
     const mb=trafficBytes/1048576, hrs=Math.max((Date.now()-trafficT0)/3600000,1/3600);
