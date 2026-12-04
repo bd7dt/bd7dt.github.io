@@ -176,6 +176,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span class="stitle">CW 多信号解码（比赛）</span>
       <span class="followhint" id="mdHint">USB 宽带下同时解码多个 CW 信号，点一行跳到该信号</span>
       <span class="spacer"></span>
+      <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
     </div>
     <div id="mdList"></div>
@@ -194,7 +195,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.2 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v4.3 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -322,10 +323,16 @@ function decodeAdpcm(st,data){
 }
 
 /* ===== KiwiSDR 连接 ===== */
+let widePB=false;
+function pbFor(m){
+  if(widePB&&m==="usb")return [200,5000];
+  if(widePB&&m==="lsb")return [-5000,-200];
+  return PB[m];
+}
 function tuneRegion(id){
   const st=state[id];if(!st.ws||st.ws.readyState!==1)return;
   if(st.scanning)return; /* 扫描中的台由扫描逻辑控制，扫完自动跟回 */
-  const pb=PB[mode];
+  const pb=pbFor(mode);
   const sf=(mode==="cw")?freq()-0.55:freq(); /* CW：服务器把载频解调到 DC，须减 550Hz 音调偏移（与原站 UI 一致），页面频率=载频 */
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz */
   st.ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半 */
@@ -335,7 +342,7 @@ function tuneRegion(id){
 function tuneAllConnected(){for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();}
 function tuneStation(st,fKHz,m){
   if(!st.ws||st.ws.readyState!==1)return;
-  const pb=PB[m];
+  const pb=pbFor(m);
   const sf=(m==="cw")?fKHz-0.55:fKHz; /* CW 音调偏移同 tuneRegion */
   st.ws.send("SET mod="+m+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3));
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
@@ -353,7 +360,7 @@ function wfDrawOverlay(){
   const span=wfSpan(),c=freq(),start=c-span/2;
   const x=f=>(f-start)/span*1024;
   /* 通带阴影 */
-  const pb=PB[mode];
+  const pb=pbFor(mode);
   let lo,hi;
   if(mode==="cw"){lo=c-0.25;hi=c+0.25;}
   else{lo=c+pb[0]/1000;hi=c+pb[1]/1000;}
@@ -615,19 +622,19 @@ function mdHop(win){
   md.t+=32*1000/12000;
   /* 噪声底：230-2800Hz（bin 5-59）中位数 */
   const band=[];
-  for(let b=10;b<=119;b++)band.push(mag[b]);
+  for(let b=10;b<=205;b++)band.push(mag[b]);
   band.sort((a,b)=>a-b);
   const noise=band[Math.floor(band.length/2)]||1e-6;
   /* 检峰：局部极大 + 高于噪声5倍 + 对±3bin 有突出度（拒旁瓣肩） */
   const peaks=[];
-  for(let b=11;b<=118;b++){
+  for(let b=11;b<=204;b++){
     if(mag[b]>mag[b-1]&&mag[b]>=mag[b+1]&&mag[b]>noise*5&&mag[b]>1.8*(mag[b-4]||0)&&mag[b]>1.8*(mag[b+4]||0))peaks.push(b);
   }
   /* 峰-轨迹关联（最小间隔 3 bin），抛物线插值精化频率 */
   for(const pb of peaks){
     let tr=null,best=4;
     for(const t of md.tracks){const d=Math.abs(t.bin-pb);if(d<best){best=d;tr=t;}}
-    if(!tr&&md.tracks.length<12){tr=mdNewTrack(pb);md.tracks.push(tr);}
+    if(!tr&&md.tracks.length<20){tr=mdNewTrack(pb);md.tracks.push(tr);}
     if(tr){
       tr.bin=Math.round(tr.bin*0.7+pb*0.3);
       const a=mag[pb-1]||0,b=mag[pb],c=mag[pb+1]||0;
@@ -1200,6 +1207,12 @@ function init(){
     md.on=!md.on;md.buf=[];md.tracks=[];
     e.currentTarget.textContent=md.on?"关闭":"开启";
     mdRender();
+  });
+  document.getElementById("btnWidePB").addEventListener("click",e=>{
+    widePB=!widePB;
+    e.currentTarget.textContent=widePB?"宽通带 开":"宽通带 5kHz";
+    e.currentTarget.classList.toggle("on",widePB);
+    tuneAllConnected();
   });
   document.getElementById("mdList").addEventListener("click",e=>{
     const row=e.target.closest(".mdrow");if(!row)return;
