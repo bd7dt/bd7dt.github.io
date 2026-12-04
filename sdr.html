@@ -24,8 +24,10 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .freqrow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:center}
 .freqbox{text-align:center}
+.stepbtns{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.stepbtns .chip{padding:6px 10px;min-height:36px;font-size:13px}
 .freqbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:2px}
-#freq{width:185px;font-size:28px;font-weight:700;text-align:center;background:#04101e;border:1px solid var(--line);border-radius:12px;color:var(--green);padding:7px 6px;font-family:"SF Mono",Consolas,monospace;outline:none}
+#freq{width:200px;font-size:32px;font-weight:700;text-align:center;background:linear-gradient(180deg,#06203a,#04101e);border:1px solid var(--line);border-radius:12px;color:var(--green);padding:8px 6px;font-family:"SF Mono",Consolas,monospace;outline:none;letter-spacing:1px;text-shadow:0 0 12px rgba(82,255,168,.35)}
 #freq:focus{border-color:var(--cyan)}
 .seg{display:flex;background:#04101e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;background:transparent;border:none;color:var(--muted);font-size:15px;font-weight:600;padding:10px 13px;cursor:pointer;min-width:54px}
@@ -42,7 +44,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
 .followhint{color:var(--muted);font-size:12px}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 .scanhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.scanhead .stitle{font-weight:700;color:var(--cyan);font-size:15px}
+.scanhead .stitle{font-weight:700;color:var(--cyan);font-size:15px;border-left:3px solid var(--cyan);padding-left:8px}
 .scanhead .spacer{flex:1}
 .scanresults{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .scanitem{display:flex;align-items:center;gap:10px;background:#0a1a2e;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;width:100%;color:var(--text)}
@@ -142,6 +144,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <div class="freqbox">
         <label>频率 kHz</label>
         <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
+        <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
       </div>
       <div class="freqbox">
         <label>模式</label>
@@ -164,13 +167,15 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
       <button id="btnFav" class="chip">★ 收藏当前频率</button>
-      <button id="btnEco" class="chip">省流量</button>
+      <button id="btnEco" class="chip on">省流量 开</button>
       <button id="btnScan" class="chip">扫描本波段</button>
       <span id="bufInfo" class="followhint"></span>
       <span id="trafficInfo" class="followhint"></span>
     </div>
-    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随；点「扫描本波段」才扫描业余频率内有信号的频率（不自动扫描）；点卡片「听这台」秒切（不断连）。</div>
+    <div class="hint">默认省流量：点「一键接收」只连正在听的台、瀑布慢速；关掉「省流量」三台同连可比较跟随。改频率同步跟随；点「扫描本波段」才扫描（不自动扫描）；点卡片「听这台」秒切。</div>
   </div>
+
+  <div class="cards" id="cards"></div>
 
   <div class="panel" id="wfPanel">
     <div class="scanhead">
@@ -224,8 +229,6 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div id="spotList"></div>
   </div>
 
-  <div class="cards" id="cards"></div>
-
   <div class="panel" id="scanPanel" style="display:none">
     <div class="scanhead">
       <span class="stitle" id="scanTitle">波段扫描</span>
@@ -237,7 +240,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.9 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.10 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -379,7 +382,7 @@ function decodeAdpcm(st,data){
 }
 
 /* ===== KiwiSDR 连接 ===== */
-let widePB=false,narrowCW=false,ecoOn=false;
+let widePB=false,narrowCW=false,ecoOn=true;
 function pbFor(m){
   if(m==="cw"&&narrowCW)return [450,650];
   if(widePB&&m==="usb")return [200,5000];
@@ -407,7 +410,7 @@ function tuneStation(st,fKHz,m,pbOverride){
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
 let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false};
-let wfSpeed=2;
+let wfSpeed=1;
 let trafficBytes=0,trafficT0=Date.now();
 let wfOn=true;
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
@@ -1259,8 +1262,15 @@ function manualSolo(id){
 }
 function startAll(){
   ensureAudio();
+  if(!soloId)soloId="west";
+  if(ecoOn){ /* 省流量：只连正在听的台，保证基本收听 */
+    const st=state[soloId];
+    if(!st.connected&&!st.connecting)connectRegion(soloId);
+    setSolo(soloId);
+    return;
+  }
   for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
-  if(!soloId)setSolo("west");
+  setSolo(soloId);
 }
 function stopAll(){stopScan(true);stopSkim();for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
 function toggleAll(){
@@ -1283,6 +1293,7 @@ function toggleFollow(){
 function updateFollowHint(){
   const el=document.getElementById("followHint");if(!el)return;
   const now=Date.now();
+  if(ecoOn){el.textContent="省流量：只连正在听的台（关掉省流量可三台比较跟随）";return;}
   if(!followOn){el.textContent="纯手动，点哪台听哪台";return;}
   if(now<followPauseUntil){el.textContent="手动优先，自动跟随暂停中（"+Math.ceil((followPauseUntil-now)/1000)+" 秒）";return;}
   if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信号最强："+r.label;}
@@ -1396,7 +1407,7 @@ function updateCard(id){
 function updateMeters(){
   for(const r of REGIONS){
     const st=state[r.id];const sb=document.getElementById("sbar-"+r.id);if(!sb)continue;
-    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm";}
+    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";const sc=snrScore(st);document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm"+(sc!=null?" · +"+Math.round(sc)+"dB":"");}
     else{sb.style.width="0%";document.getElementById("sdb-"+r.id).textContent="— dBm";}
     document.getElementById("lvl-"+r.id).style.width=Math.min(100,st.level*300)+"%";
     if(!st.connected)st.level*=0.7;
@@ -1479,6 +1490,11 @@ function init(){
   document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
   document.getElementById("btnScanStop").addEventListener("click",()=>{if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
   document.getElementById("btnRescan").addEventListener("click",()=>{const b=bandForFreq(freq());if(b)startScan(b);});
+  document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{
+    const inp=document.getElementById("freq");
+    inp.value=(parseFloat(inp.value||0)+parseFloat(b.dataset.step)).toFixed(1);
+    followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);
+  }));
   document.getElementById("btnScan").addEventListener("click",()=>{
     if(scan&&!scan.done){finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");return;}
     const b=bandForFreq(freq());
