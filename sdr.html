@@ -176,7 +176,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v3.7 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v3.9 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -324,19 +324,27 @@ function tuneStation(st,fKHz,m){
 }
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
-let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,lastDraw:0};
-const WF_LUT=(()=>{const stops=[[0,0,0],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
+let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0};
+const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
 function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";}
 function wfSendSetup(){
   if(!wf.ws||wf.ws.readyState!==1)return;
   wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));
   wf.ws.send("SET maxdb=0 mindb=-110");
-  wf.ws.send("SET wf_speed=1");
+  wf.ws.send("SET wf_speed=2");
   wf.ws.send("SET wf_comp=0");
+  wf.setupAt=Date.now();
   wfUpdateInfo();
 }
-function wfRecenter(){if(wf.ws&&wf.ws.readyState===1){wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));wfUpdateInfo();}}
+function wfRecenter(){wfUpdateInfo();if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET zoom="+wf.zoom+" cf="+freq().toFixed(3));}
+function wfWatchdog(){
+  if(!wf.ws||wf.ws.readyState!==1)return;
+  const now=Date.now();
+  if(wf.lastFrameAt&&now-wf.lastFrameAt<9000)return;
+  if(now-wf.setupAt>16000){wfDisconnect();wfConnect();return;}
+  if(now-wf.setupAt>8000)wfSendSetup();
+}
 function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
 function wfConnect(){
   const id=soloId;
@@ -364,11 +372,14 @@ function wfHandle(data){
   if(buf[0]!==0x57||buf[1]!==0x2f||buf[2]!==0x46)return; /* "W/F" */
   const bins=buf.subarray(16,16+1024);
   if(bins.length<1024)return;
-  /* 噪声底跟踪：每 16 个 bin 采样取 20 分位 */
+  wf.lastFrameAt=Date.now();
+  /* 自适应对比：噪声底取 20 分位，天花板取最大值平滑，动态范围至少 25 */
   const samp=[];for(let i=0;i<1024;i+=16)samp.push(bins[i]);
   samp.sort((a,b)=>a-b);
   const pct=samp[Math.floor(samp.length*0.2)];
   wf.floor=wf.floor*0.95+pct*0.05;
+  const mx=samp[samp.length-1];
+  wf.ceil=Math.max(wf.ceil*0.97,mx);
   const now=performance.now();
   if(now-wf.lastDraw<110)return; /* 限帧省电 */
   wf.lastDraw=now;
@@ -376,7 +387,7 @@ function wfHandle(data){
   const ctx=cv.getContext("2d");
   ctx.drawImage(cv,0,1);
   const row=ctx.createImageData(1024,1);
-  const lo=wf.floor,hi=wf.floor+70;
+  const lo=wf.floor,hi=Math.max(wf.floor+25,wf.ceil);
   for(let i=0;i<1024;i++){
     let t=(bins[i]-lo)/(hi-lo);if(t<0)t=0;if(t>1)t=1;
     const c=WF_LUT[Math.floor(t*255)];
@@ -485,7 +496,7 @@ function cwTick(){
 const BANDSEG=[
   {name:"160米",cw:[1800,1843],phone:[1843,2000],pm:"lsb"},
   {name:"80米",cw:[3500,3600],phone:[3600,4000],pm:"lsb"},
-  {name:"60米",cw:null,phone:[5330,5407],pm:"usb"},
+  {name:"60米",cw:null,phone:[5330,5407],pm:"usb",segs:[[5329,5332],[5345,5348],[5351.5,5366.5],[5370,5373],[5402,5405]]}, /* 60米只扫5个信道+新规频段，信道间非业余频段不扫 */
   {name:"40米",cw:[7000,7125],phone:[7125,7300],pm:"lsb"},
   {name:"30米",cw:[10100,10150],phone:null,pm:null},
   {name:"20米",cw:[14000,14150],phone:[14150,14350],pm:"usb"},
@@ -525,7 +536,8 @@ function startScan(band){
   }
   stopScan(true);
   const steps=[];
-  if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
+  if(band.segs){for(const sg of band.segs)for(let f=sg[0];f<sg[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:350});}
+  else if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
   if(band.cw)for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
   const st=state[sid];
   st.scanning=true;st.scanMax=null;st.scanTuneAt=0;
@@ -987,7 +999,7 @@ function init(){
   updateFollowHint();
   refresh();
   setInterval(refresh,60000);
-  setInterval(()=>{updateMeters();cwTick();},250);
+  setInterval(()=>{updateMeters();cwTick();wfWatchdog();},250);
   document.getElementById("btnWfZoomIn").addEventListener("click",()=>{wf.zoom=Math.min(13,wf.zoom+1);wfRecenter();});
   document.getElementById("btnWfZoomOut").addEventListener("click",()=>{wf.zoom=Math.max(0,wf.zoom-1);wfRecenter();});
   document.getElementById("btnCwClear").addEventListener("click",()=>{cw.text="";cw.sym="";cwRender();});
