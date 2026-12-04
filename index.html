@@ -559,21 +559,21 @@
       <div class="nav-inner">
         <a class="nav-brand" href="#top"><span class="dot"></span>湘野DX俱乐部<span class="mono">BD7DT · B7C</span></a>
         <div class="nav-links">
-          <a href="#listen">在线收听</a>
-          <a class="nav-sdr nav-sdr1" href="login.html">📡 俱乐部接收机阵列<b>1</b></a>
-          <a class="nav-sdr nav-sdr2" href="https://bd7dt-sdr.pages.dev/login.html">📡 俱乐部接收机阵列<b>2</b></a>
           <a href="#about">介绍</a>
           <a href="#results">成绩</a>
           <a href="#records">纪录墙</a>
           <a href="#calendar">竞赛日历</a>
           <a href="#logsearch">日志查询</a>
           <a href="#members">成员动态</a>
-          <a href="#gconair">BY在线电台</a>
-          <a href="#propagation">传播预测</a>
           <a href="#dxpeditions">DX 远征</a>
           <a href="#activities">活动</a>
           <a href="#qsl">QSL/联系</a>
           <a href="#guestbook">留言板</a>
+          <a href="#listen">在线收听</a>
+          <a class="nav-sdr nav-sdr1" href="login.html">📡 俱乐部接收机阵列<b>1</b></a>
+          <a class="nav-sdr nav-sdr2" href="https://bd7dt-sdr.pages.dev/login.html">📡 俱乐部接收机阵列<b>2</b></a>
+          <a href="#gconair">BY在线电台</a>
+          <a href="#propagation">传播预测</a>
         </div>
         <div class="lang-switch" role="group" aria-label="Language / 语言">
           <button type="button" data-lang="zh" aria-pressed="true">中文</button>
@@ -630,72 +630,9 @@
       <a class="qb-item next" href="#calendar"><span class="qb-k">Next</span><span class="qb-v" id="qbNext">下一场竞赛</span></a>
     </div>
 
-    <section id="listen">
-      <div class="sec-head rv">
-        <span class="idx">01</span><h2>在线收听 · 14.270 MHz</h2><span class="en">Listen Live · WebSDR / KiwiSDR</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
-      </div>
-      <p class="rv" id="rxDesc" style="margin:0 0 .7rem;color:var(--ink-soft);font-size:.92rem;max-width:56rem">点一台接收机，新窗口打开即调到 14.270 MHz USB，直接收听 20 米波段。接收机由全球爱好者免费共享，满员时换一台即可。</p>
-      <button class="rx-listen-btn rv" type="button" id="rxListenBtn"><span class="rx-play" aria-hidden="true"></span><span id="rxListenBtnText">一键收听 14.270</span></button>
-      <div class="rx-grid" id="rxGrid">
-        <a class="rx-card rv" data-rx="vr2bg" data-loc-key="rx.loc1" href="http://vr2bg.proxy.kiwisdr.com:8073/?f=14270usb" target="_blank" rel="noopener">
-          <span class="rx-call">VR2BG</span>
-          <span class="rx-loc">香港</span>
-          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
-          <span class="rx-freq">14.270 USB ↗</span>
-        </a>
-        <a class="rx-card rv" data-rx="bv7au" data-loc-key="rx.loc2" href="http://bv7au.ddns.net:8073/?f=14270usb" target="_blank" rel="noopener">
-          <span class="rx-call">BV7AU</span>
-          <span class="rx-loc">台湾屏东</span>
-          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
-          <span class="rx-freq">14.270 USB ↗</span>
-        </a>
-        <a class="rx-card rv" data-rx="jj1lib" data-loc-key="rx.loc3" href="http://59.129.216.68:8073/?f=14270usb" target="_blank" rel="noopener">
-          <span class="rx-call">JJ1LIB</span>
-          <span class="rx-loc">日本横滨</span>
-          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
-          <span class="rx-freq">14.270 USB ↗</span>
-        </a>
-        <a class="rx-card rv" data-rx="vnswl" data-loc-key="rx.loc4" href="http://1.54.217.161:8073/?f=14270usb" target="_blank" rel="noopener">
-          <span class="rx-call">VN/SWL</span>
-          <span class="rx-loc">越南河内</span>
-          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
-          <span class="rx-freq">14.270 USB ↗</span>
-        </a>
-        <a class="rx-card rv" data-rx="utwente" data-loc-key="rx.loc5" href="http://websdr.ewi.utwente.nl:8901/?tune=14270usb" target="_blank" rel="noopener">
-          <span class="rx-call">UTwente</span>
-          <span class="rx-loc">荷兰</span>
-          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
-          <span class="rx-freq">14.270 USB ↗</span>
-        </a>
-      </div>
-      <p class="rx-status-line" id="rxStatusLine" hidden></p>
-    </section>
-
-    <div class="stats">
-      <div class="stat rv"><div class="num">8,014,272</div><div class="lbl">历史最佳成绩 · CQ WPX SSB 2023（B7C）</div></div>
-      <div class="stat amber rv"><div class="num">4,849</div><div class="lbl">本站可查 QSO · 两份官方公开日志</div></div>
-      <div class="stat green rv"><div class="num">20</div><div class="lbl">次 CQWW / CQ WPX 完赛记录（2018–2025）· 全部竞赛共 23 次</div></div>
-      <div class="stat rv"><div class="num">12</div><div class="lbl">俱乐部成员 · 长沙 OL67DN</div></div>
-    </div>
-
-    <p class="vstats-cap" style="padding-top:1.4rem">Site Traffic · 访问统计</p>
-    <div class="stats vstats" style="padding-top:.55rem">
-      <div class="stat rv"><div class="num" id="vsTotal">—</div><div class="lbl">累计访问</div></div>
-      <div class="stat amber rv"><div class="num" id="vsVisitors">—</div><div class="lbl">累计访客</div></div>
-      <div class="stat green rv"><div class="num"><span class="odot" aria-hidden="true"></span><span id="vsOnline">—</span></div><div class="lbl">实时在线</div></div>
-    </div>
-
-    <!-- 不蒜子 Busuanzi 官方约定的计数接收区：container/value 两级 span 的 ID
-         必须与官方脚本约定完全一致，且元素要先于脚本存在于页面中，官方脚本
-         才能把 site_pv / site_uv 填进来。接收区本身屏幕外隐藏，数值由页面
-         底部统计脚本读出后展示到上方三张卡。官方脚本紧跟其后以静态标签加载。 -->
-    <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;"><span id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv"></span></span></div>
-    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
-
-    <main id="main">
-      <section id="about">
+    <section id="about">
         <div class="sec-head rv">
-          <span class="idx">02</span><h2>俱乐部介绍</h2><span class="en">About the Club</span>
+          <span class="idx">01</span><h2>俱乐部介绍</h2><span class="en">About the Club</span>
         </div>
         <div class="about-grid">
           <div class="card rv">
@@ -747,7 +684,7 @@
 
       <section id="results">
         <div class="sec-head rv">
-          <span class="idx">03</span><h2>竞赛成绩</h2><span class="en">Contest Results</span>
+          <span class="idx">02</span><h2>竞赛成绩</h2><span class="en">Contest Results</span>
           <span class="note">官方最终成绩 · CQWW / CQ WPX / IARU / JARL · 2026-11-30 核实</span>
         </div>
         <div class="toolbar">
@@ -771,7 +708,7 @@
 
       <section id="records">
         <div class="sec-head rv">
-          <span class="idx">04</span><h2>俱乐部纪录墙</h2><span class="en">Club Records</span>
+          <span class="idx">03</span><h2>俱乐部纪录墙</h2><span class="en">Club Records</span>
           <span class="note">按赛事 + 模式，取本站已核实成绩中的最佳</span>
         </div>
         <div class="records" id="recordList"></div>
@@ -779,7 +716,7 @@
 
       <section id="calendar">
         <div class="sec-head rv">
-          <span class="idx">05</span><h2>竞赛日历与倒计时</h2><span class="en">Contest Calendar</span>
+          <span class="idx">04</span><h2>竞赛日历与倒计时</h2><span class="en">Contest Calendar</span>
           <span class="note">时间均为 UTC · 日历核对于 2026-11-29</span>
         </div>
         <div class="countdown rv">
@@ -808,7 +745,7 @@
 
       <section id="logsearch">
         <div class="sec-head rv">
-          <span class="idx">06</span><h2>日志查询</h2><span class="en">Log Search</span>
+          <span class="idx">05</span><h2>日志查询</h2><span class="en">Log Search</span>
           <span class="note">查你与 B7C / BD7DT 的通联记录</span>
         </div>
         <div class="logbox rv">
@@ -834,7 +771,7 @@
 
       <section id="members">
         <div class="sec-head rv">
-          <span class="idx">07</span><h2>成员与上台动态</h2><span class="en">Members · On Air</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
+          <span class="idx">06</span><h2>成员与上台动态</h2><span class="en">Members · On Air</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
           <span class="note" id="spotNote">正在查询公开 spots 接口…</span>
         </div>
         <div class="toolbar">
@@ -847,71 +784,9 @@
         <p class="empty" id="memberEmpty">没有这个呼号的成员记录。</p>
       </section>
 
-      <section id="gconair">
-        <div class="sec-head rv">
-          <span class="idx">08</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
-          <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
-        </div>
-        <div class="by-cols">
-          <div class="by-col">
-            <div class="by-list rv">
-              <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-spotter">发出 Spot</span><span class="gc-th-utc">UTC 时间</span></div>
-              <div id="gcGrid"></div>
-            </div>
-            <p class="empty" id="gcEmpty"></p>
-            <div class="pager" id="gcPager" hidden></div>
-          </div>
-          <div class="by-col">
-            <h3 class="sp-title rv"><span class="sp-title-t">BY电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
-            <p class="sp-sub rv">BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。</p>
-            <div class="by-list rv">
-              <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
-              <div id="spGrid"></div>
-            </div>
-            <p class="empty" id="spEmpty"></p>
-            <div class="pager" id="spPager" hidden></div>
-          </div>
-        </div>
-        <div class="toolbar rv" style="margin-top:.9rem;margin-bottom:0">
-          <button class="btn ghost" type="button" id="gcRefresh" style="margin-left:auto">刷新</button>
-        </div>
-      </section>
-
-      <section id="propagation">
-        <div class="sec-head rv">
-          <span class="idx">09</span><h2>传播预测</h2><span class="en">Propagation</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
-          <span class="note" id="propNote">正在获取太阳活动数据…</span>
-        </div>
-        <div class="prop-grid">
-          <div class="prop-indices">
-            <div class="prop-idx rv"><div class="num" id="propSfi">—</div><div class="lbl">SFI 太阳辐射通量</div></div>
-            <div class="prop-idx rv"><div class="num" id="propA">—</div><div class="lbl">A 指数 · 地磁活动</div></div>
-            <div class="prop-idx rv"><div class="num" id="propK">—</div><div class="lbl">K 指数 · 地磁扰动</div></div>
-          </div>
-          <div class="card prop-bands rv">
-            <div class="pb-head"><span>波段 · Bands</span><span>白天 Day</span><span>夜间 Night</span></div>
-            <div id="propBands"></div>
-            <p style="margin:.7rem 0 0;color:var(--ink-dim);font-size:.82rem" id="propGeomag">地磁状态：—</p>
-          </div>
-        </div>
-        <div class="card rv" style="margin-top:1rem">
-          <h3 style="margin:0 0 .3rem;font-size:1.02rem;font-weight:900">灰线地图 · Gray Line</h3>
-          <p style="margin:0 0 .8rem;color:var(--ink-soft);font-size:.92rem">实时昼夜分界线（灰线）：沿灰线方向，电离层 D 层吸收消失、F 层仍在反射，是低波段 DX 的黄金窗口。图中暗部为夜晚，橙线为晨昏线，红点为太阳直射点，青点为长沙台站位置；每分钟按当前 UTC 时间重算。</p>
-          <div class="gray-wrap">
-            <img src="assets/world-map.webp" alt="世界地图（等距圆柱投影），其上叠加实时昼夜分界线" loading="lazy" decoding="async" />
-            <canvas id="grayCanvas" width="1280" height="644" aria-hidden="true"></canvas>
-          </div>
-          <div class="gray-meta">
-            <span>当前 UTC <span class="mono" id="grayUtc">—</span></span>
-            <span>太阳直射点 <span class="mono" id="graySun">—</span></span>
-            <span>台站 <span class="mono">长沙 · OL67DN</span></span>
-          </div>
-        </div>
-      </section>
-
       <section id="dxpeditions">
         <div class="sec-head rv">
-          <span class="idx">10</span><h2>DX 远征动态</h2><span class="en">DXpeditions</span>
+          <span class="idx">07</span><h2>DX 远征动态</h2><span class="en">DXpeditions</span>
           <span class="note">数据核对于 2026-11-29</span>
         </div>
 
@@ -935,7 +810,7 @@
 
       <section id="activities">
         <div class="sec-head rv">
-          <span class="idx">11</span><h2>俱乐部活动</h2><span class="en">Activities</span>
+          <span class="idx">08</span><h2>俱乐部活动</h2><span class="en">Activities</span>
           <span class="note">年度固定安排，具体日期以俱乐部通知为准</span>
         </div>
         <div class="acts">
@@ -1431,7 +1306,7 @@
 
       <section id="qsl">
         <div class="sec-head rv">
-          <span class="idx">12</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
+          <span class="idx">09</span><h2>QSL 与联系</h2><span class="en">QSL &amp; Contact</span>
         </div>
         <div class="qsl rv">
           <div>
@@ -1459,7 +1334,7 @@
 
       <section id="guestbook">
         <div class="sec-head rv">
-          <span class="idx">13</span><h2>访客留言板</h2><span class="en">Guestbook</span>
+          <span class="idx">10</span><h2>访客留言板</h2><span class="en">Guestbook</span>
         </div>
         <div class="card rv">
           <p id="guestbookDesc">无需登录，填个名字（可以带呼号）就能留言、回复，欢迎各路电台朋友来坐坐</p>
@@ -1488,7 +1363,132 @@
           </script>
         </div>
       </section>
-    </main>
+    <section id="listen">
+      <div class="sec-head rv">
+        <span class="idx">11</span><h2>在线收听 · 14.270 MHz</h2><span class="en">Listen Live · WebSDR / KiwiSDR</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
+      </div>
+      <p class="rv" id="rxDesc" style="margin:0 0 .7rem;color:var(--ink-soft);font-size:.92rem;max-width:56rem">点一台接收机，新窗口打开即调到 14.270 MHz USB，直接收听 20 米波段。接收机由全球爱好者免费共享，满员时换一台即可。</p>
+      <button class="rx-listen-btn rv" type="button" id="rxListenBtn"><span class="rx-play" aria-hidden="true"></span><span id="rxListenBtnText">一键收听 14.270</span></button>
+      <div class="rx-grid" id="rxGrid">
+        <a class="rx-card rv" data-rx="vr2bg" data-loc-key="rx.loc1" href="http://vr2bg.proxy.kiwisdr.com:8073/?f=14270usb" target="_blank" rel="noopener">
+          <span class="rx-call">VR2BG</span>
+          <span class="rx-loc">香港</span>
+          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
+          <span class="rx-freq">14.270 USB ↗</span>
+        </a>
+        <a class="rx-card rv" data-rx="bv7au" data-loc-key="rx.loc2" href="http://bv7au.ddns.net:8073/?f=14270usb" target="_blank" rel="noopener">
+          <span class="rx-call">BV7AU</span>
+          <span class="rx-loc">台湾屏东</span>
+          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
+          <span class="rx-freq">14.270 USB ↗</span>
+        </a>
+        <a class="rx-card rv" data-rx="jj1lib" data-loc-key="rx.loc3" href="http://59.129.216.68:8073/?f=14270usb" target="_blank" rel="noopener">
+          <span class="rx-call">JJ1LIB</span>
+          <span class="rx-loc">日本横滨</span>
+          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
+          <span class="rx-freq">14.270 USB ↗</span>
+        </a>
+        <a class="rx-card rv" data-rx="vnswl" data-loc-key="rx.loc4" href="http://1.54.217.161:8073/?f=14270usb" target="_blank" rel="noopener">
+          <span class="rx-call">VN/SWL</span>
+          <span class="rx-loc">越南河内</span>
+          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
+          <span class="rx-freq">14.270 USB ↗</span>
+        </a>
+        <a class="rx-card rv" data-rx="utwente" data-loc-key="rx.loc5" href="http://websdr.ewi.utwente.nl:8901/?tune=14270usb" target="_blank" rel="noopener">
+          <span class="rx-call">UTwente</span>
+          <span class="rx-loc">荷兰</span>
+          <span class="rx-badge" data-badge hidden><i aria-hidden="true"></i><span data-badge-text></span></span>
+          <span class="rx-freq">14.270 USB ↗</span>
+        </a>
+      </div>
+      <p class="rx-status-line" id="rxStatusLine" hidden></p>
+    </section>
+
+    <div class="stats">
+      <div class="stat rv"><div class="num">8,014,272</div><div class="lbl">历史最佳成绩 · CQ WPX SSB 2023（B7C）</div></div>
+      <div class="stat amber rv"><div class="num">4,849</div><div class="lbl">本站可查 QSO · 两份官方公开日志</div></div>
+      <div class="stat green rv"><div class="num">20</div><div class="lbl">次 CQWW / CQ WPX 完赛记录（2018–2025）· 全部竞赛共 23 次</div></div>
+      <div class="stat rv"><div class="num">12</div><div class="lbl">俱乐部成员 · 长沙 OL67DN</div></div>
+    </div>
+
+    <p class="vstats-cap" style="padding-top:1.4rem">Site Traffic · 访问统计</p>
+    <div class="stats vstats" style="padding-top:.55rem">
+      <div class="stat rv"><div class="num" id="vsTotal">—</div><div class="lbl">累计访问</div></div>
+      <div class="stat amber rv"><div class="num" id="vsVisitors">—</div><div class="lbl">累计访客</div></div>
+      <div class="stat green rv"><div class="num"><span class="odot" aria-hidden="true"></span><span id="vsOnline">—</span></div><div class="lbl">实时在线</div></div>
+    </div>
+
+    <!-- 不蒜子 Busuanzi 官方约定的计数接收区：container/value 两级 span 的 ID
+         必须与官方脚本约定完全一致，且元素要先于脚本存在于页面中，官方脚本
+         才能把 site_pv / site_uv 填进来。接收区本身屏幕外隐藏，数值由页面
+         底部统计脚本读出后展示到上方三张卡。官方脚本紧跟其后以静态标签加载。 -->
+    <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;"><span id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv"></span></span></div>
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+    <main id="main">
+      <section id="gconair">
+        <div class="sec-head rv">
+          <span class="idx">12</span><h2>BY在线电台</h2><span class="en">BY Stations — On Air Now</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
+          <span class="note" id="gcNote">滚动到此处时自动查询实时 spots…</span>
+        </div>
+        <div class="by-cols">
+          <div class="by-col">
+            <div class="by-list rv">
+              <div class="by-head"><span class="gc-th-call">呼号</span><span class="gc-th-freq">频率 MHz</span><span class="gc-th-spotter">发出 Spot</span><span class="gc-th-utc">UTC 时间</span></div>
+              <div id="gcGrid"></div>
+            </div>
+            <p class="empty" id="gcEmpty"></p>
+            <div class="pager" id="gcPager" hidden></div>
+          </div>
+          <div class="by-col">
+            <h3 class="sp-title rv"><span class="sp-title-t">BY电台发出的 Spot</span><span class="en">Spots Sent by BY Stations</span></h3>
+            <p class="sp-sub rv">BY 电台（大陆 / 香港 / 台湾）给其他电台发的 spot：谁在什么频率、给谁报台，一眼看清。</p>
+            <div class="by-list rv">
+              <div class="sp-head"><span class="sp-th-spotter">发出 Spot</span><span class="sp-th-freq">频率 MHz</span><span class="sp-th-dx">被 Spot 呼号</span><span class="sp-th-utc">UTC 时间</span></div>
+              <div id="spGrid"></div>
+            </div>
+            <p class="empty" id="spEmpty"></p>
+            <div class="pager" id="spPager" hidden></div>
+          </div>
+        </div>
+        <div class="toolbar rv" style="margin-top:.9rem;margin-bottom:0">
+          <button class="btn ghost" type="button" id="gcRefresh" style="margin-left:auto">刷新</button>
+        </div>
+      </section>
+
+      <section id="propagation">
+        <div class="sec-head rv">
+          <span class="idx">13</span><h2>传播预测</h2><span class="en">Propagation</span><span class="live-chip"><i aria-hidden="true"></i>实时 LIVE</span>
+          <span class="note" id="propNote">正在获取太阳活动数据…</span>
+        </div>
+        <div class="prop-grid">
+          <div class="prop-indices">
+            <div class="prop-idx rv"><div class="num" id="propSfi">—</div><div class="lbl">SFI 太阳辐射通量</div></div>
+            <div class="prop-idx rv"><div class="num" id="propA">—</div><div class="lbl">A 指数 · 地磁活动</div></div>
+            <div class="prop-idx rv"><div class="num" id="propK">—</div><div class="lbl">K 指数 · 地磁扰动</div></div>
+          </div>
+          <div class="card prop-bands rv">
+            <div class="pb-head"><span>波段 · Bands</span><span>白天 Day</span><span>夜间 Night</span></div>
+            <div id="propBands"></div>
+            <p style="margin:.7rem 0 0;color:var(--ink-dim);font-size:.82rem" id="propGeomag">地磁状态：—</p>
+          </div>
+        </div>
+        <div class="card rv" style="margin-top:1rem">
+          <h3 style="margin:0 0 .3rem;font-size:1.02rem;font-weight:900">灰线地图 · Gray Line</h3>
+          <p style="margin:0 0 .8rem;color:var(--ink-soft);font-size:.92rem">实时昼夜分界线（灰线）：沿灰线方向，电离层 D 层吸收消失、F 层仍在反射，是低波段 DX 的黄金窗口。图中暗部为夜晚，橙线为晨昏线，红点为太阳直射点，青点为长沙台站位置；每分钟按当前 UTC 时间重算。</p>
+          <div class="gray-wrap">
+            <img src="assets/world-map.webp" alt="世界地图（等距圆柱投影），其上叠加实时昼夜分界线" loading="lazy" decoding="async" />
+            <canvas id="grayCanvas" width="1280" height="644" aria-hidden="true"></canvas>
+          </div>
+          <div class="gray-meta">
+            <span>当前 UTC <span class="mono" id="grayUtc">—</span></span>
+            <span>太阳直射点 <span class="mono" id="graySun">—</span></span>
+            <span>台站 <span class="mono">长沙 · OL67DN</span></span>
+          </div>
+        </div>
+      </section>
+
+      </main>
 
     <footer>
       <div class="foot-inner">
