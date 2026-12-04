@@ -315,7 +315,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.40 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.41 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -519,7 +519,7 @@ function tuneStation(st,fKHz,m,pbOverride){
 }
 
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
-let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false,view:null,kzoom:7,kcf:0,kspan:234.375,lastBins:null,lastKcf:0,lastKspan:0,drawnView:"",lastBandName:null};
+let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false,view:null,kzoom:7,kcf:0,kspan:234.375,lastBins:null,lastKcf:0,lastKspan:0,drawnView:"",lastBandName:null,badUntil:{}};
 let wfSpeed=1;
 let trafficBytes=0,trafficT0=Date.now();
 let wfOn=false;
@@ -561,7 +561,7 @@ function wfComputeView(){ /* 瀑布显示范围：按所选段（全波段/CW段
 function wfUpdateInfo(){
   const v=wf.view||wfComputeView();
   const el=document.getElementById("wfInfo");
-  if(el){const b=bandForFreq(freq());const segName=wfSeg==="cw"?"CW段 ":wfSeg==="ssb"?"SSB段 ":"全波段 ";el.textContent=(b?b.name+" ":"")+segName+v.lo.toFixed(1)+" – "+v.hi.toFixed(1)+" kHz";}
+  if(el){const b=bandForFreq(freq());const segName=wfSeg==="cw"?"CW段 ":wfSeg==="ssb"?"SSB段 ":"全波段 ";let src="";if(wf.regionId&&soloId&&wf.regionId!==soloId&&state[wf.regionId])src=" · 瀑布来自 "+curCfg(wf.regionId).name.split(" · ")[0]+"（本台瀑布忙）";el.textContent=(b?b.name+" ":"")+segName+v.lo.toFixed(1)+" – "+v.hi.toFixed(1)+" kHz"+src;}
   wfDrawOverlay();
 }
 function wfDrawOverlay(){
@@ -605,9 +605,21 @@ function wfWatchdog(){
   if(!wf.ws||wf.ws.readyState!==1)return;
   const now=Date.now();
   const sinceFrame=wf.lastFrameAt?now-wf.lastFrameAt:now-wf.setupAt;
-  if(sinceFrame<9000){wf.fails=0;return;}
+  if(sinceFrame<9000){wf.fails=0;if(wf.key)wf.badUntil[wf.key]=0;return;}
   const info=document.getElementById("wfInfo");
   if(info)info.textContent="瀑布无数据，自动重试中…";
+  /* 连上后一直没帧：多半是该台瀑布通道满（rx8.wf3 只有 3 路）→ 标记忙 2 分钟，换别区瀑布 */
+  if(!wf.lastFrameAt&&now-wf.setupAt>14000){
+    if(wf.key)wf.badUntil[wf.key]=now+120000;
+    const curRegion=wf.regionId;
+    wfDisconnect();
+    const ids=REGIONS.filter(r=>state[r.id].connected).map(r=>r.id);
+    const good=ids.filter(id=>!(wf.badUntil[curCfg(id).key]>now));
+    const pool=good.length?good:ids;
+    if(pool.length){const next=pool[(pool.indexOf(curRegion)+1)%pool.length]||pool[0];wfConnect(next);return;}
+    wfConnect(curRegion);
+    return;
+  }
   if(now-wf.setupAt>16000){
     wf.fails++;
     const curRegion=wf.regionId;
@@ -624,10 +636,16 @@ function wfWatchdog(){
 function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
 function wfConnect(regionId){
   if(!wfOn){wfDisconnect();return;}
-  const id=regionId||soloId;
+  let id=regionId||soloId;
   if(!id){wfDisconnect();return;}
+  const st0=state[id];
+  if(!st0||!st0.connected){wfDisconnect();return;}
+  /* 跟随 solo 时：本台瀑布忙（通道满）就借别区的瀑布显示 */
+  if(!regionId&&wf.badUntil[curCfg(id).key]>Date.now()){
+    const alt=REGIONS.find(r=>r.id!==id&&state[r.id].connected&&!(wf.badUntil[curCfg(r.id).key]>Date.now()));
+    if(alt)id=alt.id;
+  }
   const st=state[id];
-  if(!st||!st.connected){wfDisconnect();return;}
   const cfg=curCfg(id);
   if(wf.ws&&wf.key===cfg.key&&wf.ws.readyState<=1)return;
   wfDisconnect();
