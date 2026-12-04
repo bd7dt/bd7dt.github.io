@@ -249,7 +249,7 @@ function decodeAdpcm(st,data){
 function tuneRegion(id){
   const st=state[id];if(!st.ws||st.ws.readyState!==1)return;
   const pb=PB[mode];
-  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+(freq()/1000).toFixed(6));
+  st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+freq().toFixed(3)); /* freq 单位 kHz */
   st.ws.send("SET compression=0");
   st.ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50");
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;
