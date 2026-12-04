@@ -136,7 +136,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
     </div>
-    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；点卡片「听这台」秒切（不断连）；改频率或模式，三台同步跟随。</div>
+    <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
   </div>
 
   <div class="cards" id="cards"></div>
@@ -152,7 +152,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v3.3 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v3.4 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -301,6 +301,7 @@ function tuneStation(st,fKHz,m){
 const BANDSEG=[
   {name:"160米",cw:[1800,1843],phone:[1843,2000],pm:"lsb"},
   {name:"80米",cw:[3500,3600],phone:[3600,4000],pm:"lsb"},
+  {name:"60米",cw:null,phone:[5330,5407],pm:"usb"},
   {name:"40米",cw:[7000,7125],phone:[7125,7300],pm:"lsb"},
   {name:"30米",cw:[10100,10150],phone:null,pm:null},
   {name:"20米",cw:[14000,14150],phone:[14150,14350],pm:"usb"},
@@ -311,7 +312,7 @@ const BANDSEG=[
 ];
 function bandForFreq(f){
   for(const b of BANDSEG){
-    if(f>=b.cw[0]&&f<b.cw[1])return b;
+    if(b.cw&&f>=b.cw[0]&&f<b.cw[1])return b;
     if(b.phone&&f>=b.phone[0]&&f<b.phone[1])return b;
   }
   return null;
@@ -341,7 +342,7 @@ function startScan(band){
   stopScan(true);
   const steps=[];
   if(band.phone)for(let f=band.phone[0];f<band.phone[1];f+=1)steps.push({f:Math.round(f*10)/10,m:band.pm,dwell:400});
-  for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
+  if(band.cw)for(let f=band.cw[0];f<band.cw[1];f+=0.5)steps.push({f:Math.round(f*10)/10,m:"cw",dwell:320});
   const st=state[sid];
   st.scanning=true;st.scanMax=null;st.scanTuneAt=0;
   scan={band,sid,steps,idx:0,samples:[],results:[],timer:null,done:false};
@@ -675,7 +676,7 @@ function modeForFreq(f){
   /* 按美国业余波段划分自动选模式；波段外返回 null（保持当前模式） */
   const cw=[[1800,1843],[3500,3600],[7000,7125],[10100,10150],[14000,14150],[18068,18110],[21000,21200],[24890,24930],[28000,28300]];
   const lsb=[[1843,2000],[3600,4000],[7125,7300]];
-  const usb=[[14150,14350],[18110,18168],[21200,21450],[24930,24990],[28300,29700]];
+  const usb=[[5330,5407],[14150,14350],[18110,18168],[21200,21450],[24930,24990],[28300,29700]];
   const am=[2500,5000,10000,15000,20000,25000]; /* WWV/WWVH */
   for(const [a,b] of cw)if(f>=a&&f<b)return "cw";
   for(const [a,b] of lsb)if(f>=a&&f<b)return "lsb";
