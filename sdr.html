@@ -166,6 +166,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <button id="btnFav" class="chip">★ 收藏当前频率</button>
       <button id="btnEco" class="chip">省流量</button>
       <span id="bufInfo" class="followhint"></span>
+      <span id="trafficInfo" class="followhint"></span>
     </div>
     <div class="hint">点「一键接收」三台同时连上、音频直接进本页；改频率三台同步跟随，并自动扫描本波段业余频率内有信号的频率；点卡片「听这台」秒切（不断连）。</div>
   </div>
@@ -175,6 +176,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
       <span class="stitle">瀑布图</span>
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
+      <button class="chip on" id="btnWf">瀑布 开</button>
       <button class="chip" id="btnWfZoomOut">－ 缩小</button>
       <button class="chip" id="btnWfZoomIn">＋ 放大</button>
     </div>
@@ -234,7 +236,7 @@ h1{font-size:24px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v4.6 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.7 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -261,15 +263,21 @@ if(sessionStorage.getItem("bd7dt_sdr")==="1"){enter();}
 const REGIONS=[
  {id:"west",label:"西海岸",stations:[
    {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"KFS 全向天线 · 海边电台旧址 · 0–30 MHz",page:"http://69.27.184.58:8073/"},
-   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"}
+   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"},
+   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://173.180.222.46:8073/"},
+   {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR · 0–30 MHz",page:"http://w7pua-2.ddns.net:8073/"}
  ]},
  {id:"central",label:"中部",stations:[
    {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr1.sdrutah.org:8073/"},
-   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"}
+   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"},
+   {key:"ve6jy",name:"VE6JY · Lamont, Alberta 加拿大",meta:"KiwiSDR · 大天线阵 · 0–30 MHz",page:"http://kiwisdr.ve6slp.ca:8073/"},
+   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"}
  ]},
  {id:"east",label:"东海岸",stations:[
    {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR · 0–30 MHz",page:"http://na5b.com:8073/"},
-   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"}
+   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"},
+   {key:"ve2rm",name:"VE2RM · Rigaud, Quebec 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://74.114.21.161:8073/"},
+   {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR · 0–30 MHz",page:"http://sdr.k1vl.com:8073/"}
  ]}
 ];
 const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
@@ -399,6 +407,8 @@ function tuneStation(st,fKHz,m,pbOverride){
 /* ===== 瀑布图：跟随正在听的台，W/F 连接（未压缩+慢速，省流量） ===== */
 let wf={ws:null,key:null,zoom:7,kaTimer:null,floor:110,ceil:180,lastDraw:0,lastFrameAt:0,setupAt:0,regionId:null,fails:0,resent:false};
 let wfSpeed=2;
+let trafficBytes=0,trafficT0=Date.now();
+let wfOn=true;
 const WF_LUT=(()=>{const stops=[[8,8,40],[20,0,60],[0,40,160],[0,140,220],[0,220,180],[60,230,80],[240,220,0],[250,120,0],[255,40,0],[255,255,255]];const lut=[];for(let i=0;i<256;i++){const t=i/255*(stops.length-1);const j=Math.min(stops.length-2,Math.floor(t));const f=t-j;const a=stops[j],b=stops[j+1];lut.push([Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)]);}return lut;})();
 function wfSpan(){return 30000/Math.pow(2,wf.zoom);}
 function wfUpdateInfo(){const s=wfSpan(),c=freq();const el=document.getElementById("wfInfo");if(el)el.textContent=(c-s/2).toFixed(1)+" – "+(c+s/2).toFixed(1)+" kHz";wfDrawOverlay();}
@@ -459,6 +469,7 @@ function wfWatchdog(){
 }
 function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
 function wfConnect(regionId){
+  if(!wfOn){wfDisconnect();return;}
   const id=regionId||soloId;
   if(!id){wfDisconnect();return;}
   const st=state[id];
@@ -480,6 +491,7 @@ function wfConnect(regionId){
   ws.onerror=()=>{};
 }
 function wfHandle(data){
+  trafficBytes+=data.byteLength;
   const buf=new Uint8Array(data);
   if(buf.length<16+512)return;
   if(buf[0]!==0x57||buf[1]!==0x2f||buf[2]!==0x46)return; /* "W/F" */
@@ -1153,6 +1165,7 @@ function handleText(id,msg){
 }
 function handleBinary(id,data){
   const st=state[id];
+  trafficBytes+=data.byteLength;
   const buf=new Uint8Array(data);
   if(buf.length<8)return;
   if(buf[0]===0x4d&&buf[1]===0x53&&buf[2]===0x47){handleText(id,new TextDecoder().decode(buf));return;} /* "MSG" */
@@ -1392,6 +1405,11 @@ function updateMeters(){
   }
   const bi=document.getElementById("bufInfo");
   if(bi){const st2=soloId?state[soloId]:null;bi.textContent=(actx&&st2&&st2.connected)?("缓冲 "+Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000))+"ms"):"";}
+  const ti=document.getElementById("trafficInfo");
+  if(ti){
+    const mb=trafficBytes/1048576, hrs=Math.max((Date.now()-trafficT0)/3600000,1/3600);
+    ti.textContent=trafficBytes>0?("流量 "+mb.toFixed(1)+"MB · 约 "+Math.round(mb/hrs)+"MB/时"):"";
+  }
 }
 
 /* ===== 调谐与快捷键 ===== */
@@ -1509,6 +1527,19 @@ function init(){
     e.currentTarget.textContent=narrowCW?"CW 窄滤波 开":"CW 窄滤波";
     e.currentTarget.classList.toggle("on",narrowCW);
     tuneAllConnected();
+  });
+  document.getElementById("btnWf").addEventListener("click",e=>{
+    wfOn=!wfOn;
+    e.currentTarget.textContent=wfOn?"瀑布 开":"瀑布 关";
+    e.currentTarget.classList.toggle("on",wfOn);
+    if(wfOn)wfConnect();
+    else{
+      wfDisconnect();
+      const cv=document.getElementById("wfCanvas");
+      if(cv){const c=cv.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,cv.width,cv.height);c.fillStyle="#5b7a99";c.font="28px sans-serif";c.textAlign="center";c.fillText("瀑布已关闭（省流量）",cv.width/2,cv.height/2);}
+      const ov=document.getElementById("wfOverlay");
+      if(ov){ov.getContext("2d").clearRect(0,0,ov.width,ov.height);}
+    }
   });
   document.getElementById("btnEco").addEventListener("click",e=>{
     ecoOn=!ecoOn;
