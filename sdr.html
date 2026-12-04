@@ -86,7 +86,7 @@ iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border
 
 <div class="wrap">
   <h1>欧洲远程接收机阵列</h1>
-  <div class="sub">北欧 · 中欧 · 西欧 · 俄罗斯附近 — 四台公开接收机同步调谐，单独静音，同时听几台都行。状态自动刷新，⭐为当前推荐（未满员、信噪比高、延迟低）。</div>
+  <div class="sub">北欧 · 中欧 · 西欧 · 俄罗斯附近 — 四台公开接收机同步调谐，单独静音，同时听几台都行。状态自动刷新，每区自动选在线人数多的台，⭐为当前推荐。</div>
 
   <div class="panel">
     <div class="ctl">
@@ -111,7 +111,7 @@ iframe.player{width:100%;height:520px;border:1px solid var(--line-bright);border
   <div class="grid" id="cards"></div>
 
   <div class="panel note">
-    说明：四台都是志愿者公开台站。KiwiSDR 每台同时 4–8 人，满员就进不去（状态里会标红）；Twente 是大容量 WebSDR，基本不会满。点「收听」会在新标签页打开该台并自动调到当前频率/模式（同一台重复点会复用同一标签页同步改频）；每台标签页里可单独调音量/静音，想同时听几台就开几台。信号强弱以实际收听为准：同一信号四台对比着听，哪台清楚听哪台。长时间占用请轮换，给其他火腿留位置。每区都配了备选台：状态刷新失败会自动换备选，也可手动点「换备选台」。备选：北欧 Julussdalen#1、中欧 DH8WR Rudolstadt、西欧 PA3HEA Zoetermeer、俄罗斯附近 Karelia SW DX（Joensuu）。
+    说明：四台都是志愿者公开台站。KiwiSDR 每台同时 4–8 人，满员就进不去（状态里会标红）；Twente 是大容量 WebSDR，基本不会满。点「收听」会在新标签页打开该台并自动调到当前频率/模式（同一台重复点会复用同一标签页同步改频）；每台标签页里可单独调音量/静音，想同时听几台就开几台。信号强弱以实际收听为准：同一信号四台对比着听，哪台清楚听哪台。长时间占用请轮换，给其他火腿留位置。每区都配了备选台：每次刷新主备都查，自动选在线人数多的（满员或刷新失败自动避开），也可手动点「换备选台」。备选：北欧 Julussdalen#1、中欧 DH8WR Rudolstadt、西欧 PA3HEA Zoetermeer、俄罗斯附近 Karelia SW DX（Joensuu）。
   </div>
 </div>
 
@@ -184,8 +184,8 @@ function markBtns(){
     b.classList.toggle("on",open);
   });
 }
-async function fetchStatus(n){
-  const c=cur(n);
+async function fetchStatus(n){return fetchCfg(cur(n));}
+async function fetchCfg(c){
   if(c.type==="twente")return {users:"—",max:"∞",snr:"—",ms:null,full:false};
   const target=c.base+"/status";
   const proxies=[{u:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),json:false},
@@ -208,20 +208,31 @@ async function fetchStatus(n){
 }
 async function refreshStatus(manual){
   for(const n of NODES){
-    try{statusData[n.id]=await fetchStatus(n);}
-    catch(e){
-      // 刷新失败自动换备选台再试
-      n.useAlt=!n.useAlt;paintCard(n);
-      try{statusData[n.id]=await fetchStatus(n);}
-      catch(e2){statusData[n.id]={err:true};}
+    // 主备两台都查，选在线人数多的（满员/离线/失败的除外）
+    const cands=[];
+    for(const useAlt of [false,true]){
+      const cfg=useAlt?n.alt:n;
+      if(cfg.type==="twente"){cands.push({useAlt,s:{users:"—",max:"∞",snr:"—",ms:null,full:false}});continue;}
+      try{cands.push({useAlt,s:await fetchCfg(cfg)});}catch(e){cands.push({useAlt,s:{err:true}});}
+      await new Promise(r=>setTimeout(r,200));
     }
-    await new Promise(r=>setTimeout(r,250));
+    const usable=cands.filter(c=>!c.s.err&&!c.s.offline&&!c.s.full);
+    let pick=null;
+    if(usable.length){
+      usable.sort((a,b)=>((parseFloat(b.s.users)||0)-(parseFloat(a.s.users)||0))||((parseFloat(b.s.snr)||0)-(parseFloat(a.s.snr)||0)));
+      pick=usable[0];
+    }else{
+      pick=cands.find(c=>!c.s.err)||cands[0];
+    }
+    if(pick.useAlt!==!!n.useAlt){n.useAlt=pick.useAlt;paintCard(n);}
+    statusData[n.id]=pick.s;
+    await new Promise(r=>setTimeout(r,200));
   }
-  // 推荐：未满员里 (延迟 + 占用惩罚 − 信噪比) 最小
-  let best=null,bestScore=1e9;
+  // 推荐：未满员里优先在线人数多，其次信噪比高、延迟低
+  let best=null,bestScore=-1e9;
   NODES.forEach(n=>{const s=statusData[n.id];if(!s||s.err||s.full||s.offline)return;
-    const score=(s.ms==null?300:s.ms)+((s.max&&s.max!=="∞")?(s.users/s.max)*400:0)-(parseFloat(s.snr)||0)*10;
-    if(score<bestScore){bestScore=score;best=n.id;}});
+    const score=(parseFloat(s.users)||0)*100+(parseFloat(s.snr)||0)*10-(s.ms==null?300:s.ms);
+    if(score>bestScore){bestScore=score;best=n.id;}});
   NODES.forEach(n=>{
     const el=document.getElementById("stat_"+n.id),card=document.getElementById("card_"+n.id);
     const s=statusData[n.id];
