@@ -152,7 +152,7 @@ h1{font-size:30px;text-align:center;background:linear-gradient(90deg,var(--cyan)
     <div class="scanresults" id="scanResults"></div>
   </div>
 
-  <div class="keysline">v3.4 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
+  <div class="keysline">v3.5 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随</div>
 </div>
 
 <script>
@@ -354,7 +354,7 @@ function scanStep(){
   if(!scan||scan.done)return;
   const st=state[scan.sid];
   if(!st||!st.connected){finishScan("扫描台断开，已停止");return;}
-  if(scan.idx>=scan.steps.length){finishScan(null);return;}
+  if(scan.idx>=scan.steps.length){startRefine();return;}
   const s=scan.steps[scan.idx];
   st.scanMax=null;st.scanTuneAt=Date.now();
   tuneStation(st,s.f,s.m);
@@ -381,8 +381,52 @@ function addScanResult(f,m,sm){
   if(last&&last.m===m&&Math.abs(f-last.f)<=2){if(sm>last.sm){last.f=f;last.sm=sm;}return;}
   scan.results.push({f,m,sm});
 }
+function startRefine(){
+  if(!scan)return;
+  scan.phase="refine";scan.refIdx=0;
+  renderScan();
+  refineNext();
+}
+function refineNext(){
+  if(!scan||scan.done)return;
+  if(scan.refIdx>=scan.results.length){finishScan(null);return;}
+  const c=scan.results[scan.refIdx];
+  const st=state[scan.sid];
+  if(!st||!st.connected){finishScan("扫描台断开，已停止");return;}
+  const isCw=c.m==="cw";
+  const span=isCw?0.5:1.0,step=isCw?0.1:0.2,dwell=isCw?220:260;
+  const pts=[];
+  for(let f=c.f-span;f<=c.f+span+1e-9;f+=step)pts.push(Math.round(f*100)/100);
+  let i=0;const vals=[];
+  st.scanSettle=100;
+  (function sweep(){
+    if(!scan||scan.done)return;
+    if(i>=pts.length){
+      if(vals.length){
+        const mx=Math.max.apply(null,vals.map(v=>v.sm));
+        const top=vals.filter(v=>v.sm>=mx-1);
+        const fc=top.reduce((s,v)=>s+v.f,0)/top.length;
+        let corr=isCw?fc+0.55:(c.m==="lsb"?fc+0.15:fc-0.15);
+        c.f=Math.round(corr*20)/20;c.refined=true;
+      }
+      scan.refIdx++;renderScan();refineNext();return;
+    }
+    st.scanMax=null;st.scanTuneAt=Date.now();
+    tuneStation(st,pts[i],c.m);
+    scan.timer=setTimeout(()=>{if(st.scanMax!=null)vals.push({f:pts[i],sm:st.scanMax});i++;sweep();},dwell);
+  })();
+}
 function finishScan(note){
   if(!scan)return;
+  /* 精定位后去重：同模式 0.3kHz 内只留最强 */
+  scan.results.sort((a,b)=>a.f-b.f);
+  const merged=[];
+  for(const r of scan.results){
+    const last=merged[merged.length-1];
+    if(last&&last.m===r.m&&Math.abs(r.f-last.f)<=0.3){if(r.sm>last.sm)merged[merged.length-1]=r;}
+    else merged.push(r);
+  }
+  scan.results=merged;
   const st=state[scan.sid];
   if(st){st.scanning=false;st.scanMax=null;if(st.connected)tuneRegion(scan.sid);}
   scan.done=true;
@@ -400,9 +444,13 @@ function renderScan(){
   if(!scan)return;
   const prog=document.getElementById("scanProg");
   if(!scan.done){
-    const s=scan.steps[Math.min(scan.idx,scan.steps.length-1)];
-    const pct=Math.round(scan.idx/scan.steps.length*100);
-    prog.textContent="正在扫 "+(s?s.f:"")+" kHz · "+pct+"% · 已找到 "+scan.results.length+" 个信号";
+    if(scan.phase==="refine"){
+      prog.textContent="正在精确定位 "+Math.min(scan.refIdx+1,scan.results.length)+"/"+scan.results.length+"…";
+    }else{
+      const s=scan.steps[Math.min(scan.idx,scan.steps.length-1)];
+      const pct=Math.round(scan.idx/scan.steps.length*100);
+      prog.textContent="正在扫 "+(s?s.f:"")+" kHz · "+pct+"% · 已找到 "+scan.results.length+" 个信号";
+    }
   }
   const box=document.getElementById("scanResults");
   if(!scan.results.length){box.innerHTML='<div class="scanempty">正在寻找有信号的频率…</div>';return;}
@@ -410,7 +458,7 @@ function renderScan(){
   box.innerHTML="";
   for(const r of sorted){
     const b=document.createElement("button");b.className="scanitem";
-    b.innerHTML='<span class="sf">'+r.f.toFixed(1)+'</span><span class="smode'+(r.m==="cw"?" cw":"")+'">'+r.m.toUpperCase()+'</span><span class="ss">'+Math.round(r.sm)+' dBm</span>';
+    b.innerHTML='<span class="sf">'+r.f.toFixed(2).replace(/0$/,"")+'</span><span class="smode'+(r.m==="cw"?" cw":"")+'">'+r.m.toUpperCase()+'</span><span class="ss">'+Math.round(r.sm)+' dBm</span>';
     b.addEventListener("click",()=>{
       document.getElementById("freq").value=r.f;
       setMode(r.m);
@@ -442,7 +490,7 @@ function handleBinary(id,data){
   const dv=new DataView(data);
   const sm=dv.getInt16(8,false)/10-127; /* S表原始值在帧头第9-10字节,约dBm */
   st.smeter=(st.smeter==null)?sm:st.smeter*0.85+sm*0.15;
-  if(st.scanning&&Date.now()-st.scanTuneAt>150){if(st.scanMax==null||st.smeter>st.scanMax)st.scanMax=st.smeter;}
+  if(st.scanning&&Date.now()-st.scanTuneAt>(st.scanSettle||150)){if(st.scanMax==null||st.smeter>st.scanMax)st.scanMax=st.smeter;}
   let pcm;
   if(flags&0x20)st.adpcm={pred:0,idx:0}; /* 流重启标志 */
   if(flags&0x10){pcm=decodeAdpcm(st,buf.subarray(10));}
