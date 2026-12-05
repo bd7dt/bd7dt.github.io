@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.02 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.03 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1391,20 +1391,21 @@ function mdRender(){
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
     const OWN_CALLS=new Set(["BD7BM","BD7DT"]); /* 自己的呼号不算回答台 */
+    const CQ_CALLS=new Set(confirmed.map(tr=>tr.cqCall).filter(Boolean).map(c=>c.split("/")[0])); /* 喊 CQ 的主叫本人不算回答台 */
     const map=new Map();
     for(const tr of confirmed){
       const rf=mdRfFreqTr(tr);
       if(Math.abs(rf-freq())>PILEUP_RANGE)continue; /* 只显示主叫频率 ±100Hz 内的回答台 */
       const snr=Math.round(tr.snrDb||0);
       for(const [c,n] of extractCalls(tr.text)){
-        if(OWN_CALLS.has(c.split("/")[0]))continue;
+        if(OWN_CALLS.has(c.split("/")[0])||CQ_CALLS.has(c.split("/")[0]))continue;
         let e=map.get(c);
         if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,rgn:tr.regionId};map.set(c,e);}
         e.n+=n;
         if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);e.rgn=tr.regionId;}
       }
       if(tr.aiText)for(const [c,n] of extractCalls(tr.aiText)){ /* DeepCW 第二意见：AI 独有呼号标 AI */
-        if(OWN_CALLS.has(c.split("/")[0]))continue;
+        if(OWN_CALLS.has(c.split("/")[0])||CQ_CALLS.has(c.split("/")[0]))continue;
         let e=map.get(c);
         if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,ai:true};map.set(c,e);}
         e.n+=n;
