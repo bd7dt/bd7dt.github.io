@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.93 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.94 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2397,8 +2397,12 @@ function scanFloor(){
 }
 function addScanResult(f,m,sm,sid){
   const near=scan.results.find(r=>r.m===m&&Math.abs(f-r.f)<=2);
-  if(near){if(sm>near.sm){near.f=f;near.sm=sm;near.sid=sid;}return;}
-  scan.results.push({f,m,sm,sid});
+  if(near){
+    if(sid&&!(near.sids||[]).includes(sid))(near.sids=near.sids||[near.sid].filter(Boolean)).push(sid);
+    if(sm>near.sm){near.f=f;near.sm=sm;near.sid=sid;}
+    return;
+  }
+  scan.results.push({f,m,sm,sid,sids:sid?[sid]:[]});
 }
 function startRefine(){
   if(!scan)return;
@@ -2454,7 +2458,11 @@ function finishScan(note){
   const merged=[];
   for(const r of scan.results){
     const last=merged[merged.length-1];
-    if(last&&last.m===r.m&&Math.abs(r.f-last.f)<=0.3){if(r.sm>last.sm)merged[merged.length-1]=r;}
+    if(last&&last.m===r.m&&Math.abs(r.f-last.f)<=0.3){
+      const all=[...new Set([...(last.sids||[last.sid].filter(Boolean)),...(r.sids||[r.sid].filter(Boolean))])];
+      if(r.sm>last.sm)merged[merged.length-1]=r;
+      merged[merged.length-1].sids=all;
+    }
     else merged.push(r);
   }
   scan.results=merged;
@@ -2495,8 +2503,9 @@ function renderScan(){
   box.innerHTML="";
   for(const r of sorted){
     const b=document.createElement("button");b.className="scanitem";
-    const taiN=r.sid?KEY_ORDER.indexOf(r.sid)+1:0;
-    b.innerHTML='<span class="sf">'+r.f.toFixed(2).replace(/0$/,"")+'</span><span class="smode'+(r.m==="cw"?" cw":"")+'">'+r.m.toUpperCase()+'</span>'+(taiN?'<span class="circ zc'+taiN+'" style="font-size:15px;font-weight:800">'+circ(taiN)+'</span>':"")+'<span class="ss">'+Math.round(r.sm)+' dBm</span>';
+    const allSids=[...new Set(r.sids&&r.sids.length?r.sids:[r.sid].filter(Boolean))].sort((a,b)=>KEY_ORDER.indexOf(a)-KEY_ORDER.indexOf(b));
+    const badges=allSids.map(id=>{const n=KEY_ORDER.indexOf(id)+1;return '<span class="circ zc'+n+'" style="font-size:15px;font-weight:800">'+circ(n)+'</span>';}).join("");
+    b.innerHTML='<span class="sf">'+r.f.toFixed(2).replace(/0$/,"")+'</span><span class="smode'+(r.m==="cw"?" cw":"")+'">'+r.m.toUpperCase()+'</span>'+badges+'<span class="ss">'+Math.round(r.sm)+' dBm</span>';
     b.addEventListener("click",()=>{
       document.getElementById("freq").value=r.f;
       setMode(r.m);
