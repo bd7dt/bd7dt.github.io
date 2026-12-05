@@ -547,7 +547,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.69 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.70 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -706,6 +706,7 @@ function scheduleAudio(st){
       else{st.queue[0]=st.queue[0].subarray(drop);st.qlen-=drop;drop=0;}
     }
   }
+  if(st.id!==soloId)return; /* H4：非收听区只裁剪队列防涨，不建缓冲/重采样 */
   while(st.qlen>=chunk&&((st.nextTime||0)-actx.currentTime)<target){
     const inBuf=new Float32Array(chunk);
     let filled=0;
@@ -929,8 +930,9 @@ function wfWatchdog(){
   if(now-wf.setupAt>8000&&!wf.resent){wf.resent=true;wfSendSetup();}
 }
 function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
+let wfBgSampling=false; /* H2：按需采样标志，找台时临时连 W/F 取帧 */
 function wfConnect(regionId){
-  /* v4.69：瀑布关时也保持后台 W/F 连接（慢速），供 AUTO 找台在后台瀑布里找信号 */
+  if(!wfOn&&!wfBgSampling){wfDisconnect();return;}
   let id=regionId||soloId;
   if(!id){wfDisconnect();return;}
   const st0=state[id];
@@ -1362,10 +1364,15 @@ function mdAllTracks(){ /* IQ 解码开时用 IQ 轨迹；三台解码时合并�
   for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks)all.push(tr);}
   return all;
 }
+let mdRenderSig="";
 function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
-  if(!md.on){list.innerHTML="";return;}
+  if(!md.on){if(list.innerHTML)list.innerHTML="";mdRenderSig="";return;}
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
+  /* H5 脏检查：签名不变不重建 DOM（签名含每轨文本尾+命中数+频率+模式） */
+  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1);
+  if(sig===mdRenderSig)return;
+  mdRenderSig=sig;
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
     const OWN_CALLS=new Set(["BD7BM","BD7DT"]); /* 自己的呼号不算回答台 */
@@ -1931,12 +1938,9 @@ function findBestStation(){
 
 /* ===== 瀑布找台：直接在瀑布 FFT 里找信号峰，跳到最强的，再点找下一个 ===== */
 let wfFindCycle={key:"",list:[],idx:0,at:0};
-function wfFindSignal(){
+function wfFindNow(){
   const el=document.getElementById("smartStatus");
   const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
-  const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
-  if(!anyConn)startAll();
-  if(!wf.ws)wfConnect(); /* 后台瀑布连接（不打开显示） */
   if(!wf.lastBins||!wf.lastKspan||Date.now()-wf.lastFrameAt>15000)return false; /* 没瀑布数据：交给 spot 法 */
   const band=bandForFreq(freq());
   const seg=band?(mode==="cw"?band.cw:band.phone):null;
@@ -1967,6 +1971,27 @@ function wfFindSignal(){
   return true;
 }
 
+/* H2 按需采样：找台时临时连 W/F 取 1 帧找峰，用完断开（不常占台站瀑布通道） */
+function wfSampleThenFind(){
+  const el=document.getElementById("smartStatus");
+  if(el){el.textContent="瀑布找台：采样频谱中…";smartHoldUntil=Date.now()+6000;}
+  wfBgSampling=true;wfConnect();
+  let waited=0;
+  const iv=setInterval(()=>{
+    waited+=200;
+    if(wf.lastBins&&Date.now()-wf.lastFrameAt<5000){
+      clearInterval(iv);wfBgSampling=false;
+      const ok=wfFindNow();
+      if(!wfOn)wfDisconnect();
+      if(!ok)autoFindSpots();
+    }else if(waited>4000){
+      clearInterval(iv);wfBgSampling=false;
+      if(!wfOn)wfDisconnect();
+      autoFindSpots();
+    }
+  },200);
+}
+
 /* ===== AUTO 找台：按 spot 密度找本波段最堆积的频率并跳过去（v4.67：现拉 500 条、窗口逐级放宽、排除 FT8） ===== */
 const FT8_FREQS=[1840,3573,7074,10136,14074,18100,21074,24915,28074];
 function isFt8Spot(x){
@@ -1975,7 +2000,11 @@ function isFt8Spot(x){
   return FT8_FREQS.some(f=>Math.abs(x.freq-f)<=1.5);
 }
 async function autoFindFreq(){
-  if(wfFindSignal())return; /* 有瀑布数据先在瀑布里找信号，没有才用 spot */
+  if(wf.lastBins&&wf.lastKspan&&Date.now()-wf.lastFrameAt<15000){if(wfFindNow())return;}
+  else if(REGIONS.some(r=>state[r.id]&&state[r.id].connected)){wfSampleThenFind();return;}
+  await autoFindSpots();
+}
+async function autoFindSpots(){
   const band=bandForFreq(freq());
   const el=document.getElementById("smartStatus");
   const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
@@ -2399,7 +2428,7 @@ function handleBinary(id,data){
     for(let i=0;i<n;i++)pcm[i]=dv.getInt16(10+i*2,le)/32768;
   }
   if(pcm.length){
-    if(st.firstFrameMs==null&&st.openAt)st.firstFrameMs=Math.round(performance.now()-st.openAt); /* 连接→首帧音频的时间 */
+    if(st.firstFrameMs==null&&st.openAt){st.firstFrameMs=Math.round(performance.now()-st.openAt);st.fallbacks=0;} /* 首帧到达才算真连上，清零满员计数（H1） */
     let s=0;for(let i=0;i<pcm.length;i++)s+=pcm[i]*pcm[i];
     st.level=st.level*0.8+Math.sqrt(s/pcm.length)*0.2;
     if(!st.scanning){ /* 响度估计（1秒窗+慢速EMA）：供每台音量均衡，扫描时频率乱跳不更新 */
@@ -2441,7 +2470,7 @@ function connectRegion(id){
   const ws=new WebSocket("wss://sdr-proxy.pages.dev/"+cfg.key+"/kiwi/"+Date.now()+"/SND");
   ws.binaryType="arraybuffer";st.ws=ws;
   ws.onopen=()=>{
-    st.connecting=false;st.connected=true;st.msg="已连接";st.fallbacks=0;
+    st.connecting=false;st.connected=true;st.msg="已连接";
     st.openAt=performance.now();st.firstFrameMs=null; /* 记连接首帧时间，供延迟显示 */
     ws.send("SET auth t=kiwi p=#");
     ws.send("SET compression=1"); /* ADPCM 压缩音频，流量减半（只设一次） */
@@ -2560,7 +2589,7 @@ function probeTick(){
     const sc=snrScore(st);
     if(sc!=null&&sc<2){if(!st.noSigSince)st.noSigSince=now;}
     else{st.noSigSince=0;if(sc!=null&&sc>=6)st.triedIdx={};continue;}
-    if(now-st.noSigSince>=10000&&bestOther>=8&&now-st.lastAutoProbe>90000&&now-st.manualSwapAt>60000)startProbe(r.id,"auto");
+    if(r.id!==soloId&&now-st.noSigSince>=10000&&bestOther>=8&&now-st.lastAutoProbe>90000&&now-st.manualSwapAt>60000)startProbe(r.id,"auto"); /* M1：正在听的区不自动测台打扰 */
   }
 }
 
@@ -2678,7 +2707,7 @@ function snrScore(st){
 function followTick(){
   const now=Date.now();
   let best=null,bestV=-Infinity;
-  for(const r of REGIONS){const st=state[r.id];const sc=snrScore(st);if(st.connected&&!st.scanning&&sc!=null&&sc>bestV){bestV=sc;best=r.id;}}
+  for(const r of REGIONS){const st=state[r.id];const sc=snrScore(st);if(st.connected&&!st.scanning&&!st.probing&&sc!=null&&sc>bestV){bestV=sc;best=r.id;}}
   bestId=best;
   if(followOn&&best&&soloId&&best!==soloId&&now>followPauseUntil){
     const cur=state[soloId];
@@ -2874,7 +2903,7 @@ let inited=false;
 function init(){
   if(inited){for(const r of REGIONS)updateCard(r.id);refresh();return;}
   inited=true;
-  for(const r of REGIONS)state[r.id]={cur:0,stats:{},ws:null,connected:false,connecting:false,intentional:false,msg:"未连接",note:"",sampleRate:12000,smeter:null,level:0,gain:null,queue:[],qlen:0,nextTime:0,adpcm:{pred:0,idx:0},kaTimer:null,fallbacks:0,noSigSince:0,lastAutoProbe:0,manualSwapAt:0,probing:null,probeQueue:null,probeResults:null,triedIdx:{}};
+  for(const r of REGIONS)state[r.id]={id:r.id,cur:0,stats:{},ws:null,connected:false,connecting:false,intentional:false,msg:"未连接",note:"",sampleRate:12000,smeter:null,level:0,gain:null,queue:[],qlen:0,nextTime:0,adpcm:{pred:0,idx:0},kaTimer:null,fallbacks:0,noSigSince:0,lastAutoProbe:0,manualSwapAt:0,probing:null,probeQueue:null,probeResults:null,triedIdx:{}};
   buildCards();
   const bands=document.getElementById("bands");
   for(const [f,m,label] of BANDS){
@@ -2983,7 +3012,7 @@ function init(){
     e.currentTarget.classList.toggle("on",wfOn);
     if(wfOn){wfConnect();wfSendSetup();}
     else{
-      if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET wf_speed=1"); /* 降为后台慢速，不断开 */
+      wfDisconnect();
       const cv=document.getElementById("wfCanvas");
       if(cv){const c=cv.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,cv.width,cv.height);c.fillStyle="#5b7a99";c.font="28px sans-serif";c.textAlign="center";c.fillText("瀑布已关闭（省流量）",cv.width/2,cv.height/2);}
       const ov=document.getElementById("wfOverlay");
