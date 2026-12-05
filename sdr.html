@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.04 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.05 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1277,6 +1277,74 @@ let md={on:false,buf:[],tracks:[],t:0};
 let md3On=false; /* 三台解码：三台接收机同时多信号解码、结果按呼号合并（默认关，只解正在听的那台） */
 let pileupOn=false;
 const PILEUP_RANGE=0.1; /* 主叫视图只收主叫频率 ±100Hz 内的回答台（Kenny 2026-12-04 定：200Hz 太大听不清，收紧到 100Hz——同频回答台故意错开多在 50–100Hz） */
+/* ===== 主叫视图回答台状态机（Kenny 2026-12-05 定，v5.05）=====
+   只显示回答主叫的电台（不是喊 CQ 的主叫本人）：
+   - 听到回答台报自己呼号 → 显示，停留 60 秒；
+   - 60 秒内再听到他报呼号 → 计数 ×N 加一，计时以最后一次为准重新算 60 秒；
+   - 主叫回了他的呼号+信号报告（5NN/599/579/ENN 等，不管什么报告）→ 立即取消显示；
+   - 主叫一直没回、也没再听到 → 60 秒到期自动消失。
+   依据比赛/DX pileup 标准流程：主叫 CQ → 回答台只发自己呼号 → 主叫回「回答台呼号+5NN」→ 回答台回 5NN → 主叫 TU QRZ。 */
+let pileCallers=new Map(); /* 呼号 → {call,rf,snr,wpm,n,lastT,rgn,ai} */
+const PILE_HOLD_MS=60000;
+let pileMainTr={text:"",_pTail:null}; /* 主 CW 解码器文本的增量锚点（与多信号解码组合：主叫就在收听频率上，主解码器听它最准，「主叫已回答」主要靠它判定） */
+function pileScan(text){ /* 扫描一段新解码文本：返回 {calls:呼号→次数, answered:被主叫回了信号报告的呼号集合} */
+  const up=repairSpaces(text||"");
+  const calls=new Map(),answered=new Set();
+  let m;CALL_RE.lastIndex=0;
+  while((m=CALL_RE.exec(up))){
+    const c=m[0];
+    if(c.length<4||!validCallPrefix(c))continue;
+    calls.set(c,(calls.get(c)||0)+1);
+    const tail=up.slice(m.index+c.length,m.index+c.length+8);
+    if(/^\s*(5[0-9N]{2}|ENN|TNN)\b/.test(tail))answered.add(c); /* 呼号后紧跟信号报告 = 主叫已回答他 */
+  }
+  return {calls,answered};
+}
+function pileSuffix(tr,key){ /* 取轨迹文本自上次处理以来的新增部分（文本封顶截断时用尾巴锚点找回） */
+  const full=tr[key]||"";
+  const tk=key==="_ai"?"_pAiTail":"_pTail";
+  const src=key==="_ai"?(tr.aiText||""):full;
+  if(!tr[tk]){tr[tk]=src.slice(-200);return "";}
+  const i=src.lastIndexOf(tr[tk]);
+  const sfx=i>=0?src.slice(i+tr[tk].length):src.slice(-200);
+  tr[tk]=src.slice(-200);
+  return sfx;
+}
+function pileProcess(confirmed){
+  const now=performance.now();
+  const OWN_CALLS=new Set(["BD7BM","BD7DT"]);
+  const CQ_CALLS=new Set(confirmed.map(tr=>tr.cqCall).filter(Boolean).map(c=>c.split("/")[0]));
+  const fresh=[];
+  /* 主 CW 解码器（收听频率上的主叫+回答台）与多信号解码组合：两路文本都喂状态机 */
+  if(typeof cw!=="undefined"&&cw&&cw.text){
+    pileMainTr.text=cw.text;
+    const msfx=pileSuffix(pileMainTr,"text");
+    if(msfx)fresh.push({tr:{snrDb:(cw.core&&cw.core.debug?cw.core.debug.dynDb||0:0),unit:Math.max(20,(cw.core?cw.core.T+cw.core.B:60)),regionId:soloId},rf:freq(),sfx:msfx,ai:false});
+  }
+  for(const tr of confirmed){
+    const rf=mdRfFreqTr(tr);
+    if(Math.abs(rf-freq())>PILEUP_RANGE)continue;
+    const sfx=pileSuffix(tr,"text");
+    if(sfx)fresh.push({tr,rf,sfx,ai:false});
+    if(tr.aiText){const asfx=pileSuffix(tr,"_ai");if(asfx)fresh.push({tr,rf,sfx:asfx,ai:true});}
+  }
+  const answeredAll=new Set();
+  const scans=fresh.map(f=>{const s=pileScan(f.sfx);for(const c of s.answered)answeredAll.add(c);return {...f,...s};});
+  for(const s of scans){
+    const snr=Math.round(s.tr.snrDb||0);
+    for(const [c,n] of s.calls){
+      const base=c.split("/")[0];
+      if(OWN_CALLS.has(base)||CQ_CALLS.has(base)||answeredAll.has(c))continue;
+      let e=pileCallers.get(c);
+      if(!e){e={call:c,rf:s.rf,snr,wpm:Math.round(1200/s.tr.unit),n:0,lastT:now,rgn:s.tr.regionId,ai:s.ai||undefined};pileCallers.set(c,e);}
+      e.n+=n;e.lastT=now; /* 再听到：加计数，计时以这次为准 */
+      if(snr>=e.snr){e.snr=snr;e.rf=s.rf;e.wpm=Math.round(1200/s.tr.unit);e.rgn=s.tr.regionId;}
+      if(!s.ai)e.ai=undefined; /* 本地解码也听到就去掉 AI 独有标记 */
+    }
+  }
+  for(const c of answeredAll)pileCallers.delete(c); /* 主叫已回答 → 立即取消 */
+  for(const [c,e] of pileCallers)if(now-e.lastT>PILE_HOLD_MS)pileCallers.delete(c); /* 60 秒没再听到 → 消失 */
+}
 function goertzel128(win,freqHz){
   const w=2*Math.PI*freqHz/12000,coeff=2*Math.cos(w);
   let s1=0,s2=0;
@@ -1384,41 +1452,21 @@ function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){if(list.innerHTML)list.innerHTML="";mdRenderSig="";return;}
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
+  if(pileupOn)pileProcess(confirmed); /* 回答台状态机增量处理（须在脏检查前，60 秒到期靠它清理） */
   /* H5 脏检查：签名不变不重建 DOM（签名含每轨文本尾+命中数+频率+模式） */
-  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1);
+  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1)+(pileupOn?"#P"+[...pileCallers.values()].map(e=>e.call+"x"+e.n).join(",")+"#"+Math.floor(performance.now()/5000):"");
   if(sig===mdRenderSig)return;
   mdRenderSig=sig;
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
   if(pileupOn){
-    const OWN_CALLS=new Set(["BD7BM","BD7DT"]); /* 自己的呼号不算回答台 */
-    const CQ_CALLS=new Set(confirmed.map(tr=>tr.cqCall).filter(Boolean).map(c=>c.split("/")[0])); /* 喊 CQ 的主叫本人不算回答台 */
-    const map=new Map();
-    for(const tr of confirmed){
-      const rf=mdRfFreqTr(tr);
-      if(Math.abs(rf-freq())>PILEUP_RANGE)continue; /* 只显示主叫频率 ±100Hz 内的回答台 */
-      const snr=Math.round(tr.snrDb||0);
-      for(const [c,n] of extractCalls(tr.text)){
-        if(OWN_CALLS.has(c.split("/")[0])||CQ_CALLS.has(c.split("/")[0]))continue;
-        let e=map.get(c);
-        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,rgn:tr.regionId};map.set(c,e);}
-        e.n+=n;
-        if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);e.rgn=tr.regionId;}
-      }
-      if(tr.aiText)for(const [c,n] of extractCalls(tr.aiText)){ /* DeepCW 第二意见：AI 独有呼号标 AI */
-        if(OWN_CALLS.has(c.split("/")[0])||CQ_CALLS.has(c.split("/")[0]))continue;
-        let e=map.get(c);
-        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,ai:true};map.set(c,e);}
-        e.n+=n;
-      }
-    }
-    const rows=[...map.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq()}));
+    const rows=[...pileCallers.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq()}));
     rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||(b.n-a.n)||(b.snr-a.snr));
     const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2).length;
     const head=rows.length?'<div class="mdempty">共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台</div>':"";
     list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
       return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>'+rgnBadge(e)+'</span></div>';
-    }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
+    }).join(""):'<div class="mdempty">还没有回答台…（主叫视图：听到回答台报呼号就显示并停留 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消）</div>';
     return;
   }
   const byCall=new Map(); /* 只显示喊 CQ 的主叫台；同一呼号多台听到时合并为一行（取信噪比最佳的台） */
