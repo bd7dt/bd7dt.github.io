@@ -219,7 +219,8 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .smartstatus{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--green);background:transparent;border:none;padding:2px 4px;text-align:left;white-space:normal;flex:1;min-width:180px;line-height:1.35}
 .smartstatus .circ{font-size:1.35em;font-weight:800;line-height:1}
 .zc1{color:#3dff8e}.zc2{color:#ffb454}.zc3{color:#4da3ff}.zc4{color:#c792ff}.zc5{color:#ff7ab8}
-.stbadge{display:inline-block;padding:2px 12px;border-radius:999px;color:#04101e;font-weight:800;font-size:15px;margin-right:8px;vertical-align:middle;box-shadow:0 0 14px rgba(0,0,0,.35)}
+.stbadge{display:inline-block;padding:3px 14px;border-radius:999px;color:#04101e;font-weight:800;font-size:16px;letter-spacing:1px;margin-right:9px;vertical-align:middle;animation:stpulse 2.2s ease-in-out infinite}
+@keyframes stpulse{0%,100%{filter:brightness(1);box-shadow:0 0 8px rgba(255,255,255,.15)}50%{filter:brightness(1.18);box-shadow:0 0 20px rgba(255,255,255,.35)}}
 .smartstatus b{font-weight:800}
 .presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
 .stitle{letter-spacing:.5px}
@@ -553,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.88 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.89 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1916,13 +1917,14 @@ function smartStatusTick(){
   if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
   const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
-  if(!conn){el.textContent="○ 未连接 — 点「一键接收」开始";return;}
+  if(!conn){el.textContent="○ 未连接 — 点「一键接收」开始";const wp=document.getElementById("wfPanel");if(wp){wp.style.borderColor="";wp.style.boxShadow="";}return;}
   const st=soloId?state[soloId]:null;
   const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
   const taiN=soloId?KEY_ORDER.indexOf(soloId)+1:0;
   el.innerHTML=(soloId?"<span class=\"stbadge zt-"+soloId+"\">台"+circ(taiN)+" "+(reg?reg.label:"")+"</span>":"")+"● "+name+" · SNR "+snr+" · <b>"+(followOn?"自动跟随":"手动")+"</b>";
+  const wp=document.getElementById("wfPanel");if(wp){wp.style.borderColor=soloId?ZC[soloId]:"";wp.style.boxShadow=soloId?("0 0 0 1px "+ZC[soloId]+",0 0 24px "+ZC[soloId]+"44"):"";}
   const fs=document.getElementById("freqSub");if(fs)fs.textContent=mode.toUpperCase()+(mode==="cw"?" · 550 Hz":"")+(name?" · "+name:"");
 }
 
