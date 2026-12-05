@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.96 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.97 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2370,6 +2370,7 @@ function scanStepSid(sid){
   if(!st||!st.connected){per.done=true;scanMaybeRefine();return;}
   if(per.idx>=per.steps.length){per.done=true;scanMaybeRefine();return;}
   const s=per.steps[per.idx];
+  st.scanMode=s.m;st.sa=null;
   st.scanMax=null;st.scanSnrMax=null;st.scanTuneAt=Date.now();
   tuneStation(st,s.f,s.m);
   per.timer=setTimeout(()=>{
@@ -2378,7 +2379,9 @@ function scanStepSid(sid){
     if(sm!=null){
       scan.samples.push(sm);
       const floor=scanFloor();
-      if(floor!=null&&(sm>=floor+5||(snr!=null&&snr>=4)))addScanResult(s.f,s.m,sm,sid);
+      const cp=scanContentPass(st);
+      const contentOk=cp===null?(snr!=null&&snr>=4):cp;
+      if(floor!=null&&sm>=floor+5&&contentOk)addScanResult(s.f,s.m,sm,sid);
     }
     per.idx++;
     renderScan();
@@ -2388,6 +2391,37 @@ function scanStepSid(sid){
 function scanMaybeRefine(){
   if(!scan||scan.done||scan.phase==="refine")return;
   if(scan.sids.every(id=>scan.per[id].done))startRefine();
+}
+function scanAnalyze(st,pcm){
+  if(Date.now()-st.scanTuneAt<(st.scanSettle||150))return;
+  if(!st.sa)st.sa={tone:0,noise:0,rms:[],zc:0,n:0};
+  const sa=st.sa,B=240;
+  for(let o=0;o+B<=pcm.length;o+=B){
+    const x=pcm.subarray(o,o+B);
+    if(st.scanMode==="cw"){
+      sa.tone+=goertzelPower(x,550,12000);
+      sa.noise+=(goertzelPower(x,300,12000)+goertzelPower(x,800,12000))/2;
+    }else{
+      let s=0;for(let i=0;i<B;i++)s+=x[i]*x[i];
+      sa.rms.push(Math.sqrt(s/B));
+      for(let i=1;i<B;i++)if((x[i-1]<0)!==(x[i]<0))sa.zc++;
+    }
+    sa.n++;
+  }
+}
+function scanContentPass(st){
+  const sa=st.sa;if(!sa||sa.n<8)return null; /* 样本不够，无法判断 */
+  if(st.scanMode==="cw"){
+    if(sa.noise<=0)return null;
+    return 10*Math.log10(sa.tone/sa.noise)>=5; /* 550Hz 音调比邻频噪声高 5dB 以上才算 CW */
+  }
+  if(sa.rms.length<8)return null;
+  const mean=sa.rms.reduce((a,b)=>a+b,0)/sa.rms.length;
+  if(mean<0.002)return false;
+  const sd=Math.sqrt(sa.rms.reduce((a,b)=>a+(b-mean)*(b-mean),0)/sa.rms.length);
+  const cv=sd/mean; /* 语音包络起伏大；恒幅数字信号/稳噪声起伏小 */
+  const zcr=sa.zc/(sa.n*240/12000);
+  return cv>=0.35&&zcr>=300&&zcr<=5000;
 }
 function scanFloor(){
   if(!scan||!scan.samples.length)return null;
@@ -2433,6 +2467,7 @@ function refineNext(){
     (function sweep(){
       if(!scan||scan.done)return;
       if(i>=list.length){done(vals);return;}
+      st.scanMode=c.m;st.sa=null;
       st.scanMax=null;st.scanTuneAt=Date.now();
       tuneStation(st,list[i],c.m);
       scan.timer=setTimeout(()=>{if(st.scanMax!=null)vals.push({f:list[i],sm:st.scanMax});i++;sweep();},dwell);
@@ -2448,12 +2483,14 @@ function refineNext(){
         let corr=isCw?fc:(c.m==="lsb"?fc+0.15:fc-0.15); /* CW 偏移已在调谐时补偿，峰值即载频 */
         c.f=Math.round(corr*20)/20;c.refined=true;
       }
+      st.scanMode=c.m;st.sa=null;
       st.scanMax=null;st.scanSnrMax=null;st.scanTuneAt=Date.now();
       tuneStation(st,c.f,c.m);
       scan.timer=setTimeout(()=>{
         if(!scan||scan.done)return;
         const sm=st.scanMax,snr=st.scanSnrMax,floor=scanFloor();
-        const ok=(floor!=null&&sm!=null&&sm>=floor+4)||(snr!=null&&snr>=5);
+        const cp=scanContentPass(st);
+        const ok=(cp===true)&&((floor!=null&&sm!=null&&sm>=floor+4)||(snr!=null&&snr>=5));
         if(!ok)c.dead=true;
         scan.refIdx++;renderScan();refineNext();
       },2000);
@@ -2575,6 +2612,7 @@ function handleBinary(id,data){
     }
     st.queue.push(pcm);st.qlen+=pcm.length;
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
+    if(st.scanning)scanAnalyze(st,pcm);
     if(id===soloId&&mode==="cw")cwFeed(pcm);
     if(md.on){
       if(md3On){ /* 三台解码：每台已连接的接收机各跑一份多信号解码（扫描中的台频率不在 UI 频率上，跳过） */
