@@ -547,7 +547,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.67 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.68 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1928,6 +1928,44 @@ function findBestStation(){
   },500);
 }
 
+/* ===== 瀑布找台：直接在瀑布 FFT 里找信号峰，跳到最强的，再点找下一个 ===== */
+let wfFindCycle={key:"",list:[],idx:0,at:0};
+function wfFindSignal(){
+  const el=document.getElementById("smartStatus");
+  const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
+  const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
+  if(!anyConn)startAll();
+  if(!wfOn)document.getElementById("btnWf").click();
+  if(!wf.lastBins||!wf.lastKspan||Date.now()-wf.lastFrameAt>15000)return false; /* 没瀑布数据：交给 spot 法 */
+  const band=bandForFreq(freq());
+  const seg=band?(mode==="cw"?band.cw:band.phone):null;
+  const bins=wf.lastBins,kLo=wf.lastKcf-wf.lastKspan/2,binKHz=wf.lastKspan/1024;
+  const floor=wf.floor||100,curF=freq();
+  const peaks=[];
+  for(let i=3;i<1021;i++){
+    const v=bins[i];if(v<floor+12)continue;
+    let isMax=true;for(let j=i-3;j<=i+3;j++){if(bins[j]>v){isMax=false;break;}}
+    if(!isMax)continue;
+    const f=kLo+(i+0.5)*binKHz;
+    if(seg&&(f<seg[0]||f>seg[1]))continue;
+    if(Math.abs(f-curF)<1)continue;
+    peaks.push({f,v});
+  }
+  peaks.sort((a,b)=>b.v-a.v);
+  const merged=[];
+  for(const p of peaks){if(!merged.some(m=>Math.abs(m.f-p.f)<1.5))merged.push(p);}
+  if(!merged.length){say("瀑布找台：本段没看到明显信号");return true;}
+  const key=(band?band.name:"")+"|"+mode;
+  if(wfFindCycle.key!==key||Date.now()-wfFindCycle.at>30000)wfFindCycle={key,list:merged,idx:0,at:Date.now()};
+  else{wfFindCycle.idx=(wfFindCycle.idx+1)%wfFindCycle.list.length;wfFindCycle.at=Date.now();}
+  const pick=wfFindCycle.list[wfFindCycle.idx];
+  const target=wfSnapFreq(pick.f);
+  document.getElementById("freq").value=target.toFixed(1);
+  tuneAllConnected();
+  say("瀑布找台 → "+target.toFixed(1)+" kHz（第 "+(wfFindCycle.idx+1)+"/"+wfFindCycle.list.length+" 个信号，再点找下一个）");
+  return true;
+}
+
 /* ===== AUTO 找台：按 spot 密度找本波段最堆积的频率并跳过去（v4.67：现拉 500 条、窗口逐级放宽、排除 FT8） ===== */
 const FT8_FREQS=[1840,3573,7074,10136,14074,18100,21074,24915,28074];
 function isFt8Spot(x){
@@ -1936,6 +1974,7 @@ function isFt8Spot(x){
   return FT8_FREQS.some(f=>Math.abs(x.freq-f)<=1.5);
 }
 async function autoFindFreq(){
+  if(wfFindSignal())return; /* 有瀑布数据先在瀑布里找信号，没有才用 spot */
   const band=bandForFreq(freq());
   const el=document.getElementById("smartStatus");
   const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
