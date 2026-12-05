@@ -351,6 +351,43 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   .brand .vdiv{display:none}
   .brand{gap:7px}
 }
+
+/* ===== v4.64 手机极简紧凑 ===== */
+@media(max-width:900px){
+  .wrap{padding:6px 6px 10px}
+  .frame{padding:8px;border-radius:10px}
+  .panel{padding:7px;border-radius:8px}
+  .lbl{display:none}
+  .freqwin{padding:5px 4px 4px;margin-top:5px;border-radius:8px}
+  #freq{font-size:24px}
+  .freqsub{font-size:8.5px;margin-top:1px}
+  .stepbtns{margin-top:4px;gap:3px}
+  .stepbtns .chip{padding:4px 1px;font-size:10.5px}
+  .seg{margin-top:5px;padding:2px}
+  .seg button{padding:5px 2px;font-size:11.5px}
+  #bands{margin-top:5px}
+  #favs{margin-top:3px}
+  .masterrow{margin-top:7px;gap:5px}
+  .bigbtn{padding:9px 4px;font-size:13px;border-radius:8px}
+  .chip{padding:4px 7px;font-size:11px;border-radius:6px}
+  .chips{gap:4px}
+  .chips:has(#followHint){display:none}
+  .smartstatus{font-size:10.5px;padding:5px 7px;margin-top:6px}
+  .cards{gap:6px;margin-top:8px}
+  .card{padding:7px 9px;gap:2px;border-radius:8px}
+  .card .nm{font-size:12.5px}
+  .card .meta{font-size:10.5px}
+  .card .pill{font-size:10px;padding:2px 6px}
+  .meterrow{font-size:9.5px;gap:4px}
+  .meter{height:4px}
+  .regiontag{font-size:9px;padding:1px 6px}
+  .listenbtn{padding:6px 2px;font-size:11.5px;border-radius:7px}
+  .card .btns button{padding:5px 2px;font-size:11px}
+  .centercol,.rightcol{margin-top:8px;gap:8px}
+  #wfCanvas{height:84px}
+  .hint{display:none}
+  .mobilemore{margin-top:8px;padding:8px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -509,7 +546,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.63 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.64 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
