@@ -301,6 +301,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:rgba(6,12,24,.6)}::-webkit-scrollbar-thumb{background:#1E3350;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#2A4A73}
 @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.centercol{grid-column:span 2}}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.centercol{grid-column:auto}.morewrap,.morewrap2{display:none}body.showmore .morewrap,body.showmore .morewrap2{display:block}}
+@media(max-width:900px){body.showmore .morewrap{display:flex;flex-direction:column}#cwPanel{order:99}}
 
 /* ===== v4.63 手机布局重做 ===== */
 @media(max-width:900px){
@@ -469,6 +470,19 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
     <div class="hint">点瀑布上的信号自动对准（CW 精确 · SSB 载频边缘）</div>
   </div>
       <div class="morewrap">
+  <div class="panel" id="cwPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle">CW 自动解码</span>
+      <span class="followhint" id="cwWpm"></span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnCwAfc">对准频率</button>
+      <button class="chip" id="btnCwAutoAfc">自动对准</button>
+      <span class="followhint" id="cwAfcMsg"></span>
+      <button class="chip" id="btnCwCalls">只看呼号</button>
+      <button class="chip" id="btnCwClear">清空</button>
+    </div>
+    <div id="cwText" class="cwtext"></div>
+  </div>
   <div class="panel" id="mdPanel">
     <div class="scanhead">
       <span class="stitle">多信号解码 DECODER</span>
@@ -517,19 +531,6 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
 
   <button id="btnMobileMore" class="mobilemore">更多功能：CW 解码 / DX Spot ▾</button>
   <div class="morewrap2">
-  <div class="panel" id="cwPanel" style="display:none">
-    <div class="scanhead">
-      <span class="stitle">CW 自动解码</span>
-      <span class="followhint" id="cwWpm"></span>
-      <span class="spacer"></span>
-      <button class="chip" id="btnCwAfc">对准频率</button>
-      <button class="chip" id="btnCwAutoAfc">自动对准</button>
-      <span class="followhint" id="cwAfcMsg"></span>
-      <button class="chip" id="btnCwCalls">只看呼号</button>
-      <button class="chip" id="btnCwClear">清空</button>
-    </div>
-    <div id="cwText" class="cwtext"></div>
-  </div>
   <div class="panel" id="scanPanel" style="display:none">
     <div class="scanhead">
       <span class="stitle" id="scanTitle">波段扫描</span>
@@ -547,7 +548,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.71 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.72 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
