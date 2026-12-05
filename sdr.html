@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.01 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.02 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1416,7 +1416,7 @@ function mdRender(){
     const head=rows.length?'<div class="mdempty">共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台</div>':"";
     list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
-      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+(e.ctry?' · '+e.ctry:"")+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>'+rgnBadge(e)+'</span></div>';
+      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>'+rgnBadge(e)+'</span></div>';
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
     return;
   }
@@ -1435,7 +1435,7 @@ function mdRender(){
     const fz=!(rm||sm)?fuzzySpot(e.call,e.rf):null;
     const ctry=ctyCountry(e.call);
     const body='<span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(rm?'<span class="badge ok">✓RBN</span>':(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.stations>1?'<span class="badge dim">×'+e.stations+'台</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>';
-    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB'+(ctry?' · '+ctry:"")+'</span><span class="mt">'+body+rgnBadge(e)+'</span></div>';
+    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB'+'</span><span class="mt">'+body+rgnBadge(e)+'</span></div>';
   });
   list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台，回答主叫的台不显示）</div>';
 }
@@ -1883,7 +1883,7 @@ function renderSpots(){
   box.innerHTML=list.map(x=>{
     const age=Math.max(0,Math.round((now-x.time.getTime())/60000));
     const mine=local.has(x.call)?'<span class="badge ok">✓ 已解码</span>':"";
-    return '<div class="spotrow" data-rf="'+x.freq.toFixed(1)+'"><span class="sf2">'+x.freq.toFixed(1)+'</span><span class="sc">'+esc(x.call)+'</span>'+mine+'<span class="sm2">'+esc(x.country)+'</span><span class="sm2">de '+esc(x.spotter)+'</span><span class="sm2">'+age+'分钟前</span></div>';
+    return '<div class="spotrow" data-rf="'+x.freq.toFixed(1)+'"><span class="sf2">'+x.freq.toFixed(1)+'</span><span class="sc">'+esc(x.call)+'</span>'+mine+'<span class="sm2">de '+esc(x.spotter)+'</span><span class="sm2">'+age+'分钟前</span></div>';
   }).join("");
 }
 
@@ -2120,7 +2120,7 @@ function hotRender(){
   const top=[...na.slice(0,2).map(e=>({...e,g:"na"})),...oth.slice(0,3).map(e=>({...e,g:"oth"}))];
   if(!top.length){panel.style.display="none";return;}
   panel.style.display="";
-  box.innerHTML=top.map(e=>'<div class="hotrow" data-rf="'+e.freq.toFixed(1)+'"><span class="htag '+e.g+'">'+(e.g==="na"?"北美":"外洲")+'</span><span class="sc">'+esc(e.call)+'</span><span class="sf2">'+e.freq.toFixed(1)+'</span><span class="sm2">'+esc(ctyCountry(e.call))+'</span><span class="hn">×'+(e.g==="na"?e.n:e.na)+' spot</span></div>').join("");
+  box.innerHTML=top.map(e=>'<div class="hotrow" data-rf="'+e.freq.toFixed(1)+'"><span class="htag '+e.g+'">'+(e.g==="na"?"北美":"外洲")+'</span><span class="sc">'+esc(e.call)+'</span><span class="sf2">'+e.freq.toFixed(1)+'</span><span class="hn">×'+(e.g==="na"?e.n:e.na)+' spot</span></div>').join("");
 }
 function hotRenderThrottled(){const now=Date.now();if(now-hotLastRender<5000)return;hotLastRender=now;hotRender();}
 
