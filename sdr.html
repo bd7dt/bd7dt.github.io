@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.05 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.06 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1323,7 +1323,7 @@ function pileProcess(confirmed){
   }
   for(const tr of confirmed){
     const rf=mdRfFreqTr(tr);
-    if(Math.abs(rf-freq())>PILEUP_RANGE)continue;
+    if(pileupOn&&Math.abs(rf-freq())>PILEUP_RANGE)continue; /* 主叫视图开：只收主叫频率 ±100Hz；关：全通带回答台 */
     const sfx=pileSuffix(tr,"text");
     if(sfx)fresh.push({tr,rf,sfx,ai:false});
     if(tr.aiText){const asfx=pileSuffix(tr,"_ai");if(asfx)fresh.push({tr,rf,sfx:asfx,ai:true});}
@@ -1452,13 +1452,12 @@ function mdRender(){
   const list=document.getElementById("mdList");if(!list)return;
   if(!md.on){if(list.innerHTML)list.innerHTML="";mdRenderSig="";return;}
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
-  if(pileupOn)pileProcess(confirmed); /* 回答台状态机增量处理（须在脏检查前，60 秒到期靠它清理） */
+  pileProcess(confirmed); /* 回答台状态机增量处理（须在脏检查前，60 秒到期靠它清理）；多信号面板永远只显示回答台 */
   /* H5 脏检查：签名不变不重建 DOM（签名含每轨文本尾+命中数+频率+模式） */
-  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1)+(pileupOn?"#P"+[...pileCallers.values()].map(e=>e.call+"x"+e.n).join(",")+"#"+Math.floor(performance.now()/5000):"");
+  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1)+"#P"+[...pileCallers.values()].map(e=>e.call+"x"+e.n).join(",")+"#"+Math.floor(performance.now()/5000);
   if(sig===mdRenderSig)return;
   mdRenderSig=sig;
-  if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
-  if(pileupOn){
+  { /* 多信号面板只显示回答主叫的电台，永不显示主叫本人（Kenny 2026-12-05 定） */
     const rows=[...pileCallers.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq()}));
     rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||(b.n-a.n)||(b.snr-a.snr));
     const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2).length;
@@ -1466,27 +1465,9 @@ function mdRender(){
     list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
       return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>'+rgnBadge(e)+'</span></div>';
-    }).join(""):'<div class="mdempty">还没有回答台…（主叫视图：听到回答台报呼号就显示并停留 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消）</div>';
+    }).join(""):'<div class="mdempty">正在监听…（只显示回答主叫的电台：听到报呼号显示 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消；主叫视图开=只看主叫频率 ±100Hz，关=全通带）</div>';
     return;
   }
-  const byCall=new Map(); /* 只显示喊 CQ 的主叫台；同一呼号多台听到时合并为一行（取信噪比最佳的台） */
-  for(const tr of confirmed){
-    if(!tr.cqCall)continue;
-    const rf=mdRfFreqTr(tr),snr=Math.round(tr.snrDb||0);
-    let e=byCall.get(tr.cqCall);
-    if(!e){e={call:tr.cqCall,rf,snr,wpm:Math.round(1200/tr.unit),n:0,stations:0,rgn:tr.regionId};byCall.set(tr.cqCall,e);}
-    e.n+=tr.cqN||1;e.stations++;
-    if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);e.rgn=tr.regionId;}
-  }
-  const rowsHtml=[...byCall.values()].sort((a,b)=>a.rf-b.rf).map(e=>{
-    const rm=rbnMatch(e.call,e.rf);
-    const sm=spotMatch(e.call,e.rf);
-    const fz=!(rm||sm)?fuzzySpot(e.call,e.rf):null;
-    const ctry=ctyCountry(e.call);
-    const body='<span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(rm?'<span class="badge ok">✓RBN</span>':(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.stations>1?'<span class="badge dim">×'+e.stations+'台</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>';
-    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB'+'</span><span class="mt">'+body+rgnBadge(e)+'</span></div>';
-  });
-  list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台，回答主叫的台不显示）</div>';
 }
 
 
