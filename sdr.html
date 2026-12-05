@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.07 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.09 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1293,18 +1293,30 @@ let pileMainTr={text:"",_pTail:null}; /* 主 CW 解码器文本的增量锚点�
 let pileWorked=[]; /* 已被主叫回答的电台 [{call,t,rf}]，最新在前 */
 let pileStatus=""; /* 主叫状态行（不显示主叫呼号）：CQ 中 / 正在回答 X / 已 TU */
 let pileFreq=null; /* 状态机绑定的主叫频率 */
-function pileScan(text){ /* 扫描一段新解码文本：返回 {calls:呼号→次数, answered:被主叫回了信号报告的呼号集合} */
+const PILE_RST="(5[0-9N]{2}|ENN|TNN|5NT|ENT)"; /* 信号报告（含 cut number 缩写 5NN/ENN 等） */
+function pileScan(text){ /* 扫描一段新解码文本，多方法判定「主叫回答了谁」：
+  方法1 呼号+报告（CALL 5NN…） 方法2 呼号+UR+报告 / 呼号+TU 收尾
+  方法3 部分呼号+报告（主叫只回后缀 "ABC 5NN"，pileProcess 对等待列表做唯一后缀匹配）
+  方法4 单独报告无呼号（回答台回 "5NN TU" = 他已被主叫选中，归属该轨迹最近的回答台） */
   const up=repairSpaces(text||"");
-  const calls=new Map(),answered=new Set();
+  const calls=new Map(),answered=new Set(),partials=new Set();
   let m;CALL_RE.lastIndex=0;
   while((m=CALL_RE.exec(up))){
     const c=m[0];
     if(c.length<4||!validCallPrefix(c))continue;
     calls.set(c,(calls.get(c)||0)+1);
-    const tail=up.slice(m.index+c.length,m.index+c.length+8);
-    if(/^\s*(5[0-9N]{2}|ENN|TNN)\b/.test(tail))answered.add(c); /* 呼号后紧跟信号报告 = 主叫已回答他 */
+    const tail=up.slice(m.index+c.length,m.index+c.length+14);
+    if(new RegExp("^\\s*(UR\\s+)?"+PILE_RST+"\\b").test(tail))answered.add(c); /* 方法1/2：呼号后紧跟（UR）信号报告 */
+    else if(/^\s+TU\b/.test(tail))answered.add(c); /* 方法2：呼号后 TU 收尾 = 已通联 */
   }
-  return {calls,answered};
+  const PM=new RegExp("\\b([A-Z]{2,4})\\s+"+PILE_RST+"\\b","g");
+  while((m=PM.exec(up))){ /* 方法3：部分呼号+报告 */
+    const pp=m[1];
+    if(["CQ","QRZ","TU","DE","UR","BK","KN","TEST"].includes(pp))continue;
+    if(!calls.has(pp))partials.add(pp);
+  }
+  const rstAlone=!calls.size&&new RegExp("(^|\\s)"+PILE_RST+"(\\s+(TU|BK|KN))?(\\s|$)").test(up); /* 方法4 */
+  return {calls,answered,partials,rstAlone};
 }
 function pileSuffix(tr,key){ /* 取轨迹文本自上次处理以来的新增部分（文本封顶截断时用尾巴锚点找回） */
   const full=tr[key]||"";
@@ -1337,8 +1349,13 @@ function pileProcess(confirmed){
     if(sfx)fresh.push({tr,rf,sfx,ai:false});
     if(tr.aiText){const asfx=pileSuffix(tr,"_ai");if(asfx)fresh.push({tr,rf,sfx:asfx,ai:true});}
   }
-  const answeredAll=new Set();
-  const scans=fresh.map(f=>{const s=pileScan(f.sfx);for(const c of s.answered)answeredAll.add(c);return {...f,...s};});
+  const answeredAll=new Set(),partialsAll=new Set();
+  const scans=fresh.map(f=>{const s=pileScan(f.sfx);for(const c of s.answered)answeredAll.add(c);for(const pp of s.partials)partialsAll.add(pp);return {...f,...s};});
+  for(const s of scans){ /* 方法4：单独报告归属该轨迹最近的回答台（他回报告 = 已被主叫选中） */
+    if(!s.rstAlone)continue;
+    const lc=s.main?pileMainTr._lastCaller:s.tr._lastCaller;
+    if(lc)answeredAll.add(lc);
+  }
   for(const s of scans){
     const snr=Math.round(s.tr.snrDb||0);
     for(const [c,n] of s.calls){
@@ -1347,10 +1364,15 @@ function pileProcess(confirmed){
       let e=pileCallers.get(c);
       if(!e){e={call:c,rf:s.rf,snr,wpm:Math.round(1200/s.tr.unit),n:0,lastT:now,rgn:s.tr.regionId,ai:s.ai||undefined};pileCallers.set(c,e);}
       e.n+=n;e.lastT=now; /* 再听到：加计数，计时以这次为准 */
+      if(s.main)pileMainTr._lastCaller=c;else s.tr._lastCaller=c; /* 记住该轨迹最近的回答台（方法4 归属用） */
       if(s.main)e.srcMain=1;else e.srcMulti=1; /* 两路都听到 = 双解码确认（参考 RBN 双台确认） */
       if(snr>=e.snr){e.snr=snr;e.rf=s.rf;e.wpm=Math.round(1200/s.tr.unit);e.rgn=s.tr.regionId;}
       if(!s.ai)e.ai=undefined; /* 本地解码也听到就去掉 AI 独有标记 */
     }
+  }
+  for(const pp of partialsAll){ /* 方法3：部分呼号对等待列表做唯一后缀匹配，匹配不唯一就放弃（防误判） */
+    const ms=[...pileCallers.keys()].filter(c=>c.split("/")[0].endsWith(pp));
+    if(ms.length===1)answeredAll.add(ms[0]);
   }
   for(const c of answeredAll){ /* 主叫已回答 → 从等待列表取消，移入「已回答」列表 */
     const base=c.split("/")[0];
@@ -1487,10 +1509,12 @@ function mdRender(){
     rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||(b.n-a.n)||(b.snr-a.snr));
     const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2||(e.srcMain&&e.srcMulti)).length;
     const head=(rows.length||pileStatus)?'<div class="mdempty">'+(pileStatus?pileStatus+' · ':"")+(rows.length?('共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台'):"暂无回答台")+'</div>':"";
-    const workedHtml=pileWorked.length?'<div class="mdempty">主叫已回答：'+pileWorked.map(w=>w.call+' '+new Date(w.t).toTimeString().slice(0,8)).join(' · ')+'</div>':"";
+    const workedHtml=pileWorked.length?'<div class="mdempty">主叫已回答：'+pileWorked.map(w=>'✓'+w.call+' '+new Date(w.t).toTimeString().slice(0,8)).join(' · ')+'</div>':"";
     list.innerHTML=(rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
-      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+rgnBadge(e)+'</span></div>';
+      const aged=performance.now()-e.lastT>20000; /* 20 秒没被主叫回答 → 变暗 +「等候20s+」状态 */
+      const dup=pileWorked.some(w=>w.call===e.call); /* 已被主叫回答过又回来喊 →「已答过」状态 */
+      return '<div class="mdrow"'+(aged?' style="opacity:.5"':'')+' data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+(dup?'<span class="badge dim">已答过</span>':"")+(aged?'<span class="badge dim">等候20s+</span>':"")+rgnBadge(e)+'</span></div>';
     }).join(""):'<div class="mdempty">正在监听…（只显示回答主叫的电台：听到报呼号显示 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消；主叫视图开=只看主叫频率 ±100Hz，关=全通带）</div>')+workedHtml;
     return;
   }
