@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.13 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.14 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1296,6 +1296,23 @@ let pileMainByRgn={}; /* 每台主 CW 解码器文本的增量锚点（多台并
 let pileWorked=[]; /* 已被主叫回答的电台 [{call,t,rf}]，最新在前 */
 let pileStatus=""; /* 主叫状态行（不显示主叫呼号）：CQ 中 / 正在回答 X / 已 TU */
 let pileFreq=null; /* 状态机绑定的主叫频率 */
+let pileWindowUntil=0; /* 呼叫窗口：主叫 TU/QRZ/CQ 说完后约 4 秒（pileup 经验：主叫一说完 TU/QRZ 立刻叫，tailending 时机） */
+let pilePartial=null; /* 主叫回部分呼号的候选 {p,cands,t}（SCP 式提示：只提示不判定，以耳朵为准，防锚定误听） */
+let recChunks=[],recSrc=null; /* solo 台音频环形录音 90 秒：点回答台重播他刚才那段（参考 CW Skimmer I/Q 录音回放，补耳朵漏听） */
+function recPush(pcm){recChunks.push({t:performance.now(),pcm:pcm.slice()});const cut=performance.now()-90000;while(recChunks.length&&recChunks[0].t<cut)recChunks.shift();}
+function recPlay(tC){
+  if(!actx||!tC)return;
+  const parts=recChunks.filter(c=>c.t>=tC-8000&&c.t<=tC+1500);
+  if(!parts.length)return;
+  let len=0;for(const c of parts)len+=c.pcm.length;
+  const inBuf=new Float32Array(len);let o=0;for(const c of parts){inBuf.set(c.pcm,o);o+=c.pcm.length;}
+  const sr=(soloId&&state[soloId]&&state[soloId].sampleRate)||12000,outRate=actx.sampleRate,ratio=outRate/sr,outLen=Math.floor(len*ratio);
+  const buf=actx.createBuffer(1,outLen,outRate),ch=buf.getChannelData(0);
+  if(ratio===1)ch.set(inBuf);
+  else for(let i=0;i<outLen;i++){const pos=i/ratio,i0=Math.floor(pos),fr=pos-i0;const a=inBuf[i0]||0,b=inBuf[Math.min(i0+1,len-1)]||0;ch[i]=a+(b-a)*fr;}
+  if(recSrc){try{recSrc.stop();}catch(e){}}
+  recSrc=actx.createBufferSource();recSrc.buffer=buf;recSrc.connect(masterGain);recSrc.start();
+}
 const PILE_RST="(5[0-9N]{2}|ENN|TNN|5NT|ENT)"; /* 信号报告（含 cut number 缩写 5NN/ENN 等） */
 function pileScan(text){ /* 扫描一段新解码文本，多方法判定「主叫回答了谁」：
   方法1 呼号+报告（CALL 5NN…） 方法2 呼号+UR+报告 / 呼号+TU 收尾
@@ -1377,8 +1394,11 @@ function pileProcess(confirmed){
       if(!s.ai)e.ai=undefined; /* 本地解码也听到就去掉 AI 独有标记 */
     }
   }
-  for(const pp of partialsAll){ /* 方法3：部分呼号对等待列表做唯一后缀匹配，匹配不唯一就放弃（防误判） */
+  for(const pp of partialsAll){ /* 方法3：部分呼号对等待列表做唯一后缀匹配，匹配不唯一就放弃判定（防误判），但把候选提示给 OP */
     const ms=[...pileCallers.keys()].filter(c=>c.split("/")[0].endsWith(pp));
+    const mw=pileWorked.map(w=>w.call).filter(c=>c.split("/")[0].endsWith(pp));
+    const cands=[...new Set([...ms,...mw])].slice(0,4);
+    if(cands.length)pilePartial={p:pp,cands,t:Date.now()};
     if(ms.length===1)answeredAll.add(ms[0]);
   }
   for(const c of answeredAll){ /* 主叫已回答 → 从等待列表取消，移入「已回答」列表 */
@@ -1387,15 +1407,17 @@ function pileProcess(confirmed){
     const e0=pileCallers.get(c);
     pileCallers.delete(c);
     pileWorked=pileWorked.filter(w=>w.call!==c);
-    pileWorked.unshift({call:c,t:Date.now(),rf:e0?e0.rf:freq()});
+    pileWorked.unshift({call:c,t:Date.now(),pt:performance.now(),rf:e0?e0.rf:freq()});
   }
   pileWorked=pileWorked.filter(w=>Date.now()-w.t<300000).slice(0,12); /* 已回答保留 5 分钟、最多 12 个 */
   if(typeof cw!=="undefined"&&cw&&cw.text){ /* 主叫状态行：只看主 CW 解码器文本尾（主叫就在收听频率上，它听最准） */
     const tail=repairSpaces(cw.text.slice(-60));
     const ans=[...answeredAll].filter(c=>!CQ_CALLS.has(c.split("/")[0])&&!OWN_CALLS.has(c.split("/")[0]));
-    if(ans.length)pileStatus="主叫正在回答 "+ans[ans.length-1];
-    else if(/\bTU\b/.test(tail.slice(-24)))pileStatus="主叫已 TU，等下一轮";
-    else if(/\b(CQ|QRZ)\b/.test(tail))pileStatus="主叫 CQ 中";
+    let newSt="";
+    if(ans.length)newSt="主叫正在回答 "+ans[ans.length-1];
+    else if(/\bTU\b/.test(tail.slice(-24)))newSt="主叫已 TU，等下一轮";
+    else if(/\b(CQ|QRZ)\b/.test(tail))newSt="主叫 CQ 中";
+    if(newSt&&newSt!==pileStatus){pileStatus=newSt;if(newSt.indexOf("正在回答")<0)pileWindowUntil=performance.now()+4000; /* 主叫说完在听 = 呼叫窗口 */}
   }
   for(const [c,e] of pileCallers)if(now-e.lastT>PILE_HOLD_MS)pileCallers.delete(c); /* 60 秒没再听到 → 消失 */
 }
@@ -1508,21 +1530,22 @@ function mdRender(){
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
   pileProcess(confirmed); /* 回答台状态机增量处理（须在脏检查前，60 秒到期靠它清理）；多信号面板永远只显示回答台 */
   /* H5 脏检查：签名不变不重建 DOM（签名含每轨文本尾+命中数+频率+模式） */
-  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1)+"#P"+[...pileCallers.values()].map(e=>e.call+"x"+e.n).join(",")+"#W"+pileWorked.map(w=>w.call).join(",")+"#S"+pileStatus+"#"+Math.floor(performance.now()/5000);
+  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1)+"#P"+[...pileCallers.values()].map(e=>e.call+"x"+e.n).join(",")+"#W"+pileWorked.map(w=>w.call).join(",")+"#S"+pileStatus+"#CW"+(performance.now()<pileWindowUntil?Math.floor(performance.now()/1000):0)+"#PP"+(pilePartial?pilePartial.p:"")+"#"+Math.floor(performance.now()/5000);
   if(sig===mdRenderSig)return;
   mdRenderSig=sig;
   { /* 多信号面板只显示回答主叫的电台，永不显示主叫本人（Kenny 2026-12-05 定） */
     const rows=[...pileCallers.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq(),zb:Math.abs(e.rf-freq())<=0.06,rgnN:e.rgns?e.rgns.size:1})); /* zb=同音调：回答台与主叫同频 zero-beat（Kenny 经验+全网核实：simplex pileup 回答台都在主叫频率 ±100Hz 内，好手偏 50-100Hz） */
     rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||((b.rgnN>=2?1:0)-(a.rgnN>=2?1:0))||((b.zb?1:0)-(a.zb?1:0))||(b.n-a.n)||(b.snr-a.snr));
     const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2||(e.srcMain&&e.srcMulti)||e.zb||e.rgnN>=2).length;
-    const head=(rows.length||pileStatus)?'<div class="mdempty">'+(pileStatus?pileStatus+' · ':"")+(rows.length?('共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台'):"暂无回答台")+'</div>':"";
-    const workedHtml=pileWorked.length?'<div class="mdempty">主叫已回答：'+pileWorked.map(w=>'✓'+w.call+' '+new Date(w.t).toTimeString().slice(0,8)).join(' · ')+'</div>':"";
+    const head=(rows.length||pileStatus)?'<div class="mdempty">'+(performance.now()<pileWindowUntil?'<span class="badge ok">呼叫窗口</span> ':"")+(pileStatus?pileStatus+' · ':"")+(rows.length?('共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台'):"暂无回答台")+'</div>':"";
+    const workedHtml=pileWorked.length?'<div class="mdempty">主叫已回答：'+pileWorked.map(w=>'<span class="rp" data-t="'+Math.round(w.pt||0)+'">✓'+w.call+' '+new Date(w.t).toTimeString().slice(0,8)+'</span>').join(' · ')+'</div>':"";
+    const partialHtml=(pilePartial&&Date.now()-pilePartial.t<15000)?'<div class="mdempty">主叫回部分呼号 '+pilePartial.p+' → 候选：'+pilePartial.cands.join('、')+'（提示，以耳朵为准）</div>':"";
     list.innerHTML=(rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
       const aged=performance.now()-e.lastT>20000; /* 20 秒没被主叫回答 → 变暗 +「等候20s+」状态 */
       const dup=pileWorked.some(w=>w.call===e.call); /* 已被主叫回答过又回来喊 →「已答过」状态 */
-      return '<div class="mdrow"'+(aged?' style="opacity:.5"':'')+' data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(Math.abs(e.off)<1?((e.off>=0?"+":"")+Math.round(e.off*1000)+'Hz'):((e.off>=0?"+":"")+e.off.toFixed(1)+'kHz'))+' · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+(e.rgnN>=2?'<span class="badge ok">'+e.rgnN+'台听到</span>':"")+(e.zb?'<span class="badge ok">同音调</span>':"")+(dup?'<span class="badge dim">已答过</span>':"")+(aged?'<span class="badge dim">等候20s+</span>':"")+rgnBadge(e)+'</span></div>';
-    }).join(""):'<div class="mdempty">正在监听…（只显示回答主叫的电台：听到报呼号显示 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消；主叫视图开=只看主叫频率 ±100Hz，关=全通带）</div>')+workedHtml;
+      return '<div class="mdrow"'+(aged?' style="opacity:.5"':'')+' data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(Math.abs(e.off)<1?((e.off>=0?"+":"")+Math.round(e.off*1000)+'Hz'):((e.off>=0?"+":"")+e.off.toFixed(1)+'kHz'))+' · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+(e.rgnN>=2?'<span class="badge ok">'+e.rgnN+'台听到</span>':"")+(e.zb?'<span class="badge ok">同音调</span>':"")+(dup?'<span class="badge dim">已答过</span>':"")+(aged?'<span class="badge dim">等候20s+</span>':"")+'<span class="badge ok rp" data-t="'+Math.round(e.lastT)+'">▶重播</span>'+rgnBadge(e)+'</span></div>';
+    }).join(""):'<div class="mdempty">正在监听…（只显示回答主叫的电台：听到报呼号显示 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消；主叫视图开=只看主叫频率 ±100Hz，关=全通带）</div>')+partialHtml+workedHtml;
     return;
   }
 }
@@ -2748,6 +2771,7 @@ function handleBinary(id,data){
     st.queue.push(pcm);st.qlen+=pcm.length;
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(st.scanning)scanAnalyze(st,pcm);
+    if(id===soloId)recPush(pcm); /* 录音环：只录收听台音频 */
     if(mode==="cw"&&!st.scanning)cwFeedDec(ensureCwRegion(id),pcm); /* 主解码器多台并行：每台后台各解一份 */
     if(md.on){
       if(md3On){ /* 三台解码：每台已连接的接收机各跑一份多信号解码（扫描中的台频率不在 UI 频率上，跳过） */
@@ -3399,6 +3423,8 @@ function init(){
     tuneAllConnected();
   });
   document.getElementById("mdList").addEventListener("click",e=>{
+    const rp=e.target.closest(".rp");
+    if(rp&&rp.dataset.t){recPlay(+rp.dataset.t);return;} /* 点重播：回放该台刚才那段音频 */
     const row=e.target.closest(".mdrow");if(!row)return;
     const bg=e.target.closest(".rgn");
     if(bg&&bg.dataset.rgn&&state[bg.dataset.rgn]&&state[bg.dataset.rgn].connected)setSolo(bg.dataset.rgn); /* 点台号徽章：切到最佳解码的那台听 */
