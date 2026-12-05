@@ -434,6 +434,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
         <button id="btnFollow" class="chip on">跟随 开</button>
         <button id="btnAutoMode" class="chip">AUTO 模式</button>
         <button id="btnAutoFind" class="chip">AUTO 找台</button>
+        <button id="btnBestFind" class="chip">找最佳台</button>
         <button id="btnBandProbe" class="chip on">测台 开</button>
         <button id="btnEco" class="chip on">省流量 开</button>
         <button id="btnScan" class="chip">扫描</button>
@@ -546,7 +547,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.64 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.65 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1895,6 +1896,35 @@ function smartStatusTick(){
 }
 
 
+/* ===== v4.65 一键找最佳台：五区全连测音频 SNR，自动切到最好的台 ===== */
+let bestFindBusy=false;
+function findBestStation(){
+  if(bestFindBusy)return;bestFindBusy=true;
+  ensureAudio();
+  const el=document.getElementById("smartStatus");
+  const wasEco=ecoOn;
+  smartHoldUntil=Date.now()+9000;
+  for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
+  if(el)el.textContent="找最佳台：五区连接中…";
+  let waited=0;
+  const iv=setInterval(()=>{
+    waited+=500;
+    const ready=REGIONS.filter(r=>state[r.id].connected&&state[r.id].audioSnr!=null);
+    if(el)el.textContent="找最佳台：已测 "+ready.length+"/5 区…";
+    if(waited>=6000||ready.length>=5){
+      clearInterval(iv);bestFindBusy=false;
+      let best=null,bv=-1;
+      for(const r of REGIONS){const st=state[r.id];const v=st.audioSnr;if(st.connected&&v!=null&&v>bv){bv=v;best=r.id;}}
+      if(!best){if(el)el.textContent="找最佳台：没测到信号，先确认这个频率上有信号";smartHoldUntil=Date.now()+4000;return;}
+      manualSolo(best);
+      const reg=REGIONS.find(r=>r.id===best);
+      smartHoldUntil=Date.now()+5000;
+      if(el)el.textContent="最佳台："+reg.label+"（SNR "+bv.toFixed(1)+"）";
+      if(wasEco){for(const r of REGIONS){if(r.id!==best)disconnectRegion(r.id);}}
+    }
+  },500);
+}
+
 /* ===== v4.58 AUTO 找台：按近 20 分钟 spot 密度找本波段最堆积的频率并跳过去 ===== */
 function autoFindFreq(retried){
   const band=bandForFreq(freq());
@@ -2883,6 +2913,7 @@ function init(){
   document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
   document.getElementById("btnAutoMode").addEventListener("click",e=>{autoModeOn=!autoModeOn;e.currentTarget.classList.toggle("on",autoModeOn);e.currentTarget.textContent=autoModeOn?"AUTO 模式 开":"AUTO 模式";if(autoModeOn){lastAutoFreq=freq();applyAutoMode();tuneAllConnected();}});
   document.getElementById("btnAutoFind").addEventListener("click",()=>autoFindFreq(false));
+  document.getElementById("btnBestFind").addEventListener("click",findBestStation);
   document.querySelectorAll(".presetbtn").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
   setInterval(smartStatusTick,1000);smartStatusTick();
   document.getElementById("btnWf").addEventListener("click",e=>{
