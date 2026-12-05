@@ -547,7 +547,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.66 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.67 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1899,72 +1899,90 @@ function smartStatusTick(){
 }
 
 
-/* ===== v4.65 一键找最佳台：五区全连测音频 SNR，自动切到最好的台 ===== */
+/* ===== 一键找最佳台：五区全连测信噪比，自动切到最好的台（v4.67：snrScore 兜底+等 10 秒+报全区分数） ===== */
 let bestFindBusy=false;
 function findBestStation(){
   if(bestFindBusy)return;bestFindBusy=true;
   ensureAudio();
   const el=document.getElementById("smartStatus");
   const wasEco=ecoOn;
-  smartHoldUntil=Date.now()+9000;
+  smartHoldUntil=Date.now()+14000;
   for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
   if(el)el.textContent="找最佳台：五区连接中…";
   let waited=0;
   const iv=setInterval(()=>{
     waited+=500;
-    const ready=REGIONS.filter(r=>state[r.id].connected&&state[r.id].audioSnr!=null);
+    const ready=REGIONS.filter(r=>state[r.id].connected&&snrScore(state[r.id])!=null);
     if(el)el.textContent="找最佳台：已测 "+ready.length+"/5 区…";
-    if(waited>=6000||ready.length>=5){
+    if(waited>=10000||ready.length>=5){
       clearInterval(iv);bestFindBusy=false;
-      let best=null,bv=-1;
-      for(const r of REGIONS){const st=state[r.id];const v=st.audioSnr;if(st.connected&&v!=null&&v>bv){bv=v;best=r.id;}}
-      if(!best){if(el)el.textContent="找最佳台：没测到信号，先确认这个频率上有信号";smartHoldUntil=Date.now()+4000;return;}
+      let best=null,bv=-Infinity;const parts=[];
+      for(const r of REGIONS){const st=state[r.id];const v=st.connected?snrScore(st):null;parts.push(r.label+" "+(v==null?"—":v.toFixed(1)));if(v!=null&&v>bv){bv=v;best=r.id;}}
+      if(!best){if(el)el.textContent="找最佳台：五区都没测到信号，先确认这个频率上有信号";smartHoldUntil=Date.now()+4000;return;}
       manualSolo(best);
       const reg=REGIONS.find(r=>r.id===best);
-      smartHoldUntil=Date.now()+5000;
-      if(el)el.textContent="最佳台："+reg.label+"（SNR "+bv.toFixed(1)+"）";
+      smartHoldUntil=Date.now()+6000;
+      if(el)el.textContent="最佳台："+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");
       if(wasEco){for(const r of REGIONS){if(r.id!==best)disconnectRegion(r.id);}}
     }
   },500);
 }
 
-/* ===== v4.58 AUTO 找台：按近 20 分钟 spot 密度找本波段最堆积的频率并跳过去 ===== */
-function autoFindFreq(retried){
+/* ===== AUTO 找台：按 spot 密度找本波段最堆积的频率并跳过去（v4.67：现拉 500 条、窗口逐级放宽、排除 FT8） ===== */
+const FT8_FREQS=[1840,3573,7074,10136,14074,18100,21074,24915,28074];
+function isFt8Spot(x){
+  const info=(x.info||"").toUpperCase();
+  if(info.includes("FT8")||info.includes("FT4"))return true;
+  return FT8_FREQS.some(f=>Math.abs(x.freq-f)<=1.5);
+}
+async function autoFindFreq(){
   const band=bandForFreq(freq());
-  const seg=band?(mode==="cw"?band.cw:band.phone):null;
   const el=document.getElementById("smartStatus");
-  const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+4500;}};
-  if(!seg){say("AUTO 找台：当前频率不在业余波段内");return;}
-  const cutoff=Date.now()-20*60000;
-  const bins=new Map(); /* 0.5kHz bin -> {n, calls:Set, freqs:[]} */
-  for(const x of spots){
-    if(!x.freq||!x.time||x.time.getTime()<cutoff||x.freq<seg[0]||x.freq>seg[1])continue;
-    const k=Math.round(x.freq*2)/2;
-    let e=bins.get(k);if(!e){e={n:0,calls:new Set(),freqs:[]};bins.set(k,e);}
-    e.n++;if(x.call)e.calls.add(x.call);e.freqs.push(x.freq);
-  }
-  if(!bins.size){
-    if(!retried){fetchSpots();say("AUTO 找台：正在拉最新 spot…");setTimeout(()=>autoFindFreq(true),1800);}
-    else say("AUTO 找台：本波段近 20 分钟暂无 spot 数据");
+  const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
+  if(!band){say("AUTO 找台：当前频率不在业余波段内");return;}
+  say("AUTO 找台：正在拉最新 spot…");
+  try{ /* 现拉 500 条合并（平时只拉 100 条，本波段数据太薄） */
+    const r=await fetch("https://www.dxsummit.fi/api/v1/spots?limit=500");
+    if(r.ok){const arr=await r.json();const seen=new Set(spots.map(x=>x.id));
+      for(const x of arr){if(seen.has(x.id))continue;spots.push({id:x.id,call:(x.dx_call||"").toUpperCase(),freq:x.frequency,spotter:x.de_call||"",time:new Date((x.time||"")+"Z"),country:x.dx_country||"",info:x.info||""});}
+      const cutoff=Date.now()-90*60000;spots=spots.filter(x=>x.time.getTime()>cutoff);renderSpots();hotRender();}
+  }catch(e){}
+  const segMode=mode==="cw"?band.cw:band.phone;
+  const bandLo=band.cw?band.cw[0]:(band.phone?band.phone[0]:null);
+  const bandHi=band.phone?band.phone[1]:(band.cw?band.cw[1]:null);
+  const tries=[];
+  if(segMode)tries.push({lo:segMode[0],hi:segMode[1],min:30,label:"本段 30 分钟"});
+  if(bandLo!=null)tries.push({lo:bandLo,hi:bandHi,min:30,label:"全波段 30 分钟"});
+  if(bandLo!=null)tries.push({lo:bandLo,hi:bandHi,min:60,label:"全波段 60 分钟"});
+  for(const t of tries){
+    const cutoff=Date.now()-t.min*60000;
+    const bins=new Map();
+    for(const x of spots){
+      if(!x.freq||!x.time||x.time.getTime()<cutoff||x.freq<t.lo||x.freq>t.hi||isFt8Spot(x))continue;
+      const k=Math.round(x.freq*2)/2;
+      let e=bins.get(k);if(!e){e={n:0,calls:new Set(),freqs:[]};bins.set(k,e);}
+      e.n++;if(x.call)e.calls.add(x.call);e.freqs.push(x.freq);
+    }
+    let total=0;for(const e of bins.values())total+=e.n;
+    if(total<3)continue;
+    let bestK=null,bestScore=-1,bestCalls=-1;
+    for(const [k,e] of bins){
+      let sc=0,cs=new Set();
+      for(const [j,ej] of bins){if(Math.abs(j-k)<=1){sc+=ej.n;ej.calls.forEach(c=>cs.add(c));}}
+      if(sc>bestScore||(sc===bestScore&&cs.size>bestCalls)){bestScore=sc;bestCalls=cs.size;bestK=k;}
+    }
+    const cluster=[];
+    for(const [j,ej] of bins)if(Math.abs(j-bestK)<=1)cluster.push(...ej.freqs);
+    cluster.sort((a2,b2)=>a2-b2);
+    const target=cluster[Math.floor(cluster.length/2)];
+    document.getElementById("freq").value=target.toFixed(1);
+    tuneAllConnected();
+    const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
+    if(!anyConn)startAll();
+    say("AUTO 找台 → "+target.toFixed(1)+" kHz（"+t.label+" "+bestScore+" 个 spot · "+bestCalls+" 个呼号）");
     return;
   }
-  /* 堆积度 = 本 bin ±1kHz 内 spot 总数，呼号数作次序 */
-  let bestK=null,bestScore=-1,bestCalls=-1;
-  for(const [k,e] of bins){
-    let sc=0,cs=new Set();
-    for(const [j,ej] of bins){if(Math.abs(j-k)<=1){sc+=ej.n;ej.calls.forEach(c=>cs.add(c));}}
-    if(sc>bestScore||(sc===bestScore&&cs.size>bestCalls)){bestScore=sc;bestCalls=cs.size;bestK=k;}
-  }
-  /* 跳到堆积区内 spot 频率的中位数 */
-  const cluster=[];
-  for(const [j,ej] of bins)if(Math.abs(j-bestK)<=1)cluster.push(...ej.freqs);
-  cluster.sort((a,b)=>a-b);
-  const target=cluster[Math.floor(cluster.length/2)];
-  document.getElementById("freq").value=target.toFixed(1);
-  tuneAllConnected();
-  const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
-  if(!anyConn)startAll();
-  say("AUTO 找台 → "+target.toFixed(1)+" kHz（近 20 分钟 "+bestScore+" 个 spot · "+bestCalls+" 个呼号）");
+  say("AUTO 找台：本波段近 60 分钟 spot 太少（已排除 FT8），换个波段试试");
 }
 
 /* ===== 本波段热门主叫（电脑端）：近 20 分钟 spot 计数，北美主叫取前 2、外洲主叫（按北美 spot 数）取前 3 ===== */
@@ -2915,7 +2933,7 @@ function init(){
   if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
   document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
   document.getElementById("btnAutoMode").addEventListener("click",e=>{autoModeOn=!autoModeOn;e.currentTarget.classList.toggle("on",autoModeOn);e.currentTarget.textContent=autoModeOn?"AUTO 模式 开":"AUTO 模式";if(autoModeOn){lastAutoFreq=freq();applyAutoMode();tuneAllConnected();}});
-  document.getElementById("btnAutoFind").addEventListener("click",()=>autoFindFreq(false));
+  document.getElementById("btnAutoFind").addEventListener("click",()=>autoFindFreq());
   document.getElementById("btnBestFind").addEventListener("click",findBestStation);
   document.querySelectorAll(".presetbtn").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
   setInterval(smartStatusTick,1000);smartStatusTick();
