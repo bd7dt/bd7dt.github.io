@@ -76,7 +76,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .connline b{color:var(--green)}
 .meterrow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted)}
 .meterrow .mlabel{flex:none;width:28px}
-.meter{flex:1;height:8px;background:#04101e;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.meter{flex:1;min-width:0;height:8px;background:#04101e;border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .2s}
 .meter.lvl i{background:linear-gradient(90deg,#2b7a4a,var(--green))}
 .mval{flex:none;width:56px;text-align:right;font-family:"SF Mono",Consolas,monospace}
@@ -226,9 +226,9 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .pill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px;padding:5px 9px}
 .pill span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .connline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meterrow{display:grid;grid-template-columns:26px 1fr 46px;align-items:center;gap:6px}
+.meterrow{display:grid;grid-template-columns:26px minmax(0,1fr) 40px;align-items:center;gap:5px;min-width:0}
 .mlabel{text-align:left;font-weight:600}
-.mval{text-align:right;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
+.mval{text-align:right;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;overflow:hidden;min-width:0}
 .cardbtns{gap:5px}
 .listenbtn{font-size:13px;padding:8px 2px;white-space:nowrap;min-height:38px}
 .swapbtn{font-size:12px;padding:8px 4px;white-space:nowrap;min-height:38px}
@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.80 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.81 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
