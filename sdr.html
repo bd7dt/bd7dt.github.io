@@ -252,72 +252,119 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .frame .hint{margin-top:8px}
 @media(max-width:1100px){.mainrow{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.mainrow{grid-template-columns:1fr}.morewrap,.morewrap2{display:none}body.showmore .morewrap,body.showmore .morewrap2{display:block}}
+
+
+/* ===== v4.62 CI-1 旗舰专业版 ===== */
+:root{--bg:#0A1120;--pn:#101C30;--pn2:#0D1728;--ln:#1E3350;--ln2:#2A4A73;--tx:#E8F1FC;--mu:#8FA8C4;--wk:#5B7292;--cy:#38BDF8;--gr:#10B981;--gr2:#34D399;--am:#F59E0B;--rd:#EF4444}
+body{background:radial-gradient(1100px 520px at 50% -8%,#13294D 0%,transparent 60%),linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px),var(--bg);background-size:auto,36px 36px,36px 36px,auto;color:var(--tx)}
+.wrap{max-width:1360px}
+.brandlogo{width:38px;height:38px;flex:none;margin-right:2px}
+.topbar .logo{color:var(--tx)}.topbar .logo span{color:var(--cy)}
+.frame{background:linear-gradient(180deg,rgba(22,40,68,.65),rgba(8,15,28,.9));border:1px solid var(--ln2);border-radius:16px;padding:14px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(150,200,255,.1)}
+.frame::before,.frame::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9db8d8,#2a3c58 70%);box-shadow:inset 0 0 2px #000;z-index:2}
+.frame::before{top:8px;left:8px}.frame::after{top:8px;right:8px}
+.screw-b::before,.screw-b::after{bottom:8px}
+.grid{display:grid;grid-template-columns:272px 1fr 308px;gap:10px}
+.centercol,.rightcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel{background:linear-gradient(180deg,var(--pn),var(--pn2));border:1px solid var(--ln);border-radius:10px;padding:10px;box-shadow:inset 0 1px 0 rgba(150,200,255,.06)}
+.stitle{font-size:10.5px;font-weight:800;letter-spacing:2.5px;color:var(--cy)}
+.lbl{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--wk);margin:10px 0 5px}
+.freqwin{background:linear-gradient(180deg,#02140C,#031A10);border:1px solid #14532D;border-radius:10px;padding:10px 6px 8px;text-align:center;box-shadow:inset 0 0 24px rgba(16,185,129,.18),inset 0 2px 6px rgba(0,0,0,.7);margin-top:8px}
+#freq{width:100%;background:transparent;border:none;outline:none;text-align:center;font-size:34px;font-weight:800;letter-spacing:2px;color:#4ADE80;text-shadow:0 0 16px rgba(74,222,128,.55);font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;padding:0}
+.freqsub{font-size:10px;color:#2F9E6E;letter-spacing:3px;margin-top:2px;text-transform:uppercase}
+.stepbtns{display:flex;gap:4px;margin-top:7px}.stepbtns .chip{flex:1}
+.seg{display:flex;background:#060D18;border:1px solid var(--ln);border-radius:9px;padding:3px;gap:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.seg button{flex:1;background:transparent;border:none;color:var(--mu);padding:7px 4px;font-size:12.5px;font-weight:700;border-radius:6px;cursor:pointer;transition:all .15s}
+.seg button.on{background:linear-gradient(180deg,#2A4A73,#1B3355);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(150,200,255,.25)}
+.chip{background:linear-gradient(180deg,#16263F,#101C30);border:1px solid var(--ln);color:var(--mu);border-radius:7px;padding:6px 10px;font-size:12px;box-shadow:inset 0 1px 0 rgba(150,200,255,.07)}
+.chip:hover{border-color:var(--ln2);color:var(--tx)}
+.chip.on{background:linear-gradient(180deg,#4CC3F7,#1E9BD8);color:#03222E;border-color:#4CC3F7;font-weight:700;box-shadow:0 2px 10px rgba(56,189,248,.35)}
+.presetbtn.on{background:linear-gradient(180deg,#22C55E,#15803D);color:#EAFFF3;border-color:#22C55E;box-shadow:0 2px 10px rgba(16,185,129,.35)}
+.masterrow{display:flex;gap:6px;margin-top:12px}
+.bigbtn{flex:1;border-radius:9px;padding:11px 6px;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s}
+.bigbtn:hover{filter:brightness(1.08)}
+#btnAll{background:linear-gradient(180deg,#22C55E,#15803D);color:#EAFFF3;border:1px solid #22C55E;box-shadow:0 4px 14px rgba(16,185,129,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+#btnStopAll{background:linear-gradient(180deg,#F0524D,#B91C1C);color:#FFF;border:1px solid #F0524D;box-shadow:0 4px 14px rgba(239,68,68,.3),inset 0 1px 0 rgba(255,255,255,.2)}
+.smartstatus{background:rgba(2,20,12,.8);border:1px solid #14532D;border-radius:8px;color:var(--gr2)}
+.card{background:linear-gradient(180deg,var(--pn),var(--pn2));border:1px solid var(--ln);border-radius:10px;box-shadow:inset 0 1px 0 rgba(150,200,255,.06)}
+.card.solo{border-color:var(--gr);box-shadow:0 0 16px rgba(16,185,129,.25)}
+.card.best{border-color:var(--am);box-shadow:0 0 14px rgba(245,158,11,.22)}
+.regiontag{border-radius:4px;letter-spacing:1.5px}
+.pill{background:rgba(3,10,20,.7);border-radius:7px}
+.meter{background:#03101E;border-radius:4px}
+.meter i{background:linear-gradient(90deg,var(--cy),var(--gr2));box-shadow:0 0 8px rgba(56,189,248,.5)}
+.listenbtn{background:linear-gradient(180deg,#22C55E,#15803D);border-radius:8px}
+.mdrow,.spotrow,.hotrow,.skimrow,.scanitem{background:rgba(8,18,34,.6);border-radius:8px}
+.mdrow:hover,.spotrow:hover,.hotrow:hover,.skimrow:hover,.scanitem:hover{border-color:var(--ln2);transform:translateX(2px)}
+#wfCanvas{border:1px solid var(--ln);border-radius:9px}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:rgba(6,12,24,.6)}::-webkit-scrollbar-thumb{background:#1E3350;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#2A4A73}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.centercol{grid-column:span 2}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.centercol{grid-column:auto}.morewrap,.morewrap2{display:none}body.showmore .morewrap,body.showmore .morewrap2{display:block}}
 </style>
 </head>
 <body>
 
 <div class="wrap" id="main" style="display:none">
   <header class="topbar">
-    <div class="brand"><span class="logo">湘野<span>DX</span>俱乐部</span><span class="vdiv"></span><h1>远程接收机阵列</h1></div>
+    <div class="brand"><svg class="brandlogo" viewBox="0 0 48 48" fill="none"><path d="M6 36 L18 16 L26 28 L32 20 L42 36 Z" fill="#38BDF8" opacity=".9"/><path d="M14 12 a12 12 0 0 1 20 0" stroke="#10B981" stroke-width="3" stroke-linecap="round"/><path d="M19 6 a18 18 0 0 1 10 0" stroke="#10B981" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="24" cy="14" r="2.6" fill="#10B981"/></svg><span class="logo">湘野<span>DX</span>俱乐部</span><span class="vdiv"></span><h1>远程接收机阵列</h1></div>
     <div class="sub">北美五区 · 同步调谐 · 自动跟随</div>
     <nav class="headnav"><a href="index.html">返回主页</a><button id="btnLogout" style="display:none">退出</button></nav>
   </header>
   <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
 
-  <div class="frame">
-  <div class="headbar">
-    <div class="freqbox">
-      <label>频率 kHz</label>
-      <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
-      <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
-    </div>
-    <div class="freqbox">
-      <label>模式</label>
+  <div class="frame screw-b">
+  <div class="grid">
+    <div class="panel" id="ctrlPanel">
+      <span class="stitle">调谐 TUNE</span>
+      <div class="freqwin">
+        <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
+        <div class="freqsub" id="freqSub">USB</div>
+      </div>
+      <div class="stepbtns"><button class="chip" data-step="-10">−10k</button><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button><button class="chip" data-step="10">+10k</button></div>
+      <div class="lbl">模式 MODE</div>
       <div class="seg" id="modeseg">
         <button data-m="usb" class="on">USB</button>
         <button data-m="lsb">LSB</button>
         <button data-m="cw">CW</button>
         <button data-m="am">AM</button>
       </div>
-    </div>
-    <div class="headcol">
-      <label class="headlbl">波段</label>
+      <div class="lbl">波段 BAND</div>
       <div class="chips" id="bands"></div>
       <div class="chips" id="favs" style="margin-top:4px"></div>
+      <div class="masterrow">
+        <button class="bigbtn" id="btnAll">▶ 一键接收</button>
+        <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
+      </div>
+      <div class="lbl">预设 PRESET</div>
+      <div class="chips">
+        <button class="chip presetbtn" data-preset="daily">日常</button>
+        <button class="chip presetbtn" data-preset="contest">比赛</button>
+        <button class="chip presetbtn" data-preset="watch">守听</button>
+      </div>
+      <div class="lbl">功能</div>
+      <div class="chips">
+        <button id="btnFollow" class="chip on">跟随 开</button>
+        <button id="btnAutoMode" class="chip">AUTO 模式</button>
+        <button id="btnAutoFind" class="chip">AUTO 找台</button>
+        <button id="btnBandProbe" class="chip on">测台 开</button>
+        <button id="btnEco" class="chip on">省流量 开</button>
+        <button id="btnScan" class="chip">扫描</button>
+        <button id="btnMute" class="chip">🔊 声音开</button>
+        <button id="btnFav" class="chip">★ 收藏</button>
+      </div>
+      <div class="chips" style="margin-top:6px">
+        <span id="followHint" class="followhint"></span>
+        <span id="latInfo" class="followhint"></span>
+        <span id="trafficInfo" class="followhint"></span>
+        <span id="bufInfo" class="followhint"></span>
+      </div>
+      <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
     </div>
-    <div class="masterrow">
-      <button class="bigbtn" id="btnAll">▶ 一键接收</button>
-      <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
-    </div>
-  </div>
-  <div class="toolbar">
-    <span class="followhint">预设：</span>
-    <button class="chip presetbtn" data-preset="daily">日常</button>
-    <button class="chip presetbtn" data-preset="contest">比赛</button>
-    <button class="chip presetbtn" data-preset="watch">守听</button>
-    <span class="vsep"></span>
-    <button id="btnFollow" class="chip on">跟随 开</button>
-    <button id="btnAutoMode" class="chip">AUTO 模式</button>
-    <button id="btnAutoFind" class="chip">AUTO 找台</button>
-    <button id="btnBandProbe" class="chip on">测台 开</button>
-    <button id="btnEco" class="chip on">省流量 开</button>
-    <button id="btnScan" class="chip">扫描</button>
-    <button id="btnMute" class="chip">🔊 声音开</button>
-    <button id="btnFav" class="chip">★ 收藏</button>
-    <span class="spacer"></span>
-    <span id="followHint" class="followhint"></span>
-    <span id="latInfo" class="followhint"></span>
-    <span id="trafficInfo" class="followhint"></span>
-    <span id="bufInfo" class="followhint"></span>
-  </div>
-  <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
-
-  <div class="cards" id="cards"></div>
-
-  <div class="mainrow">
+    <div class="centercol">
   <div class="panel" id="wfPanel">
     <div class="scanhead">
-      <span class="stitle">瀑布图</span>
+      <span class="stitle">频谱瀑布 SPECTRUM</span>
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnWf">瀑布 关</button>
@@ -333,10 +380,10 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     </div>
     <div class="hint">点瀑布上的信号自动对准（CW 精确 · SSB 载频边缘）</div>
   </div>
-    <div class="morewrap">
+      <div class="morewrap">
   <div class="panel" id="mdPanel">
     <div class="scanhead">
-      <span class="stitle">多信号解码</span>
+      <span class="stitle">多信号解码 DECODER</span>
       <span class="followhint" id="mdHint">通带内多信号 · 点一行跳过去</span>
       <span class="spacer"></span>
       <button class="chip" id="btnPileup">主叫视图</button>
@@ -354,7 +401,10 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div id="mdList"></div>
     <div id="skimBox"></div>
   </div>
-    <div class="spotcol">
+      </div>
+    </div>
+    <div class="rightcol">
+      <div class="morewrap">
   <div class="panel" id="spotPanel">
     <div class="scanhead">
       <span class="stitle">DX Spot · CW</span>
@@ -366,14 +416,16 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   <div class="panel" id="hotPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle">热门主叫</span>
+      <span class="stitle">热门主叫 HOT CQ</span>
       <span class="followhint">近 20 分钟 · 点一行跳过去</span>
     </div>
     <div id="hotList"></div>
   </div>
-    </div>
+      </div>
     </div>
   </div>
+
+  <div class="cards" id="cards"></div>
 
   <button id="btnMobileMore" class="mobilemore">更多功能：CW 解码 / DX Spot ▾</button>
   <div class="morewrap2">
@@ -407,7 +459,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.60 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.62 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1752,6 +1804,7 @@ function smartStatusTick(){
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
   el.textContent="● "+name+" · SNR "+snr+" · "+conn+"区 · "+(followOn?"跟随":"手动");
+  const fs=document.getElementById("freqSub");if(fs)fs.textContent=mode.toUpperCase()+(mode==="cw"?" · 550 Hz":"")+(name?" · "+name:"");
 }
 
 
