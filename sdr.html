@@ -194,11 +194,11 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .htag.na{background:var(--green)}
 .htag.oth{background:var(--amber)}
 /* ===== 分区颜色 ===== */
-.zt-west{background:linear-gradient(90deg,#4de3ff,#52ffa8)}
-.zt-central{background:linear-gradient(90deg,#ffb454,#ff8a5c)}
-.zt-midwest{background:linear-gradient(90deg,#c792ff,#7aa2ff)}
-.zt-southeast{background:linear-gradient(90deg,#ff7ab8,#ffb454)}
-.zt-east{background:linear-gradient(90deg,#7aa2ff,#4de3ff)}
+.zt-west{background:linear-gradient(90deg,#3dff8e,#19d67a)}
+.zt-central{background:linear-gradient(90deg,#ffb454,#ff8a3d)}
+.zt-midwest{background:linear-gradient(90deg,#c792ff,#9b5cff)}
+.zt-southeast{background:linear-gradient(90deg,#ff7ab8,#ff4d9d)}
+.zt-east{background:linear-gradient(90deg,#4da3ff,#2f7bff)}
 @media(min-width:1200px){.cards{grid-template-columns:repeat(5,1fr)}}
 /* ===== 界面打磨 ===== */
 .panel{transition:border-color .2s}
@@ -218,7 +218,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .bigbtn{min-height:40px;font-size:15px}
 .smartstatus{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--green);background:transparent;border:none;padding:2px 4px;text-align:left;white-space:normal;flex:1;min-width:180px;line-height:1.35}
 .smartstatus .circ{font-size:1.35em;font-weight:800;line-height:1}
-.zc1{color:#4de3ff}.zc2{color:#ffb454}.zc3{color:#7aa2ff}.zc4{color:#c792ff}.zc5{color:#ff7ab8}
+.zc1{color:#3dff8e}.zc2{color:#ffb454}.zc3{color:#4da3ff}.zc4{color:#c792ff}.zc5{color:#ff7ab8}
 .smartstatus b{font-weight:800}
 .presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
 .stitle{letter-spacing:.5px}
@@ -552,7 +552,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.84 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.85 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1909,17 +1909,19 @@ function setPreset(name){
 /* ===== v4.57 智能状态行：一句话看清现在听哪台、信号多强、几区在连 ===== */
 let smartHoldUntil=0;
 const CIRC=["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩"];
+const ZC={west:"#3dff8e",central:"#ffb454",east:"#4da3ff",midwest:"#c792ff",southeast:"#ff7ab8"};
 function circ(n){return CIRC[n]||String(n);}
 function smartStatusTick(){
   if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
   const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
-  if(!conn){el.textContent="○ 未连接 — 点「一键接收」开始";return;}
+  if(!conn){el.style.color="";el.textContent="○ 未连接 — 点「一键接收」开始";return;}
   const st=soloId?state[soloId]:null;
   const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
   const taiN=soloId?KEY_ORDER.indexOf(soloId)+1:0;
+  el.style.color=soloId?(ZC[soloId]||""):"";
   el.innerHTML="● "+name+" · SNR "+snr+(taiN?" · 台<span class=\"circ zc"+taiN+"\">"+circ(taiN)+"</span>":"")+" · <b>"+(followOn?"自动跟随":"手动")+"</b>";
   const fs=document.getElementById("freqSub");if(fs)fs.textContent=mode.toUpperCase()+(mode==="cw"?" · 550 Hz":"")+(name?" · "+name:"");
 }
@@ -1948,7 +1950,7 @@ function findBestStation(){
       manualSolo(best);
       const reg=REGIONS.find(r=>r.id===best);
       smartHoldUntil=Date.now()+6000;
-      if(el)el.innerHTML="最佳台：<span class=\"circ zc"+(KEY_ORDER.indexOf(best)+1)+"\">"+circ(KEY_ORDER.indexOf(best)+1)+"</span>"+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");
+      if(el){el.style.color="";el.innerHTML="最佳台：<span class=\"circ zc"+(KEY_ORDER.indexOf(best)+1)+"\">"+circ(KEY_ORDER.indexOf(best)+1)+"</span>"+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");}
       if(wasEco){for(const r of REGIONS){if(r.id!==best)disconnectRegion(r.id);}}
     }
   },500);
