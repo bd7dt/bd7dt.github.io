@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.03 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.04 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1363,7 +1363,7 @@ function mdHop(win,M){
     if(!tr.core.active){if(!tr.quietSince)tr.quietSince=M.t;}else tr.quietSince=0;
   }
   /* 清理：未确认轨迹 2 秒无信号即删，已确认 10 秒 */
-  M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
+  M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?30000:5000))); /* 已确认呼号停留 30 秒（Kenny 2026-12-05：10 秒没反应过来就消失） */
 }
 function mdAllTracks(){ /* IQ 解码开时用 IQ 轨迹；三台解码时合并三台接收机的轨迹；单台时用主实例 */
   if(iq.on){for(const tr of iq.channels)tr.regionId=soloId;return iq.channels;}
@@ -1565,7 +1565,7 @@ function iqHandleFrame(ab){
     ch.unit=Math.max(20,ch.core.T+ch.core.B);
     if(!ch.core.active){if(!ch.quietSince)ch.quietSince=iq.t;}else ch.quietSince=0;
   }
-  iq.channels=iq.channels.filter(ch=>!(ch.quietSince&&iq.t-ch.quietSince>(ch.hits>=6?10000:3000)));
+  iq.channels=iq.channels.filter(ch=>!(ch.quietSince&&iq.t-ch.quietSince>(ch.hits>=6?30000:5000)));
 }
 function iqConnect(){
   if(!iq.on||!soloId)return;
