@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- build 516b -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -554,7 +555,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.15 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.16 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1356,8 +1357,42 @@ function pileProcess(confirmed){
     if(sfx)fresh.push({tr,rf,sfx,ai:false});
     if(tr.aiText){const asfx=pileSuffix(tr,"_ai");if(asfx)fresh.push({tr,rf,sfx:asfx,ai:true});}
   }
+  /* 主叫文本多台融合：几台主解码器的新文本从尾部对齐逐字投票，拼一份最可信的再喂状态机（字符级多台纠错） */
+  {
+    const mains=fresh.filter(f=>f.main).map(f=>f.sfx);
+    if(mains.length>=2){
+      const L=Math.max(...mains.map(x=>x.length));
+      let fused="";
+      for(let pp=1;pp<=L;pp++){
+        const votes=new Map();
+        for(const x of mains){const ch=x[x.length-pp];if(ch!=null)votes.set(ch,(votes.get(ch)||0)+1);}
+        let best=" ",bn=0;for(const [ch,n] of votes)if(n>bn){bn=n;best=ch;}
+        fused=best+fused;
+      }
+      fresh.push({tr:{snrDb:0,unit:60,regionId:soloId},rf:freq(),sfx:fused,ai:false,main:true,mt:null});
+    }
+  }
   const answeredAll=new Set(),partialsAll=new Set();
   const scans=fresh.map(f=>{const s=pileScan(f.sfx);for(const c of s.answered)answeredAll.add(c);for(const pp of s.partials)partialsAll.add(pp);return {...f,...s};});
+  /* 跨台近似合并：同一信号被不同接收机解成差一个字符的两个呼号 → 合并到更可信的那个（RBN/多台/次数加权，只合并到明显更强者防并错真台） */
+  {
+    const tot=new Map();
+    for(const s of scans)for(const [c,n] of s.calls){const t=tot.get(c)||{n:0,rf:s.rf,rgns:new Set()};t.n+=n;t.rf=s.rf;if(s.tr.regionId)t.rgns.add(s.tr.regionId);tot.set(c,t);}
+    const cs=[...tot.keys()];
+    const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;if(a.length===b.length){let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d===1;}const s2=a.length<b.length?a:b,l2=a.length<b.length?b:a;let i=0,j=0,d=0;while(i<s2.length&&j<l2.length){if(s2[i]===l2[j]){i++;j++;}else{j++;d++;if(d>1)return false;}}return true;};
+    const score=c=>{const t=tot.get(c);return (rbnMatch(c,t.rf)||spotMatch(c,t.rf)?100:0)+t.rgns.size*10+t.n;};
+    const mergeTo=new Map();
+    for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+      const a=cs[i],b=cs[j];if(mergeTo.has(a)||mergeTo.has(b))continue;
+      if(Math.abs(tot.get(a).rf-tot.get(b).rf)>0.05||!ed1(a.split("/")[0],b.split("/")[0]))continue;
+      const sa=score(a),sb=score(b);
+      if(sa!==sb)mergeTo.set(sa>sb?b:a,sa>sb?a:b);
+    }
+    if(mergeTo.size)for(const s of scans)for(const [lose,win] of mergeTo){
+      if(s.calls.has(lose)){s.calls.set(win,(s.calls.get(win)||0)+s.calls.get(lose));s.calls.delete(lose);}
+      if(s.answered.has(lose)){s.answered.delete(lose);s.answered.add(win);answeredAll.delete(lose);answeredAll.add(win);}
+    }
+  }
   for(const s of scans){ /* 方法4：单独报告归属该轨迹最近的回答台（他回报告 = 已被主叫选中） */
     if(!s.rstAlone)continue;
     const lc=s.main?(s.mt?s.mt._lastCaller:null):s.tr._lastCaller;
