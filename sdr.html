@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.99 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.00 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2824,7 +2824,7 @@ function updateFollowHint(){
    CW：Goertzel 探针组测音调功率 vs 邻近噪声功率（音调峰值保持跨越键控间隙）；
    SSB/AM：短时 RMS 分位数——语音电平(p85) vs 噪声底(p15，语音停顿露出噪声)。 */
 const SNR_WIN=1024;
-function snrReset(st){st.snrBuf=new Float32Array(0);st.snrToneHold=0;st.snrNoise=null;st.snrRms=[];st.audioSnr=null;st.snrDbSm=null;st.vBlocks=[];st.voiceScore=null;}
+function snrReset(st){st.snrBuf=new Float32Array(0);st.snrToneHold=0;st.snrNoise=null;st.snrRms=[];st.audioSnr=null;st.snrDbSm=null;st.vBlocks=[];st.voiceScore=null;st.cwHist=[];st.cwKf=1;}
 function goertzelPower(x,freq,sr){
   const coeff=2*Math.cos(2*Math.PI*freq/sr);
   let s0=0,s1=0,s2=0;
@@ -2854,7 +2854,18 @@ function snrFeed(st,pcm){
     if(noise>0){
       st.snrNoise=(st.snrNoise==null)?noise:st.snrNoise*0.9+noise*0.1;
       st.snrToneHold=Math.max(powers[ti],st.snrToneHold*0.93); /* 峰值保持：键控间隙不掉 */
-      st.audioSnr=Math.max(0,Math.min(45,10*Math.log10(st.snrToneHold/st.snrNoise)-corrDb)); /* -6dB 校正纯噪声时 max/mean 的统计偏差 */
+      /* 键控判别：真 CW 音调一开一关（点划间隙），恒定载波/哨声一直开。
+         统计最近约 4 秒音调开的比例，恒开或恒关都压低，键控中的不压。 */
+      st.cwHist.push(powers[ti]>noise*4?1:0);
+      if(st.cwHist.length>48)st.cwHist.shift();
+      let kf=1;
+      if(st.cwHist.length>=12){
+        const onR=st.cwHist.reduce((a,b)=>a+b,0)/st.cwHist.length;
+        kf=onR>0.92?0.35:onR<0.05?0.5:1;
+      }
+      st.cwKf=Math.max(kf,(st.cwKf==null?1:st.cwKf)*0.97); /* 缓降：对方停顿收听时不立刻掉分 */
+      const toneDb=Math.max(0,Math.min(45,10*Math.log10(st.snrToneHold/st.snrNoise)-corrDb));
+      st.audioSnr=toneDb*st.cwKf;
     }
   }else{
     /* SSB 人声判别：语音带能量占比 + 非单音 + 包络起伏，三者齐全才算人声。
