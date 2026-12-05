@@ -114,6 +114,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .favchip{display:inline-flex;gap:6px;align-items:center}
 .favchip .fx{color:var(--red);font-weight:700;padding:0 2px}
 .badge{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 7px;margin-left:5px;vertical-align:1px}
+.badge.rgn{color:#0A1120;background:var(--cyan);font-weight:700;cursor:pointer}
 .badge.ok{color:#04101e;background:var(--green);font-weight:700}
 .badge.dim{color:var(--muted);border:1px solid var(--line)}
 .callchip{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--green);margin-right:8px;white-space:nowrap}
@@ -548,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.72 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.73 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1359,11 +1360,16 @@ function mdHop(win,M){
   M.tracks=M.tracks.filter(tr=>!(tr.quietSince&&M.t-tr.quietSince>(tr.hits>=6?10000:2000)));
 }
 function mdAllTracks(){ /* IQ 解码开时用 IQ 轨迹；三台解码时合并三台接收机的轨迹；单台时用主实例 */
-  if(iq.on)return iq.channels;
-  if(!md3On)return md.tracks;
+  if(iq.on){for(const tr of iq.channels)tr.regionId=soloId;return iq.channels;}
+  if(!md3On){for(const tr of md.tracks)tr.regionId=soloId;return md.tracks;}
   const all=[];
-  for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks)all.push(tr);}
+  for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks){tr.regionId=r.id;all.push(tr);}}
   return all;
+}
+function rgnBadge(e){ /* 最佳解码设备徽章：1-5 号区，点它切换到那台去听 */
+  if(!e.rgn)return "";
+  const i=REGIONS.findIndex(r=>r.id===e.rgn);if(i<0)return "";
+  return '<span class="badge rgn" data-rgn="'+e.rgn+'" title="最佳解码：'+REGIONS[i].label+'（点此切换收听）">台'+(i+1)+'</span>';
 }
 let mdRenderSig="";
 function mdRender(){
@@ -1371,7 +1377,7 @@ function mdRender(){
   if(!md.on){if(list.innerHTML)list.innerHTML="";mdRenderSig="";return;}
   const confirmed=mdAllTracks().filter(tr=>tr.hits>=6);
   /* H5 脏检查：签名不变不重建 DOM（签名含每轨文本尾+命中数+频率+模式） */
-  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1);
+  const sig=confirmed.map(tr=>Math.round(mdRfFreqTr(tr)*10)+":"+tr.text.length+":"+tr.hits+":"+(tr.aiText?tr.aiText.length:0)+":"+tr.text.slice(-24)+":"+(tr.regionId||"")).join("|")+"#"+(pileupOn?1:0)+"#"+freq().toFixed(1);
   if(sig===mdRenderSig)return;
   mdRenderSig=sig;
   if(!confirmed.length){list.innerHTML='<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台；USB 宽通带可同时解多个，CW 模式解通带内）</div>';return;}
@@ -1385,9 +1391,9 @@ function mdRender(){
       for(const [c,n] of extractCalls(tr.text)){
         if(OWN_CALLS.has(c.split("/")[0]))continue;
         let e=map.get(c);
-        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0};map.set(c,e);}
+        if(!e){e={call:c,rf,snr,wpm:Math.round(1200/tr.unit),n:0,rgn:tr.regionId};map.set(c,e);}
         e.n+=n;
-        if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);}
+        if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);e.rgn=tr.regionId;}
       }
       if(tr.aiText)for(const [c,n] of extractCalls(tr.aiText)){ /* DeepCW 第二意见：AI 独有呼号标 AI */
         if(OWN_CALLS.has(c.split("/")[0]))continue;
@@ -1402,7 +1408,7 @@ function mdRender(){
     const head=rows.length?'<div class="mdempty">共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台</div>':"";
     list.innerHTML=rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
-      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+(e.ctry?' · '+e.ctry:"")+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span></span></div>';
+      return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+(e.ctry?' · '+e.ctry:"")+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':""))))+'</span>'+rgnBadge(e)+'</span></div>';
     }).join(""):'<div class="mdempty">还没有解出呼号…（主叫视图：呼叫你的电台按确认度排序，点一行跳过去）</div>';
     return;
   }
@@ -1411,9 +1417,9 @@ function mdRender(){
     if(!tr.cqCall)continue;
     const rf=mdRfFreqTr(tr),snr=Math.round(tr.snrDb||0);
     let e=byCall.get(tr.cqCall);
-    if(!e){e={call:tr.cqCall,rf,snr,wpm:Math.round(1200/tr.unit),n:0,stations:0};byCall.set(tr.cqCall,e);}
+    if(!e){e={call:tr.cqCall,rf,snr,wpm:Math.round(1200/tr.unit),n:0,stations:0,rgn:tr.regionId};byCall.set(tr.cqCall,e);}
     e.n+=tr.cqN||1;e.stations++;
-    if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);}
+    if(snr>e.snr){e.snr=snr;e.rf=rf;e.wpm=Math.round(1200/tr.unit);e.rgn=tr.regionId;}
   }
   const rowsHtml=[...byCall.values()].sort((a,b)=>a.rf-b.rf).map(e=>{
     const rm=rbnMatch(e.call,e.rf);
@@ -1421,7 +1427,7 @@ function mdRender(){
     const fz=!(rm||sm)?fuzzySpot(e.call,e.rf):null;
     const ctry=ctyCountry(e.call);
     const body='<span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(rm?'<span class="badge ok">✓RBN</span>':(sm?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':(e.stations>1?'<span class="badge dim">×'+e.stations+'台</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>';
-    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB'+(ctry?' · '+ctry:"")+'</span><span class="mt">'+body+'</span></div>';
+    return '<div class="mdrow" data-rf="'+e.rf.toFixed(2)+'"'+(e.snr<12?' style="opacity:.55"':'')+'><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+e.wpm+' WPM · '+e.snr+'dB'+(ctry?' · '+ctry:"")+'</span><span class="mt">'+body+rgnBadge(e)+'</span></div>';
   });
   list.innerHTML=rowsHtml.length?rowsHtml.join(""):'<div class="mdempty">正在监听…（只显示喊 CQ 的主叫台，回答主叫的台不显示）</div>';
 }
@@ -3053,6 +3059,8 @@ function init(){
   });
   document.getElementById("mdList").addEventListener("click",e=>{
     const row=e.target.closest(".mdrow");if(!row)return;
+    const bg=e.target.closest(".rgn");
+    if(bg&&bg.dataset.rgn&&state[bg.dataset.rgn]&&state[bg.dataset.rgn].connected)setSolo(bg.dataset.rgn); /* 点台号徽章：切到最佳解码的那台听 */
     document.getElementById("freq").value=row.dataset.rf;
     setModeAndSync("cw");
   });
