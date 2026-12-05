@@ -217,6 +217,8 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 #freq{width:190px;font-size:28px;padding:6px 4px}
 .bigbtn{min-height:40px;font-size:15px}
 .smartstatus{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--green);background:transparent;border:none;padding:2px 4px;text-align:left;white-space:normal;flex:1;min-width:180px;line-height:1.35}
+.smartstatus .circ{font-size:1.35em;font-weight:800;line-height:1}
+.smartstatus b{font-weight:800}
 .presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
 .stitle{letter-spacing:.5px}
 
@@ -549,7 +551,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.81 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.82 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1905,6 +1907,8 @@ function setPreset(name){
 }
 /* ===== v4.57 智能状态行：一句话看清现在听哪台、信号多强、几区在连 ===== */
 let smartHoldUntil=0;
+const CIRC=["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩"];
+function circ(n){return CIRC[n]||String(n);}
 function smartStatusTick(){
   if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
@@ -1914,7 +1918,8 @@ function smartStatusTick(){
   const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
-  el.textContent="● "+name+" · SNR "+snr+" · "+conn+"区 · "+(followOn?"跟随":"手动");
+  const taiN=soloId?KEY_ORDER.indexOf(soloId)+1:0;
+  el.innerHTML="● "+name+" · SNR "+snr+" · <span class=\"circ\">"+circ(conn)+"</span>区"+(taiN?" · 台<span class=\"circ\">"+circ(taiN)+"</span>":"")+" · <b>"+(followOn?"自动跟随":"手动")+"</b>";
   const fs=document.getElementById("freqSub");if(fs)fs.textContent=mode.toUpperCase()+(mode==="cw"?" · 550 Hz":"")+(name?" · "+name:"");
 }
 
@@ -1937,12 +1942,12 @@ function findBestStation(){
     if(waited>=10000||ready.length>=5){
       clearInterval(iv);bestFindBusy=false;
       let best=null,bv=-Infinity;const parts=[];
-      for(const r of REGIONS){const st=state[r.id];const v=st.connected?snrScore(st):null;parts.push(r.label+" "+(v==null?"—":v.toFixed(1)));if(v!=null&&v>bv){bv=v;best=r.id;}}
+      for(const r of REGIONS){const st=state[r.id];const v=st.connected?snrScore(st):null;parts.push(circ(KEY_ORDER.indexOf(r.id)+1)+r.label+" "+(v==null?"—":v.toFixed(1)));if(v!=null&&v>bv){bv=v;best=r.id;}}
       if(!best){if(el)el.textContent="找最佳台：五区都没测到信号，先确认这个频率上有信号";smartHoldUntil=Date.now()+4000;return;}
       manualSolo(best);
       const reg=REGIONS.find(r=>r.id===best);
       smartHoldUntil=Date.now()+6000;
-      if(el)el.textContent="最佳台："+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");
+      if(el)el.innerHTML="最佳台：<span class=\"circ\">"+circ(KEY_ORDER.indexOf(best)+1)+"</span>"+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");
       if(wasEco){for(const r of REGIONS){if(r.id!==best)disconnectRegion(r.id);}}
     }
   },500);
