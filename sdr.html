@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.00 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.01 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1990,10 +1990,27 @@ function wfFindNow(){
   document.getElementById("freq").value=target.toFixed(1);
   tuneAllConnected();
   say("瀑布找台 → "+target.toFixed(1)+" kHz（第 "+(wfFindCycle.idx+1)+"/"+wfFindCycle.list.length+" 个信号，再点找下一个）");
+  wfFindVerify(target,wfFindCycle.list.length);
   return true;
 }
 
 /* H2 按需采样：找台时临时连 W/F 取 1 帧找峰，用完断开（不常占台站瀑布通道） */
+let wfVerifyTimer=null;
+function wfFindVerify(target,total){
+  if(wfVerifyTimer)clearTimeout(wfVerifyTimer);
+  wfVerifyTimer=setTimeout(()=>{
+    if(Math.abs(freq()-target)>0.05)return; /* 用户已手动调走，不打扰 */
+    const st=state[soloId];if(!st||!st.connected)return;
+    let ok=null;
+    if(mode==="cw")ok=(st.cwKf==null||st.cwKf>=0.9);
+    else if(mode==="usb"||mode==="lsb")ok=(st.voiceScore==null||st.voiceScore>=35);
+    if(ok===false&&wfFindCycle.list&&wfFindCycle.list.length>1){
+      const el=document.getElementById("smartStatus");
+      if(el){el.textContent=(mode==="cw"?"不是键控信号（恒定载波/哨声），自动找下一个…":"不是人声，自动找下一个…");smartHoldUntil=Date.now()+5000;}
+      wfFindNow();
+    }
+  },2200);
+}
 function wfSampleThenFind(){
   const el=document.getElementById("smartStatus");
   if(el){el.textContent="瀑布找台：采样频谱中…";smartHoldUntil=Date.now()+6000;}
@@ -2394,17 +2411,20 @@ function scanMaybeRefine(){
 }
 function scanAnalyze(st,pcm){
   if(Date.now()-st.scanTuneAt<(st.scanSettle||150))return;
-  if(!st.sa)st.sa={tone:0,noise:0,rms:[],zc:0,n:0};
-  const sa=st.sa,B=240;
+  if(!st.sa)st.sa={tone:0,noise:0,rms:[],zc:0,n:0,on:0,vp:0,op:0,mx:0};
+  const sa=st.sa,B=240,VB=[400,800,1200,1600,2000,2400],OB=[100,3500,4500];
   for(let o=0;o+B<=pcm.length;o+=B){
     const x=pcm.subarray(o,o+B);
     if(st.scanMode==="cw"){
-      sa.tone+=goertzelPower(x,550,12000);
-      sa.noise+=(goertzelPower(x,300,12000)+goertzelPower(x,800,12000))/2;
+      const tp=goertzelPower(x,550,12000),np=(goertzelPower(x,300,12000)+goertzelPower(x,800,12000))/2;
+      sa.tone+=tp;sa.noise+=np;
+      if(np>0&&tp>np*4)sa.on++; /* 键控：音调开的块数 */
     }else{
       let s=0;for(let i=0;i<B;i++)s+=x[i]*x[i];
       sa.rms.push(Math.sqrt(s/B));
       for(let i=1;i<B;i++)if((x[i-1]<0)!==(x[i]<0))sa.zc++;
+      for(const f of VB){const p=goertzelPower(x,f,12000);sa.vp+=p;if(p>sa.mx)sa.mx=p;}
+      for(const f of OB)sa.op+=goertzelPower(x,f,12000);
     }
     sa.n++;
   }
@@ -2413,7 +2433,9 @@ function scanContentPass(st){
   const sa=st.sa;if(!sa||sa.n<8)return null; /* 样本不够，无法判断 */
   if(st.scanMode==="cw"){
     if(sa.noise<=0)return null;
-    return 10*Math.log10(sa.tone/sa.noise)>=5; /* 550Hz 音调比邻频噪声高 5dB 以上才算 CW */
+    if(10*Math.log10(sa.tone/sa.noise)<5)return false; /* 音调不够强 */
+    if(sa.n>=15){const onR=sa.on/sa.n;if(onR>0.92||onR<0.08)return false;} /* 恒开=载波/哨声，恒关=没信号 */
+    return true;
   }
   if(sa.rms.length<8)return null;
   const mean=sa.rms.reduce((a,b)=>a+b,0)/sa.rms.length;
@@ -2421,7 +2443,9 @@ function scanContentPass(st){
   const sd=Math.sqrt(sa.rms.reduce((a,b)=>a+(b-mean)*(b-mean),0)/sa.rms.length);
   const cv=sd/mean; /* 语音包络起伏大；恒幅数字信号/稳噪声起伏小 */
   const zcr=sa.zc/(sa.n*240/12000);
-  return cv>=0.35&&zcr>=300&&zcr<=5000;
+  const bandRatio=sa.vp>0?sa.vp/(sa.vp+sa.op):0;
+  const tonality=sa.vp>0?sa.mx/sa.vp:1; /* 单音/哨声接近 1 */
+  return cv>=0.35&&zcr>=300&&zcr<=5000&&bandRatio>=0.55&&tonality<=0.75;
 }
 function scanFloor(){
   if(!scan||!scan.samples.length)return null;
