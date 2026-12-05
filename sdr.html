@@ -218,6 +218,20 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .smartstatus{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:8px;padding:6px 9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
 .stitle{letter-spacing:.5px}
+
+/* ===== v4.59 整洁对齐 ===== */
+.stname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px;padding:5px 9px}
+.pill span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.connline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meterrow{display:grid;grid-template-columns:26px 1fr 46px;align-items:center;gap:6px}
+.mlabel{text-align:left;font-weight:600}
+.mval{text-align:right;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
+.cardbtns{gap:5px}
+.listenbtn{font-size:13px;padding:8px 2px;white-space:nowrap;min-height:38px}
+.swapbtn{font-size:12px;padding:8px 4px;white-space:nowrap;min-height:38px}
+.pagelink{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -225,7 +239,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 <div class="wrap" id="main" style="display:none">
   <header class="topbar">
     <div class="brand"><span class="logo">湘野<span>DX</span>俱乐部</span><span class="vdiv"></span><h1>远程接收机阵列</h1></div>
-    <div class="sub">北美五区 — 同步调谐 · 秒切 · 自动跟随最强信号</div>
+    <div class="sub">北美五区 · 同步调谐 · 自动跟随</div>
     <nav class="headnav"><a href="index.html">返回主页</a><button id="btnLogout" style="display:none">退出</button></nav>
   </header>
   <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
@@ -235,12 +249,12 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   <div class="panel">
     <div class="freqrow">
       <div class="freqbox">
-        <label>FREQ · 频率 kHz</label>
+        <label>频率 kHz</label>
         <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
         <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
       </div>
       <div class="freqbox">
-        <label>MODE · 模式</label>
+        <label>模式</label>
         <div class="seg" id="modeseg">
           <button data-m="usb" class="on">USB</button>
           <button data-m="lsb">LSB</button>
@@ -252,31 +266,31 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div class="chips" id="bands"></div>
     <div class="chips" id="favs" style="margin-top:6px"></div>
     <div class="masterrow">
-      <button class="bigbtn" id="btnAll">▶ RX 一键接收</button>
-      <button class="bigbtn" id="btnStopAll">■ STOP 停止</button>
+      <button class="bigbtn" id="btnAll">▶ 一键接收</button>
+      <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
     </div>
     <div class="chips" style="margin-top:8px">
-      <span class="followhint" style="align-self:center">PRESET 预设：</span>
-      <button class="chip presetbtn" data-preset="daily">日常 DAILY</button>
-      <button class="chip presetbtn" data-preset="contest">比赛 CONTEST</button>
-      <button class="chip presetbtn" data-preset="watch">守听 WATCH</button>
+      <span class="followhint" style="align-self:center">预设：</span>
+      <button class="chip presetbtn" data-preset="daily">日常</button>
+      <button class="chip presetbtn" data-preset="contest">比赛</button>
+      <button class="chip presetbtn" data-preset="watch">守听</button>
     </div>
-    <div id="smartStatus" class="smartstatus">○ 未连接 — 点「▶ RX 一键接收」开始</div>
+    <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
     <div class="followrow">
-      <button id="btnFollow" class="chip on">自动跟随：开</button>
+      <button id="btnFollow" class="chip on">跟随 开</button>
       <button id="btnAutoMode" class="chip">AUTO 模式</button>
       <button id="btnAutoFind" class="chip">AUTO 找台</button>
-      <button id="btnBandProbe" class="chip on">换波段测台：开</button>
+      <button id="btnBandProbe" class="chip on">测台 开</button>
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
-      <button id="btnFav" class="chip">★ 收藏当前频率</button>
+      <button id="btnFav" class="chip">★ 收藏</button>
       <button id="btnEco" class="chip on">省流量 开</button>
-      <button id="btnScan" class="chip">扫描本波段</button>
+      <button id="btnScan" class="chip">扫描</button>
       <span id="bufInfo" class="followhint"></span>
       <span id="latInfo" class="followhint"></span>
       <span id="trafficInfo" class="followhint"></span>
     </div>
-    <div class="hint">默认省流量：点「一键接收」只连正在听的台、瀑布慢速；关掉「省流量」多台同连可比较跟随。改频率同步跟随；点「扫描本波段」才扫描（不自动扫描）；点卡片「听这台」秒切。</div>
+    <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div>
   </div>
 
@@ -285,7 +299,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="wfPanel">
     <div class="scanhead">
-      <span class="stitle">WF · 瀑布图</span>
+      <span class="stitle">瀑布图</span>
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnWf">瀑布 关</button>
@@ -299,7 +313,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <canvas id="wfCanvas" width="1024" height="160"></canvas>
       <canvas id="wfOverlay" width="1024" height="160" style="position:absolute;inset:0;width:100%;height:120px;pointer-events:none"></canvas>
     </div>
-    <div class="hint">瀑布显示正在听的台的频谱，可切换全波段 / CW段 / SSB段 · 点瀑布上的信号自动对准真实频率（CW 精确对准 · SSB 对准载频边缘）</div>
+    <div class="hint">点瀑布上的信号自动对准（CW 精确 · SSB 载频边缘）</div>
   </div>
   </div>
   </div>
@@ -308,7 +322,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   <div class="layout2">
   <div class="panel" id="cwPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle">CW DECODER · 自动解码</span>
+      <span class="stitle">CW 自动解码</span>
       <span class="followhint" id="cwWpm"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnCwAfc">对准频率</button>
@@ -322,7 +336,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="mdPanel">
     <div class="scanhead">
-      <span class="stitle">MD · 多信号解码</span>
+      <span class="stitle">多信号解码</span>
       <span class="followhint" id="mdHint">同时解码通带内多个 CW 信号（CW 模式解通带内 · USB 宽通带解更多），点一行跳到该信号</span>
       <span class="spacer"></span>
       <button class="chip" id="btnPileup">主叫视图</button>
@@ -343,7 +357,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="hotPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle">HOT CQ · 本波段热门主叫</span>
+      <span class="stitle">热门主叫</span>
       <span class="followhint">近 20 分钟被 spot 最多 · 北美 2 + 外洲 3 · 点一行跳过去听</span>
     </div>
     <div id="hotList"></div>
@@ -361,7 +375,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="scanPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle" id="scanTitle">SCAN · 波段扫描</span>
+      <span class="stitle" id="scanTitle">波段扫描</span>
       <span class="followhint" id="scanProg"></span>
       <span class="spacer"></span>
       <button class="chip segchip" data-seg="cw">CW段</button>
@@ -374,7 +388,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.58 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.59 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1713,12 +1727,12 @@ function smartStatusTick(){
   if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
   const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
-  if(!conn){el.textContent="○ 未连接 — 点「▶ RX 一键接收」开始";return;}
+  if(!conn){el.textContent="○ 未连接 — 点「一键接收」开始";return;}
   const st=soloId?state[soloId]:null;
   const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
-  el.textContent="● "+name+" · SNR "+snr+" dB · "+conn+" 区已连 · "+(followOn?"跟随中":"手动");
+  el.textContent="● "+name+" · SNR "+snr+" · "+conn+"区 · "+(followOn?"跟随":"手动");
 }
 
 
@@ -2337,21 +2351,21 @@ function toggleMute(){
 function toggleFollow(){
   followOn=!followOn;
   followCand={id:null,since:0};
-  document.getElementById("btnFollow").textContent="自动跟随："+(followOn?"开":"关");
+  document.getElementById("btnFollow").textContent="跟随 "+(followOn?"开":"关");
   document.getElementById("btnFollow").classList.toggle("on",followOn);
   updateFollowHint();
 }
 function toggleBandProbe(){
   bandProbeOn=!bandProbeOn;
   if(!bandProbeOn)clearTimeout(bandProbeTimer);
-  document.getElementById("btnBandProbe").textContent="换波段测台："+(bandProbeOn?"开":"关");
+  document.getElementById("btnBandProbe").textContent="测台 "+(bandProbeOn?"开":"关");
   document.getElementById("btnBandProbe").classList.toggle("on",bandProbeOn);
 }
 function updateFollowHint(){
   const el=document.getElementById("followHint");if(!el)return;
   const now=Date.now();
-  if(ecoOn){el.textContent="省流量：只连正在听的台（关掉省流量可多台比较跟随）";return;}
-  if(!followOn){el.textContent="纯手动，点哪台听哪台";return;}
+  if(ecoOn){el.textContent="省流量：只连一台（关掉可多台跟随）";return;}
+  if(!followOn){el.textContent="手动选台";return;}
   if(now<followPauseUntil){el.textContent="手动优先，自动跟随暂停中（"+Math.ceil((followPauseUntil-now)/1000)+" 秒）";return;}
   if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信噪比最好："+r.label;}
   else el.textContent="连上后自动比较各台信号";
@@ -2476,14 +2490,14 @@ function buildCards(){
       '<div class="stmeta" id="meta-'+r.id+'"></div>'+
       '<div class="pill"><span class="dot" id="dot-'+r.id+'"></span><span id="pill-'+r.id+'">状态加载中…</span></div>'+
       '<div class="connline" id="conn-'+r.id+'">未连接</div>'+
-      '<div class="meterrow"><span class="mlabel">S表</span><div class="meter"><i id="sbar-'+r.id+'"></i></div><span class="mval" id="sdb-'+r.id+'">— dBm</span></div>'+
-      '<div class="meterrow"><span class="mlabel">电平</span><div class="meter lvl"><i id="lvl-'+r.id+'"></i></div><span class="mval"></span></div>'+
+      '<div class="meterrow"><span class="mlabel">S</span><div class="meter"><i id="sbar-'+r.id+'"></i></div><span class="mval" id="sdb-'+r.id+'">—</span></div>'+
+      '<div class="meterrow"><span class="mlabel">SNR</span><div class="meter lvl"><i id="lvl-'+r.id+'"></i></div><span class="mval" id="snrval-'+r.id+'">—</span></div>'+
       '<div class="cardbtns">'+
-        '<button class="listenbtn" data-act="solo" data-id="'+r.id+'">▶ 听这台</button>'+
+        '<button class="listenbtn" data-act="solo" data-id="'+r.id+'">▶ 听</button>'+
         '<button class="swapbtn" data-act="swap" data-id="'+r.id+'">⇄ 备选</button>'+
         '<button class="swapbtn" data-act="probe" data-id="'+r.id+'">🔍 测台</button>'+
       '</div>'+
-      '<a class="pagelink" id="page-'+r.id+'" target="_blank" rel="noopener">打开台站页面 ↗</a>';
+      '<a class="pagelink" id="page-'+r.id+'" target="_blank" rel="noopener">台站页 ↗</a>';
     wrap.appendChild(card);
   }
 }
@@ -2493,29 +2507,30 @@ function updateCard(id){
   const card=document.getElementById("card-"+id);if(!card)return;
   card.classList.toggle("solo",id===soloId&&st.connected);
   card.classList.toggle("best",id===bestId&&id!==soloId);
-  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选台":"")+(id===soloId&&st.connected?" · 🎧正在听":"")+(id===bestId&&id!==soloId?" ⭐信噪比最佳":"");
+  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选":"")+(id===soloId&&st.connected?" · 听中":"")+(id===bestId&&id!==soloId?" ⭐最佳":"");
   document.getElementById("name-"+id).textContent=cfg.name;
   document.getElementById("meta-"+id).textContent=cfg.meta;
-  let dotCls="",pillTxt="状态加载中…";
+  let dotCls="",pillTxt="加载中…";
   if(s){
-    if(s.failed){dotCls="";pillTxt="状态刷新失败 · 可直接收听";}
+    if(s.failed){dotCls="";pillTxt="状态未知";}
     else if(!s.online){dotCls="bad";pillTxt="离线";}
-    else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="已满员 · 在线 "+s.users+"/"+s.max;}
+    else if(s.users!=null&&s.max!=null&&s.users>=s.max){dotCls="full";pillTxt="满员 "+s.users+"/"+s.max;}
     else{
-      dotCls="ok";pillTxt="可收听";
-      if(s.users!=null)pillTxt+=" · 在线 "+s.users+(s.max!=null?"/"+s.max:" 人");
-      if(s.snr!=null)pillTxt+=" · 信噪比 "+s.snr;
-      if(s.ms!=null)pillTxt+=" · 延迟 "+s.ms+" ms";
+      dotCls="ok";pillTxt="";
+      if(s.users!=null)pillTxt+=s.users+(s.max!=null?"/"+s.max:"人");
+      if(s.snr!=null)pillTxt+=(pillTxt?" · ":"")+"SNR "+s.snr;
+      if(s.ms!=null)pillTxt+=(pillTxt?" · ":"")+s.ms+"ms";
+      if(!pillTxt)pillTxt="可收听";
     }
   }
   document.getElementById("dot-"+id).className="dot "+dotCls;
   document.getElementById("pill-"+id).textContent=pillTxt;
-  const connTxt=st.connected?"<b>● 已连接</b>":(st.connecting?"连接中…":(st.msg||"未连接"));
+  const connTxt=st.connected?"<b>● 已连</b>":(st.connecting?"连接中…":(st.msg||"未连接"));
   document.getElementById("conn-"+id).innerHTML=connTxt+(st.note?" · "+st.note:"");
   const soloBtn=card.querySelector('[data-act="solo"]');
-  if(st.connected&&id===soloId){soloBtn.textContent="🔊 正在听";soloBtn.classList.add("on");}
-  else if(st.connected){soloBtn.textContent="▶ 听这台";soloBtn.classList.remove("on");}
-  else{soloBtn.textContent="▶ 连接并听";soloBtn.classList.remove("on");}
+  if(st.connected&&id===soloId){soloBtn.textContent="🔊 听中";soloBtn.classList.add("on");}
+  else if(st.connected){soloBtn.textContent="▶ 听";soloBtn.classList.remove("on");}
+  else{soloBtn.textContent="▶ 听";soloBtn.classList.remove("on");}
   document.getElementById("page-"+id).href=cfg.page+"?f="+freq()+"&m="+mode;
 }
 let latRtt=null,latPingAt=0;
@@ -2527,13 +2542,14 @@ async function latPing(){ /* 测浏览器→中转代理的网络往返时间（
 function updateMeters(){
   for(const r of REGIONS){
     const st=state[r.id];const sb=document.getElementById("sbar-"+r.id);if(!sb)continue;
-    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";const sc=snrScore(st);document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0)+" dBm"+(sc!=null?" · SNR "+Math.round(sc)+"dB":"");}
-    else{sb.style.width="0%";document.getElementById("sdb-"+r.id).textContent="— dBm";}
+    const sv=document.getElementById("snrval-"+r.id);
+    if(st.smeter!=null){sb.style.width=Math.max(0,Math.min(100,st.smeter+130))+"%";const sc=snrScore(st);document.getElementById("sdb-"+r.id).textContent=st.smeter.toFixed(0);if(sv)sv.textContent=sc!=null?Math.round(sc)+"dB":"—";}
+    else{sb.style.width="0%";document.getElementById("sdb-"+r.id).textContent="—";if(sv)sv.textContent="—";}
     document.getElementById("lvl-"+r.id).style.width=Math.min(100,st.level*300)+"%";
     if(!st.connected)st.level*=0.7;
   }
   const bi=document.getElementById("bufInfo");
-  if(bi){const st2=soloId?state[soloId]:null;bi.textContent=(actx&&st2&&st2.connected)?("缓冲 "+Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000))+"ms"):"";}
+  if(bi)bi.textContent=""; /* 缓冲已并入延迟行 */
   const li=document.getElementById("latInfo"); /* 实时延迟：网络往返（实测）+ 音频缓冲（实测）+ 设备输出延迟，合计为估算 */
   if(li){
     const st2=soloId?state[soloId]:null;
@@ -2541,7 +2557,7 @@ function updateMeters(){
       const bufMs=Math.max(0,Math.round((st2.nextTime-actx.currentTime)*1000));
       const outMs=actx.outputLatency?Math.round(actx.outputLatency*1000):0;
       const netMs=latRtt!=null?Math.round(latRtt/2):0;
-      li.textContent="延迟约 "+(netMs+bufMs+outMs)+"ms（网络往返 "+(latRtt!=null?Math.round(latRtt)+"ms":"测中…")+" · 缓冲 "+bufMs+"ms"+(st2.firstFrameMs!=null?" · 连接首帧 "+st2.firstFrameMs+"ms":"")+"）";
+      li.textContent="延迟 "+(netMs+bufMs+outMs)+"ms · 往返 "+(latRtt!=null?Math.round(latRtt):"…")+" · 缓冲 "+bufMs;
     }else li.textContent="";
     if(Date.now()-latPingAt>4000){latPingAt=Date.now();latPing();}
   }
