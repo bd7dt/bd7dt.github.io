@@ -318,7 +318,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.54 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.55 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1332,19 +1332,26 @@ async function deepCwInit(){
     }
     ort.env.wasm.wasmPaths=new URL(ortBase,location.href).href;
     ort.env.wasm.numThreads=1;
-    let modelBuf=null;
+    /* 逐个地址试：有的托管站对不存在的文件也返回 200+网页（SPA 回退），必须验大小并真建会话才算成功 */
+    let lastErr=null;
     for(const u of ["model_narrow.onnx","https://bd7dt.github.io/model_narrow.onnx"]){
-      try{const r=await fetch(u);if(r.ok){modelBuf=await r.arrayBuffer();break;}}catch(e){}
+      try{
+        const r=await fetch(u);if(!r.ok)continue;
+        const buf=await r.arrayBuffer();
+        if(buf.byteLength<500000)continue; /* 真模型 1.18MB，小于此必是回退网页 */
+        deepCw.session=await ort.InferenceSession.create(buf,{executionProviders:["wasm"]});
+        lastErr=null;break;
+      }catch(e){lastErr=e;}
     }
-    if(!modelBuf)throw new Error("model load failed");
-    deepCw.session=await ort.InferenceSession.create(modelBuf,{executionProviders:["wasm"]});
+    if(!deepCw.session)throw lastErr||new Error("model load failed");
     deepCw.ready=true;
     if(b)b.textContent="AI解码 开";
     deepCw.timer=setInterval(deepCwCycle,2000);
     deepCwCycle();
   }catch(e){
+    console.error("DeepCW init failed:",e);
     deepCw.on=false;
-    if(b){b.classList.remove("on");b.textContent="AI解码";}
+    if(b){b.classList.remove("on");b.textContent="AI加载失败";setTimeout(()=>{if(!deepCw.on)b.textContent="AI解码";},5000);}
   }
   deepCw.loading=false;
 }
