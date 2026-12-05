@@ -232,6 +232,26 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .listenbtn{font-size:13px;padding:8px 2px;white-space:nowrap;min-height:38px}
 .swapbtn{font-size:12px;padding:8px 4px;white-space:nowrap;min-height:38px}
 .pagelink{white-space:nowrap}
+
+/* ===== v4.60 单框布局 ===== */
+.frame{border:1.5px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(13,27,48,.5),rgba(5,10,18,.5));padding:9px;margin-top:8px}
+.headbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.headbar .masterrow{margin-left:auto}
+.headbar .masterrow .bigbtn{white-space:nowrap;padding:10px 18px}
+.headcol{display:flex;flex-direction:column;gap:2px}
+.headlbl{font-size:11px;color:var(--muted);letter-spacing:1px}
+.toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.vsep{width:1px;height:18px;background:var(--line);margin:0 3px}
+.frame .smartstatus{margin-top:8px}
+.frame .cards{margin-top:8px}
+.mainrow{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:8px;align-items:start}
+.morewrap{display:contents}
+.spotcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.morewrap2{margin-top:8px}
+.morewrap2 .panel{margin-top:8px}
+.frame .hint{margin-top:8px}
+@media(max-width:1100px){.mainrow{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.mainrow{grid-template-columns:1fr}.morewrap,.morewrap2{display:none}body.showmore .morewrap,body.showmore .morewrap2{display:block}}
 </style>
 </head>
 <body>
@@ -244,59 +264,57 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </header>
   <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
 
-  <div class="layout">
-  <div class="col-left">
-  <div class="panel">
-    <div class="freqrow">
-      <div class="freqbox">
-        <label>频率 kHz</label>
-        <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
-        <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
-      </div>
-      <div class="freqbox">
-        <label>模式</label>
-        <div class="seg" id="modeseg">
-          <button data-m="usb" class="on">USB</button>
-          <button data-m="lsb">LSB</button>
-          <button data-m="cw">CW</button>
-          <button data-m="am">AM</button>
-        </div>
+  <div class="frame">
+  <div class="headbar">
+    <div class="freqbox">
+      <label>频率 kHz</label>
+      <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
+      <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
+    </div>
+    <div class="freqbox">
+      <label>模式</label>
+      <div class="seg" id="modeseg">
+        <button data-m="usb" class="on">USB</button>
+        <button data-m="lsb">LSB</button>
+        <button data-m="cw">CW</button>
+        <button data-m="am">AM</button>
       </div>
     </div>
-    <div class="chips" id="bands"></div>
-    <div class="chips" id="favs" style="margin-top:6px"></div>
+    <div class="headcol">
+      <label class="headlbl">波段</label>
+      <div class="chips" id="bands"></div>
+      <div class="chips" id="favs" style="margin-top:4px"></div>
+    </div>
     <div class="masterrow">
       <button class="bigbtn" id="btnAll">▶ 一键接收</button>
       <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
     </div>
-    <div class="chips" style="margin-top:8px">
-      <span class="followhint" style="align-self:center">预设：</span>
-      <button class="chip presetbtn" data-preset="daily">日常</button>
-      <button class="chip presetbtn" data-preset="contest">比赛</button>
-      <button class="chip presetbtn" data-preset="watch">守听</button>
-    </div>
-    <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
-    <div class="followrow">
-      <button id="btnFollow" class="chip on">跟随 开</button>
-      <button id="btnAutoMode" class="chip">AUTO 模式</button>
-      <button id="btnAutoFind" class="chip">AUTO 找台</button>
-      <button id="btnBandProbe" class="chip on">测台 开</button>
-      <span id="followHint" class="followhint"></span>
-      <button id="btnMute" class="chip">🔊 声音开</button>
-      <button id="btnFav" class="chip">★ 收藏</button>
-      <button id="btnEco" class="chip on">省流量 开</button>
-      <button id="btnScan" class="chip">扫描</button>
-      <span id="bufInfo" class="followhint"></span>
-      <span id="latInfo" class="followhint"></span>
-      <span id="trafficInfo" class="followhint"></span>
-    </div>
-    <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div>
+  <div class="toolbar">
+    <span class="followhint">预设：</span>
+    <button class="chip presetbtn" data-preset="daily">日常</button>
+    <button class="chip presetbtn" data-preset="contest">比赛</button>
+    <button class="chip presetbtn" data-preset="watch">守听</button>
+    <span class="vsep"></span>
+    <button id="btnFollow" class="chip on">跟随 开</button>
+    <button id="btnAutoMode" class="chip">AUTO 模式</button>
+    <button id="btnAutoFind" class="chip">AUTO 找台</button>
+    <button id="btnBandProbe" class="chip on">测台 开</button>
+    <button id="btnEco" class="chip on">省流量 开</button>
+    <button id="btnScan" class="chip">扫描</button>
+    <button id="btnMute" class="chip">🔊 声音开</button>
+    <button id="btnFav" class="chip">★ 收藏</button>
+    <span class="spacer"></span>
+    <span id="followHint" class="followhint"></span>
+    <span id="latInfo" class="followhint"></span>
+    <span id="trafficInfo" class="followhint"></span>
+    <span id="bufInfo" class="followhint"></span>
   </div>
+  <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
 
-  <div class="col-right">
   <div class="cards" id="cards"></div>
 
+  <div class="mainrow">
   <div class="panel" id="wfPanel">
     <div class="scanhead">
       <span class="stitle">瀑布图</span>
@@ -315,29 +333,11 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     </div>
     <div class="hint">点瀑布上的信号自动对准（CW 精确 · SSB 载频边缘）</div>
   </div>
-  </div>
-  </div>
-
-  <button id="btnMobileMore" class="mobilemore">更多功能：CW 解码 / DX Spot ▾</button>
-  <div class="layout2">
-  <div class="panel" id="cwPanel" style="display:none">
-    <div class="scanhead">
-      <span class="stitle">CW 自动解码</span>
-      <span class="followhint" id="cwWpm"></span>
-      <span class="spacer"></span>
-      <button class="chip" id="btnCwAfc">对准频率</button>
-      <button class="chip" id="btnCwAutoAfc">自动对准</button>
-      <span class="followhint" id="cwAfcMsg"></span>
-      <button class="chip" id="btnCwCalls">只看呼号</button>
-      <button class="chip" id="btnCwClear">清空</button>
-    </div>
-    <div id="cwText" class="cwtext"></div>
-  </div>
-
+    <div class="morewrap">
   <div class="panel" id="mdPanel">
     <div class="scanhead">
       <span class="stitle">多信号解码</span>
-      <span class="followhint" id="mdHint">同时解码通带内多个 CW 信号（CW 模式解通带内 · USB 宽通带解更多），点一行跳到该信号</span>
+      <span class="followhint" id="mdHint">通带内多信号 · 点一行跳过去</span>
       <span class="spacer"></span>
       <button class="chip" id="btnPileup">主叫视图</button>
       <button class="chip" id="btnNarrowCW">CW 窄滤波</button>
@@ -354,25 +354,42 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div id="mdList"></div>
     <div id="skimBox"></div>
   </div>
-
-  <div class="panel" id="hotPanel" style="display:none">
-    <div class="scanhead">
-      <span class="stitle">热门主叫</span>
-      <span class="followhint">近 20 分钟被 spot 最多 · 北美 2 + 外洲 3 · 点一行跳过去听</span>
-    </div>
-    <div id="hotList"></div>
-  </div>
-
+    <div class="spotcol">
   <div class="panel" id="spotPanel">
     <div class="scanhead">
       <span class="stitle">DX Spot · CW</span>
-      <span class="followhint" id="spotHint">本波段 CW 段最新 spot，点一行跳过去听</span>
+      <span class="followhint" id="spotHint">本波段最新 · 点一行跳过去</span>
       <span class="spacer"></span>
-      <button class="chip" id="btnSpotToggle">开启</button>
+      <button class="chip on" id="btnSpotToggle">关闭</button>
     </div>
     <div id="spotList"></div>
   </div>
+  <div class="panel" id="hotPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle">热门主叫</span>
+      <span class="followhint">近 20 分钟 · 点一行跳过去</span>
+    </div>
+    <div id="hotList"></div>
+  </div>
+    </div>
+    </div>
+  </div>
 
+  <button id="btnMobileMore" class="mobilemore">更多功能：CW 解码 / DX Spot ▾</button>
+  <div class="morewrap2">
+  <div class="panel" id="cwPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle">CW 自动解码</span>
+      <span class="followhint" id="cwWpm"></span>
+      <span class="spacer"></span>
+      <button class="chip" id="btnCwAfc">对准频率</button>
+      <button class="chip" id="btnCwAutoAfc">自动对准</button>
+      <span class="followhint" id="cwAfcMsg"></span>
+      <button class="chip" id="btnCwCalls">只看呼号</button>
+      <button class="chip" id="btnCwClear">清空</button>
+    </div>
+    <div id="cwText" class="cwtext"></div>
+  </div>
   <div class="panel" id="scanPanel" style="display:none">
     <div class="scanhead">
       <span class="stitle" id="scanTitle">波段扫描</span>
@@ -387,8 +404,10 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div class="scanresults" id="scanResults"></div>
   </div>
   </div>
+  <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
+  </div><!-- /frame -->
 
-  <div class="keysline">v4.59 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.60 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -409,47 +428,47 @@ document.getElementById("btnLogout").addEventListener("click",logout);
    每区第一项为主台，其余为备选台（主台满员/断线自动切备选）。 */
 const REGIONS=[
  {id:"west",label:"西海岸",auto:true,stations:[
-   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"},
-   {key:"waimea",name:"Waimea · 夏威夷",meta:"KiwiSDR · 太平洋路径 · 0–30 MHz",page:"http://76.53.60.62:8073/"},
-   {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"KFS 全向天线 · 海边电台旧址 · 0–30 MHz",page:"http://69.27.184.58:8073/"},
-   {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR · 0–30 MHz",page:"http://w7pua-2.ddns.net:8073/"},
-   {key:"maui",name:"Maui · 夏威夷",meta:"KiwiSDR · 0–30 MHz",page:"http://22215.proxy.kiwisdr.com:8073/"},
-   {key:"wl5n",name:"WL5N · Fairbanks, 阿拉斯加",meta:"KiwiSDR · 极地路径 · 0–30 MHz",page:"http://northernfrontier.proxy.kiwisdr.com:8073/"},
-   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz（天线待修）",page:"http://173.180.222.46:8073/"}
+   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530",page:"http://kphsdr.com:8073/"},
+   {key:"waimea",name:"Waimea · 夏威夷",meta:"KiwiSDR",page:"http://76.53.60.62:8073/"},
+   {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"Omni",page:"http://69.27.184.58:8073/"},
+   {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR",page:"http://w7pua-2.ddns.net:8073/"},
+   {key:"maui",name:"Maui · 夏威夷",meta:"KiwiSDR",page:"http://22215.proxy.kiwisdr.com:8073/"},
+   {key:"wl5n",name:"WL5N · Fairbanks, 阿拉斯加",meta:"KiwiSDR",page:"http://northernfrontier.proxy.kiwisdr.com:8073/"},
+   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR（待修）",page:"http://173.180.222.46:8073/"}
  ]},
  {id:"central",label:"中部",auto:true,stations:[
-   {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr1.sdrutah.org:8073/"},
-   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"},
-   {key:"ve6jy",name:"VE6JY · Lamont, Alberta 加拿大",meta:"KiwiSDR · 大天线阵 · 0–30 MHz",page:"http://kiwisdr.ve6slp.ca:8073/"},
-   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"},
-   {key:"dauphin",name:"Dauphin · Manitoba 加拿大",meta:"KiwiSDR · 41m 倒 L · 0–30 MHz",page:"http://21307.proxy.kiwisdr.com:8073/"}
+   {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530",page:"http://kiwisdr1.sdrutah.org:8073/"},
+   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530",page:"http://kiwisdr2.sdrutah.org:8074/"},
+   {key:"ve6jy",name:"VE6JY · Lamont, Alberta 加拿大",meta:"KiwiSDR",page:"http://kiwisdr.ve6slp.ca:8073/"},
+   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR",page:"http://w0air.ddns.net:8073/"},
+   {key:"dauphin",name:"Dauphin · Manitoba 加拿大",meta:"倒L",page:"http://21307.proxy.kiwisdr.com:8073/"}
  ]},
  {id:"midwest",label:"中西部",stations:[
-   {key:"kx4az",name:"KX4AZ · Tustin, 密歇根",meta:"Beverage 450ft 东/西 · 0–30 MHz",page:"http://kx4az-t1.proxy.kiwisdr.com:8073/"},
-   {key:"n9sac",name:"N9SAC · Naperville, 伊利诺伊",meta:"Vertical · 芝加哥 · 0–30 MHz",page:"http://n9sac.ham-radio-op.net:8073/"},
-   {key:"ke0ghu",name:"KE0GHU · Olathe, 堪萨斯",meta:"EFHW · 0–30 MHz",page:"http://22696.proxy.kiwisdr.com:8073/"},
-   {key:"n0bqv",name:"N0BQV · Republic, 密苏里",meta:"倒 V 75ft · 0–30 MHz",page:"http://22201.proxy.kiwisdr.com:8073/"}
+   {key:"kx4az",name:"KX4AZ · Tustin, 密歇根",meta:"Beverage",page:"http://kx4az-t1.proxy.kiwisdr.com:8073/"},
+   {key:"n9sac",name:"N9SAC · Naperville, 伊利诺伊",meta:"Vertical",page:"http://n9sac.ham-radio-op.net:8073/"},
+   {key:"ke0ghu",name:"KE0GHU · Olathe, 堪萨斯",meta:"EFHW",page:"http://22696.proxy.kiwisdr.com:8073/"},
+   {key:"n0bqv",name:"N0BQV · Republic, 密苏里",meta:"倒V",page:"http://22201.proxy.kiwisdr.com:8073/"}
  ]},
  {id:"southeast",label:"东南",stations:[
-   {key:"ag4nd",name:"AG4ND · Jackson, 田纳西",meta:"54ft 垂直天线 · 0–30 MHz",page:"http://ag4nd.proxy.kiwisdr.com:8073/"},
-   {key:"kb5avy",name:"KB5AVY · New Orleans, 路易斯安那",meta:"KiwiSDR · 0–30 MHz",page:"http://68.227.147.245:8073/"},
-   {key:"n3vlf",name:"N3VLF · Clemmons, 北卡",meta:"40m 偶极 · 0–30 MHz",page:"http://km4sii.proxy.kiwisdr.com:8073/"},
-   {key:"birmingham",name:"Birmingham · 阿拉巴马",meta:"Beverage 500ft · 0–30 MHz",page:"http://22448.proxy.kiwisdr.com:8073/"},
-   {key:"w2db",name:"W2DB · Crowley, 德州",meta:"80m OCF · 0–30 MHz",page:"http://22969.proxy.kiwisdr.com:8073/"},
-   {key:"bigbend",name:"Big Bend · 佛罗里达",meta:"Wellbrook 环 · 0–30 MHz",page:"http://21310.proxy.kiwisdr.com:8073/"},
-   {key:"n4an",name:"N4AN · Fort Lauderdale, 佛罗里达",meta:"KiwiSDR · 0–30 MHz",page:"http://73.245.136.72:8073/"},
-   {key:"ti0rc",name:"TI0RC · 哥斯达黎加",meta:"KiwiSDR · 加勒比方向 · 0–30 MHz",page:"http://ti0rc.proxy.kiwisdr.com:8073/"},
-   {key:"bonaire",name:"Bonaire · TWR",meta:"KiwiSDR · 加勒比 · 0–30 MHz",page:"http://bon.twrmon.net:8073/"},
-   {key:"hk4rau",name:"HK4RAU · 哥伦比亚",meta:"KiwiSDR · 0–30 MHz",page:"http://hk4rau.proxy.kiwisdr.com:8073/"}
+   {key:"ag4nd",name:"AG4ND · Jackson, 田纳西",meta:"Vertical",page:"http://ag4nd.proxy.kiwisdr.com:8073/"},
+   {key:"kb5avy",name:"KB5AVY · New Orleans, 路易斯安那",meta:"KiwiSDR",page:"http://68.227.147.245:8073/"},
+   {key:"n3vlf",name:"N3VLF · Clemmons, 北卡",meta:"偶极",page:"http://km4sii.proxy.kiwisdr.com:8073/"},
+   {key:"birmingham",name:"Birmingham · 阿拉巴马",meta:"Beverage",page:"http://22448.proxy.kiwisdr.com:8073/"},
+   {key:"w2db",name:"W2DB · Crowley, 德州",meta:"OCF",page:"http://22969.proxy.kiwisdr.com:8073/"},
+   {key:"bigbend",name:"Big Bend · 佛罗里达",meta:"Wellbrook",page:"http://21310.proxy.kiwisdr.com:8073/"},
+   {key:"n4an",name:"N4AN · Fort Lauderdale, 佛罗里达",meta:"KiwiSDR",page:"http://73.245.136.72:8073/"},
+   {key:"ti0rc",name:"TI0RC · 哥斯达黎加",meta:"KiwiSDR",page:"http://ti0rc.proxy.kiwisdr.com:8073/"},
+   {key:"bonaire",name:"Bonaire · TWR",meta:"KiwiSDR",page:"http://bon.twrmon.net:8073/"},
+   {key:"hk4rau",name:"HK4RAU · 哥伦比亚",meta:"KiwiSDR",page:"http://hk4rau.proxy.kiwisdr.com:8073/"}
  ]},
  {id:"east",label:"东海岸",auto:true,stations:[
-   {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR · 0–30 MHz",page:"http://na5b.com:8073/"},
-   {key:"lakeclear",name:"Lake Clear · Ontario 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://22920.proxy.kiwisdr.com:8073/"},
-   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"},
-   {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR · 0–30 MHz",page:"http://sdr.k1vl.com:8073/"},
-   {key:"va3xa",name:"VA3XA · Ottawa 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://21263.proxy2.kiwisdr.com:8073/"},
-   {key:"ve2rm",name:"VE2RM · Rigaud, Quebec 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://74.114.21.161:8073/"},
-   {key:"ve9gj",name:"VE9GJ · 大西洋加拿大",meta:"Wellbrook 环 · 跨大西洋路径 · 0–30 MHz",page:"http://vy2hf.proxy.kiwisdr.com:8073/"}
+   {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR",page:"http://na5b.com:8073/"},
+   {key:"lakeclear",name:"Lake Clear · Ontario 加拿大",meta:"KiwiSDR",page:"http://22920.proxy.kiwisdr.com:8073/"},
+   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"Hermes",page:"http://kiwisdr.k3fef.com:8073/"},
+   {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR",page:"http://sdr.k1vl.com:8073/"},
+   {key:"va3xa",name:"VA3XA · Ottawa 加拿大",meta:"KiwiSDR",page:"http://21263.proxy2.kiwisdr.com:8073/"},
+   {key:"ve2rm",name:"VE2RM · Rigaud, Quebec 加拿大",meta:"KiwiSDR",page:"http://74.114.21.161:8073/"},
+   {key:"ve9gj",name:"VE9GJ · 大西洋加拿大",meta:"Wellbrook",page:"http://vy2hf.proxy.kiwisdr.com:8073/"}
  ]}
 ];
 const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
@@ -1610,7 +1629,7 @@ function extractCalls(text){
 }
 
 /* ===== DX Spot 交叉验证：DX Summit 公开 API（浏览器直连，CORS 开放；约 25KB/次） ===== */
-let spots=[],spotOn=false;
+let spots=[],spotOn=true;
 async function fetchSpots(){
   try{
     const r=await fetch("https://www.dxsummit.fi/api/v1/spots?limit=100");
@@ -1705,9 +1724,9 @@ function renderSpots(){
 /* ===== v4.57 智能预设：一键切到常用组合（通过点击现有开关实现，逻辑不重复） ===== */
 function setPreset(name){
   const P={
-    daily:{eco:true,follow:true,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:false},
+    daily:{eco:true,follow:true,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:true},
     contest:{eco:false,follow:true,wf:true,md:true,iq:true,ai:true,pileup:true,md3:true,spot:true},
-    watch:{eco:true,follow:false,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:false}
+    watch:{eco:true,follow:false,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:true}
   }[name];if(!P)return;
   const clickIf=(id,cond)=>{if(cond)document.getElementById(id).click();};
   clickIf("btnEco",ecoOn!==P.eco);
