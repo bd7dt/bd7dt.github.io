@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.92 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.93 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2288,8 +2288,16 @@ function scanFftCandidates(band){
   for(const p of peaks){if(!merged.some(m=>Math.abs(m.f-p.f)<1.0))merged.push(p);if(merged.length>=40)break;}
   return merged.length?merged:null;
 }
+let scanPending=null;
+function cancelScanPending(){
+  if(!scanPending)return;
+  clearInterval(scanPending.iv);
+  if(ecoOn)for(const id of scanPending.autoIds)if(state[id].connected||state[id].connecting)disconnectRegion(id);
+  scanPending=null;
+}
 function startScan(band){
   stopSkim();
+  cancelScanPending();
   const sid=scanStationPick();
   const panel=document.getElementById("scanPanel");
   panel.style.display="block";
@@ -2302,6 +2310,32 @@ function startScan(band){
     return;
   }
   stopScan(true);
+  const nonSolo=REGIONS.filter(r=>state[r.id].connected&&r.id!==soloId).length;
+  if(nonSolo<2){
+    const autoIds=REGIONS.filter(r=>r.auto&&r.id!==soloId&&!state[r.id].connected&&!state[r.id].connecting).map(r=>r.id);
+    if(autoIds.length){
+      for(const id of autoIds)connectRegion(id);
+      document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName;
+      document.getElementById("scanProg").textContent="正在多连几台一起扫…";
+      document.getElementById("scanResults").innerHTML="";
+      const pend={band,autoIds,t0:Date.now(),iv:null};
+      pend.iv=setInterval(()=>{
+        const n=REGIONS.filter(r=>state[r.id].connected&&r.id!==soloId).length;
+        if(n>=2||Date.now()-pend.t0>10000){
+          clearInterval(pend.iv);
+          if(scanPending!==pend)return;
+          scanPending=null;
+          startScanBody(band,autoIds);
+        }
+      },600);
+      scanPending=pend;
+      return;
+    }
+  }
+  startScanBody(band,[]);
+}
+function startScanBody(band,autoIds){
+  const segName=scanSeg==="cw"?" · CW段":scanSeg==="phone"?" · SSB段":"";
   const fftCands=scanFftCandidates(band);
   const steps=[];
   if(fftCands){for(const c of fftCands)steps.push({f:c.f,m:c.m,dwell:800});}
@@ -2324,7 +2358,7 @@ function startScan(band){
   sids.forEach(id=>{per[id]={steps:[],idx:0,timer:null,done:false};});
   steps.forEach((s,i)=>per[sids[i%sids.length]].steps.push(s));
   for(const id of sids){const st=state[id];st.scanning=true;st.scanMax=null;st.scanSnrMax=null;st.scanTuneAt=0;}
-  scan={band,sid:sids[0],sids,per,steps,idx:0,samples:[],results:[],timer:null,done:false,fftMode:!!fftCands};
+  scan={band,sid:sids[0],sids,per,steps,idx:0,samples:[],results:[],timer:null,done:false,fftMode:!!fftCands,autoIds:autoIds||[]};
   document.getElementById("scanTitle").textContent="波段扫描 · "+band.name+segName+(sids.length>1?" · "+sids.length+"台并行":"");
   renderScan();
   for(const id of sids)scanStepSid(id);
@@ -2425,6 +2459,7 @@ function finishScan(note){
   }
   scan.results=merged;
   for(const id of (scan.sids||[scan.sid])){const st=state[id];if(st){st.scanning=false;st.scanMax=null;st.scanSnrMax=null;if(st.connected)tuneRegion(id);}}
+  if(ecoOn&&scan.autoIds)for(const id of scan.autoIds)if(state[id].connected)disconnectRegion(id);
   scan.done=true;
   document.getElementById("scanProg").textContent=note||("扫描完成 · 共找到 "+scan.results.length+" 个信号（点一条直接跳过去听）");
   renderScan();
@@ -2437,6 +2472,7 @@ function stopScan(silent){
     const st=state[id];
     if(st){st.scanning=false;st.scanMax=null;st.scanSnrMax=null;if(st.connected&&!silent)tuneRegion(id);}
   }
+  if(ecoOn&&scan.autoIds)for(const id of scan.autoIds)if(state[id].connected)disconnectRegion(id);
   scan=null;
 }
 function renderScan(){
@@ -2693,7 +2729,7 @@ function startAll(){
   for(const r of REGIONS){if(!r.auto)continue;const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);} /* 默认只连西/中/东三区，中西部/东南点「听这台」才连 */
   setSolo(soloId);
 }
-function stopAll(){stopScan(true);stopSkim();for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
+function stopAll(){cancelScanPending();stopScan(true);stopSkim();for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
 function toggleAll(){
   const any=REGIONS.some(r=>state[r.id].connected||state[r.id].connecting);
   if(any)stopAll();else startAll();
@@ -2994,7 +3030,7 @@ function init(){
   document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>setModeAndSync(b.dataset.m)));
   let freqTimer=null;
   document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
-  document.getElementById("btnScanStop").addEventListener("click",()=>{if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
+  document.getElementById("btnScanStop").addEventListener("click",()=>{cancelScanPending();if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
   document.getElementById("btnRescan").addEventListener("click",()=>{const b=bandForFreq(freq());if(b)startScan(b);});
   document.querySelectorAll(".segchip").forEach(b=>b.addEventListener("click",()=>{
     scanSeg=b.dataset.seg;
