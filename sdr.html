@@ -504,6 +504,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
       <button class="chip" id="btnMd3">多台解码</button>
+      <button class="chip" id="btnMix">混音</button>
       <button class="chip" id="btnIq">IQ解码</button><button class="chip" id="btnIqMulti">IQ多台</button>
       <button class="chip" id="btnDeepCw">AI解码</button>
     </div>
@@ -555,7 +556,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.16 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.17 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -646,7 +647,7 @@ function ensureAudio(){
     const comp=actx.createDynamicsCompressor(); /* 防爆音保险：均衡增益过大时压住峰值，平时不触发 */
     comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=0.003;comp.release.value=0.25;comp.knee.value=0;
     masterGain.connect(comp);comp.connect(actx.destination);
-    for(const r of REGIONS){const g=actx.createGain();g.gain.value=0;g.connect(masterGain);state[r.id].gain=g;}
+    for(const r of REGIONS){const g=actx.createGain();g.gain.value=0;const dly=actx.createDelay(2.0);dly.delayTime.value=0;g.connect(dly);dly.connect(masterGain);state[r.id].gain=g;state[r.id].delay=dly;}
     setupPhoneAudio();
   }
   if(actx.state==="suspended")actx.resume();
@@ -686,12 +687,144 @@ function normGain(st){ /* 每台音量均衡：把每台输出响度拉到同一
 }
 function normTick(){ /* 响度估计缓慢变化时平滑跟随均衡增益 */
   if(!actx||!soloId)return;
+  if(mixOn){for(const r of REGIONS){const st=state[r.id];if(st&&st.gain&&st.connected&&!st.scanning&&(r.id===soloId||r.id===mixPartner))st.gain.gain.setTargetAtTime(normGain(st)*(st.mixW!=null?st.mixW:0.5),actx.currentTime,0.6);}return;}
   const st=state[soloId];
   if(st&&st.gain&&st.connected)st.gain.gain.setTargetAtTime(normGain(st),actx.currentTime,0.6);
 }
 function applyGains(){
   if(!actx)return;
-  for(const r of REGIONS){const st=state[r.id];if(st.gain){const v=(r.id===soloId&&st.connected)?normGain(st):0;st.gain.gain.setTargetAtTime(v,actx.currentTime,0.03);}}
+  for(const r of REGIONS){const st=state[r.id];if(st.gain){const inMix=mixOn&&(r.id===soloId||r.id===mixPartner)&&st.connected&&!st.scanning;const v=mixOn?(inMix?normGain(st)*(st.mixW!=null?st.mixW:0.5):0):((r.id===soloId&&st.connected)?normGain(st):0);st.gain.gain.setTargetAtTime(v,actx.currentTime,0.03);}}
+}
+/* ===== 混音：多台声音对齐后叠加 ===== */
+let mixOn=false,mixTimer=null,mixPartner=null;
+function tapEnvelope(st){ /* 最近4秒PCM → 500Hz包络（每24采样RMS=2ms），供互相关测延迟 */
+  if(!st.tap||!st.tapLen||st.tapLen<24000)return null;
+  const flat=new Float32Array(st.tapLen);let o=0;
+  for(const c of st.tap){flat.set(c,o);o+=c.length;}
+  const W=24,n=Math.floor(flat.length/W),env=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;const b=i*W;for(let j=0;j<W;j++){const v=flat[b+j];s+=v*v;}env[i]=Math.sqrt(s/W);}
+  return env;
+}
+function envXcorrLag(a,b){ /* b相对a的内容延迟（秒，b更旧为正）；返回{lag,corr}，corr为归一化峰值 */
+  const maxLag=Math.min(600,Math.floor(Math.min(a.length,b.length)/2));
+  let ma=0,mb=0;for(let i=0;i<a.length;i++)ma+=a[i];for(let i=0;i<b.length;i++)mb+=b[i];
+  ma/=a.length;mb/=b.length;
+  let va=0,vb=0;for(let i=0;i<a.length;i++)va+=(a[i]-ma)*(a[i]-ma);for(let i=0;i<b.length;i++)vb+=(b[i]-mb)*(b[i]-mb);
+  if(va<1e-9||vb<1e-9)return null;
+  let best=-2,bestLag=0;
+  for(let lag=-maxLag;lag<=maxLag;lag++){
+    let s=0,cnt=0;
+    for(let i=0;i<a.length;i++){const j=i+lag;if(j<0||j>=b.length)continue;s+=(a[i]-ma)*(b[j]-mb);cnt++;}
+    if(cnt<200)continue;
+    const c=s/Math.sqrt(va*vb);
+    if(c>best){best=c;bestLag=lag;}
+  }
+  return {lag:bestLag*0.002,corr:best};
+}
+function tapFlat(st){
+  if(!st.tap||!st.tapLen)return null;
+  const flat=new Float32Array(st.tapLen);let o=0;
+  for(const c of st.tap){flat.set(c,o);o+=c.length;}
+  return flat;
+}
+function fftInPlace(re,im,inverse){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){
+    const ang=(inverse?2:-2)*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){
+      let cwr=1,cwi=0;
+      for(let k=0;k<len/2;k++){
+        const ur=re[i+k],ui=im[i+k];
+        const vr=re[i+k+len/2]*cwr-im[i+k+len/2]*cwi,vi=re[i+k+len/2]*cwi+im[i+k+len/2]*cwr;
+        re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;
+        const nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;
+      }
+    }
+  }
+  if(inverse)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+function gccPhatRefine(refFlat,flat,coarseLagSamp){ /* 在粗延迟±10ms内用GCC-PHAT精修，返回总延迟（采样，flat更旧为正）或null */
+  const N=8192,MAXD=120;
+  const startRef=Math.floor(refFlat.length/2)-N/2;
+  const startFlat=startRef+coarseLagSamp;
+  if(startRef<0||startFlat<0||startRef+N>refFlat.length||startFlat+N>flat.length)return null;
+  const xr=new Float32Array(N),xi=new Float32Array(N),yr=new Float32Array(N),yi=new Float32Array(N);
+  for(let i=0;i<N;i++){const w=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));xr[i]=refFlat[startRef+i]*w;yr[i]=flat[startFlat+i]*w;}
+  fftInPlace(xr,xi,false);fftInPlace(yr,yi,false);
+  const cr=new Float32Array(N),ci=new Float32Array(N);
+  for(let i=0;i<N;i++){ /* cross = Y * conj(X)，白化 */
+    const r=yr[i]*xr[i]+yi[i]*xi[i],im2=yi[i]*xr[i]-yr[i]*xi[i];
+    const m=Math.sqrt(r*r+im2*im2)+1e-12;cr[i]=r/m;ci[i]=im2/m;
+  }
+  fftInPlace(cr,ci,true);
+  let best=-1e9,bestD=0;
+  for(let d=-MAXD;d<=MAXD;d++){const v=cr[(d+N)%N];if(v>best){best=v;bestD=d;}}
+  if(best<0.05)return null; /* 峰值太弱不可信 */
+  const y0=cr[(bestD-1+N)%N],y1=cr[(bestD+N)%N],y2=cr[(bestD+1+N)%N];
+  const denom=(y0-2*y1+y2);
+  const frac=denom!==0?0.5*(y0-y2)/denom:0;
+  return coarseLagSamp+bestD+Math.max(-1,Math.min(1,frac));
+}
+function mixAlignTick(){
+  if(!mixOn||!actx||!soloId)return;
+  const ref=state[soloId];if(!ref||!ref.connected)return;
+  /* 先只混两台：正在听的台 + 信噪比最好的另一台（带迟滞防抖动切换） */
+  let partner=null,partnerSnr=-Infinity;
+  for(const r of REGIONS){
+    if(r.id===soloId)continue;
+    const st=state[r.id];
+    if(!st.connected||st.scanning)continue;
+    const s=snrScore(st);const v=(s==null?-10:s);
+    if(v>partnerSnr){partnerSnr=v;partner=r.id;}
+  }
+  if(mixPartner&&mixPartner!==partner){
+    const cur=state[mixPartner];
+    if(cur&&cur.connected&&!cur.scanning){
+      const cs=snrScore(cur);const cv=(cs==null?-10:cs);
+      if(partnerSnr-cv<=6)partner=mixPartner; /* 差距不大就守住原搭档 */
+    }
+  }
+  mixPartner=partner;
+  for(const r of REGIONS){const st=state[r.id];if(r.id!==soloId&&r.id!==mixPartner)st.mixW=0;}
+  if(!mixPartner){applyGains();return;}
+  const envRef=tapEnvelope(ref);if(!envRef){applyGains();return;}
+  const pst=state[mixPartner];
+  const env=tapEnvelope(pst);if(!env){applyGains();return;}
+  const x=envXcorrLag(envRef,env);
+  if(!x||x.corr<0.3){applyGains();return;} /* 相关性不够就不动延迟，保持上次 */
+  let lagSec=x.lag;
+  { /* GCC-PHAT 精修（±10ms，亚采样）：包络粗测后波形精测 */
+    const fr=tapFlat(ref),fp=tapFlat(pst);
+    if(fr&&fp){
+      const refined=gccPhatRefine(fr,fp,Math.round(x.lag*12000));
+      if(refined!=null)lagSec=refined/12000;
+    }
+  }
+  const depthOf=st=>((st.qlen||0)/(st.sampleRate||12000))+Math.max(0,(st.nextTime||0)-actx.currentTime);
+  let relP=lagSec+depthOf(pst)-depthOf(ref); /* 搭档相对参考台的播放延迟（正=搭档更慢） */
+  { /* 中值平滑+离群剔除：延迟轨迹防抖 */
+    const hist=pst.mixLagHist||(pst.mixLagHist=[]);
+    if(hist.length>=3){
+      const med=[...hist].sort((p,q)=>p-q)[Math.floor(hist.length/2)];
+      if(Math.abs(relP-med)>0.15&&x.corr<0.6){applyGains();return;}
+    }
+    hist.push(relP);if(hist.length>5)hist.shift();
+    relP=[...hist].sort((p,q)=>p-q)[Math.floor(hist.length/2)];
+  }
+  const dRef=Math.max(0,Math.min(1.9,relP));   /* 搭档慢→延迟参考台 */
+  const dP=Math.max(0,Math.min(1.9,-relP));    /* 搭档快→延迟搭档 */
+  if(ref.delay)ref.delay.delayTime.setTargetAtTime(dRef,actx.currentTime,0.6);
+  if(pst.delay)pst.delay.delayTime.setTargetAtTime(dP,actx.currentTime,0.6);
+  ref.mixDelayMs=Math.round(dRef*1000);pst.mixDelayMs=Math.round(dP*1000);
+  /* SNR 加权：SNR<3dB 的台不进混音 */
+  const sRef=snrScore(ref),sP=snrScore(pst);
+  const wRef=(sRef!=null&&sRef>=3)?Math.pow(10,sRef/10):0;
+  const wP=(sP!=null&&sP>=3)?Math.pow(10,sP/10):0;
+  if(wRef+wP>0){ref.mixW=wRef/(wRef+wP);pst.mixW=wP/(wRef+wP);}
+  else{ref.mixW=0.5;pst.mixW=0.5;}
+  updateCard(soloId);updateCard(mixPartner);
+  applyGains();
 }
 function bufTargetUpdate(st){
   /* 自适应缓冲目标：帧到达间隔 p90 × 2.2，钳在 180–850ms（网络稳→低延迟，抖动大→自动加深保流畅） */
@@ -705,8 +838,8 @@ function scheduleAudio(st){
   const sr=st.sampleRate||12000;
   const outRate=actx.sampleRate; /* 用设备原生采样率建缓冲并自己重采样，避免部分浏览器忽略缓冲采样率导致变速变调 */
   const ratio=outRate/sr;
-  const chunk=Math.floor(sr*0.08); /* 输入(12k)每块采样数，小块降低延迟 */
-  const target=st.bufTarget||0.35; /* 自适应缓冲深度（秒）：只排到目标深度，其余留在队列 */
+  const chunk=Math.floor(sr*(mixOn?0.04:0.08)); /* 输入(12k)每块采样数，小块降低延迟；混音时更小块对齐更准 */
+  const target=mixOn?0.45:(st.bufTarget||0.35); /* 自适应缓冲深度（秒）：只排到目标深度，其余留在队列；混音时各台统一深度保对齐 */
   if(st.qlen>sr*Math.max(0.8,target+0.4)){ /* 落后太多：丢旧数据追赶到目标深度 */
     let drop=st.qlen-Math.floor(sr*target);
     while(drop>0&&st.queue.length){
@@ -714,7 +847,7 @@ function scheduleAudio(st){
       else{st.queue[0]=st.queue[0].subarray(drop);st.qlen-=drop;drop=0;}
     }
   }
-  if(st.id!==soloId)return; /* H4：非收听区只裁剪队列防涨，不建缓冲/重采样 */
+  if(st.id!==soloId&&!mixOn)return; /* H4：非收听区只裁剪队列防涨，不建缓冲/重采样；混音开时各台都排音频 */
   while(st.qlen>=chunk&&((st.nextTime||0)-actx.currentTime)<target){
     const inBuf=new Float32Array(chunk);
     let filled=0;
@@ -785,7 +918,7 @@ function tuneRegion(id){
   const pb=pbFor(mode);
   const sf=(mode==="cw")?freq()-0.55:freq(); /* CW：服务器把载频解调到 DC，须减 550Hz 音调偏移（与原站 UI 一致），页面频率=载频 */
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
-  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
+  st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);st.tap=[];st.tapLen=0;st.mixLagHist=[]; /* 换频后混音对齐的旧音频作废 */
 }
 let autoModeOn=true,lastAutoFreq=null;
 function applyAutoMode(){
@@ -2792,6 +2925,7 @@ function handleBinary(id,data){
       st.lastArr=nowMs;
     }
     st.queue.push(pcm);st.qlen+=pcm.length;
+    if(mixOn){(st.tap||(st.tap=[])).push(pcm);st.tapLen=(st.tapLen||0)+pcm.length;while(st.tapLen>48000&&st.tap.length){st.tapLen-=st.tap[0].length;st.tap.shift();}} /* 混音对齐用：留最近4秒PCM做互相关 */
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(st.scanning)scanAnalyze(st,pcm);
     if(mode==="cw"&&!st.scanning)cwFeedDec(ensureCwRegion(id),pcm); /* 主解码器多台并行：每台后台各解一份 */
@@ -3170,7 +3304,7 @@ function updateCard(id){
   card.classList.toggle("solo",isSolo);
   if(isSolo){card.style.borderColor=ZC[id];card.style.boxShadow="0 0 0 2px "+ZC[id]+",0 0 26px "+ZC[id]+"66,0 8px 28px rgba(0,0,0,.42)";}else{card.style.borderColor="";card.style.boxShadow="";}
   card.classList.toggle("best",id===bestId&&id!==soloId);
-  document.getElementById("tag-"+id).textContent="台"+(KEY_ORDER.indexOf(id)+1)+" · "+r.label+(st.cur>0?" · 备选":"")+(id===soloId&&st.connected?" · 听中":"")+(id===bestId&&id!==soloId?" ⭐最佳":"");
+  document.getElementById("tag-"+id).textContent="台"+(KEY_ORDER.indexOf(id)+1)+" · "+r.label+(st.cur>0?" · 备选":"")+(id===soloId&&st.connected?" · 听中":"")+(id===bestId&&id!==soloId?" ⭐最佳":"")+(mixOn&&st.connected&&st.mixDelayMs!=null?" · 混音+"+st.mixDelayMs+"ms":"");
   document.getElementById("name-"+id).textContent=cfg.name;
   document.getElementById("meta-"+id).textContent=cfg.meta;
   let dotCls="",pillTxt="加载中…";
@@ -3348,6 +3482,23 @@ function init(){
     e.currentTarget.textContent=md.on?"关闭":"开启";
     if(md.on){fetchSpots();rbnConnect();}else rbnDisconnect();
     mdRender();
+  });
+  document.getElementById("btnMix").addEventListener("click",e=>{
+    mixOn=!mixOn;
+    e.currentTarget.classList.toggle("on",mixOn);
+    e.currentTarget.textContent=mixOn?"混音 开":"混音";
+    if(mixOn){
+      ensureAudio();
+      if(ecoOn)document.getElementById("btnEco").click(); /* 混音需要多台同连：关省流量 */
+      for(const r of REGIONS){const st=state[r.id];st.tap=[];st.tapLen=0;st.mixDelayMs=null;st.mixLagHist=[];if(st.delay)st.delay.delayTime.value=0;}
+      mixTimer=setInterval(mixAlignTick,2500);
+      setTimeout(mixAlignTick,2500);
+    }else{
+      clearInterval(mixTimer);mixTimer=null;mixPartner=null;
+      for(const r of REGIONS){const st=state[r.id];if(st.delay&&actx)st.delay.delayTime.setTargetAtTime(0,actx.currentTime,0.2);st.mixDelayMs=null;st.mixW=null;st.tap=[];st.tapLen=0;}
+    }
+    applyGains();
+    for(const r of REGIONS)updateCard(r.id);
   });
   document.getElementById("btnMd3").addEventListener("click",e=>{
     md3On=!md3On;
