@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.11 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.12 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1180,9 +1180,12 @@ function makeChan(toneHz){
 }
 
 /* ===== 单路 CW 解码（CW 模式）：512点FFT音调跟踪（迟滞防跳台）+ 信道化 + 核心 v2 ===== */
-let cw={text:"",unit:60,toneHz:0,core:null,chan:null,toneF:550,toneCand:null,fftBuf:[],sinceCheck:0};
+function makeCwDec(){return {text:"",unit:60,toneHz:0,core:null,chan:null,toneF:550,toneCand:null,fftBuf:[],sinceCheck:0};}
+let cwByRegion={}; /* 每台接收机各一份主 CW 解码器，后台并行解同一频率：切收听台不掉字，主叫判定吃多台文本（Kenny 2026-12-05 定试） */
+let cw=makeCwDec();cwByRegion.west=cw; /* cw = 当前收听台（solo）的那份，供显示/AFC */
+function ensureCwRegion(id){if(!cwByRegion[id])cwByRegion[id]=makeCwDec();return cwByRegion[id];}
 let cwCallsOnly=false;
-function cwEnsure(){if(!cw.core){cw.core=makeCwCore(5);cw.chan=makeChan(cw.toneF);}}
+function cwEnsureDec(dec){if(!dec.core){dec.core=makeCwCore(5);dec.chan=makeChan(dec.toneF);}}
 function cwRender(){
   const el=document.getElementById("cwText");if(!el)return;
   if(cwCallsOnly){
@@ -1191,19 +1194,19 @@ function cwRender(){
   }else el.textContent=cw.text.slice(-600);
   const w=document.getElementById("cwWpm");if(w)w.textContent="约 "+Math.round(1200/cw.unit)+" WPM"+(cw.toneHz?" · 音调 "+cw.toneHz+" Hz":"");
 }
-function cwFeed(pcm){
-  cwEnsure();
+function cwFeedDec(dec,pcm){
+  cwEnsureDec(dec);
   for(let i=0;i<pcm.length;i++){
-    const m=cw.chan.push(pcm[i]);
-    if(m!=null)cw.core.feedMag(m);
-    cw.fftBuf.push(pcm[i]);if(cw.fftBuf.length>512)cw.fftBuf.shift();
+    const m=dec.chan.push(pcm[i]);
+    if(m!=null)dec.core.feedMag(m);
+    dec.fftBuf.push(pcm[i]);if(dec.fftBuf.length>512)dec.fftBuf.shift();
   }
-  cw.sinceCheck+=pcm.length;
-  if(cw.sinceCheck>=1200&&cw.fftBuf.length>=512){cw.sinceCheck=0;cwTrackTone();}
-  cw.text=cw.core.text+cw.core.partial;
-  cw.unit=Math.max(20,cw.core.T+cw.core.B);
+  dec.sinceCheck+=pcm.length;
+  if(dec.sinceCheck>=1200&&dec.fftBuf.length>=512){dec.sinceCheck=0;cwTrackTone(dec);}
+  dec.text=dec.core.text+dec.core.partial;
+  dec.unit=Math.max(20,dec.core.T+dec.core.B);
 }
-function cwTrackTone(){
+function cwTrackTone(cw){
   const re=new Float64Array(512),im=new Float64Array(512);
   for(let i=0;i<512;i++)re[i]=cw.fftBuf[i]*CW_HANN512[i];
   fftN(re,im,512);
@@ -1286,7 +1289,7 @@ const PILEUP_RANGE=0.1; /* 主叫视图只收主叫频率 ±100Hz 内的回答�
    依据比赛/DX pileup 标准流程：主叫 CQ → 回答台只发自己呼号 → 主叫回「回答台呼号+5NN」→ 回答台回 5NN → 主叫 TU QRZ。 */
 let pileCallers=new Map(); /* 呼号 → {call,rf,snr,wpm,n,lastT,rgn,ai} */
 const PILE_HOLD_MS=60000;
-let pileMainTr={text:"",_pTail:null}; /* 主 CW 解码器文本的增量锚点（与多信号解码组合：主叫就在收听频率上，主解码器听它最准，「主叫已回答」主要靠它判定） */
+let pileMainByRgn={}; /* 每台主 CW 解码器文本的增量锚点（多台并行：主叫就在收听频率上，主解码器听它最准，「主叫已回答」主要靠它判定） */
 /* 组合设计（参考 CW Skimmer 呼号列表动态增删+听两次确认、SDC/K3UK 的 5NN Finder、N1MM bandmap 已通联变灰）：
    多信号解码负责「谁在回答」（通带内多路并行），主 CW 解码器负责「主叫在干什么」（CQ/回答谁/TU）；
    被主叫回答的台从等待列表移到「已回答」列表（保留 5 分钟），OP 一眼看清谁在等、谁已通联；换频率清零重来。 */
@@ -1332,15 +1335,18 @@ function pileProcess(confirmed){
   const now=performance.now();
   const fNow=freq();
   if(pileFreq==null)pileFreq=fNow;
-  else if(Math.abs(fNow-pileFreq)>0.3){pileCallers.clear();pileWorked=[];pileStatus="";pileFreq=fNow;pileMainTr._pTail=null;for(const tr of confirmed){tr._pTail=null;tr._pAiTail=null;}} /* 换了主叫频率：等待/已回答清零，文本锚点重置 */
+  else if(Math.abs(fNow-pileFreq)>0.3){pileCallers.clear();pileWorked=[];pileStatus="";pileFreq=fNow;for(const k in pileMainByRgn)pileMainByRgn[k]._pTail=null;for(const tr of confirmed){tr._pTail=null;tr._pAiTail=null;}} /* 换了主叫频率：等待/已回答清零，文本锚点重置 */
   const OWN_CALLS=new Set(["BD7BM","BD7DT"]);
   const CQ_CALLS=new Set(confirmed.map(tr=>tr.cqCall).filter(Boolean).map(c=>c.split("/")[0]));
   const fresh=[];
   /* 主 CW 解码器（收听频率上的主叫+回答台）与多信号解码组合：两路文本都喂状态机 */
-  if(typeof cw!=="undefined"&&cw&&cw.text){
-    pileMainTr.text=cw.text;
-    const msfx=pileSuffix(pileMainTr,"text");
-    if(msfx)fresh.push({tr:{snrDb:(cw.core&&cw.core.debug?cw.core.debug.dynDb||0:0),unit:Math.max(20,(cw.core?cw.core.T+cw.core.B:60)),regionId:soloId},rf:freq(),sfx:msfx,ai:false,main:true});
+  for(const r of REGIONS){ /* 主解码器多台并行：每台的文本都喂状态机 */
+    const dec=cwByRegion[r.id],rst=state[r.id];
+    if(!dec||!dec.text||!rst||!rst.connected||rst.scanning)continue;
+    let mt=pileMainByRgn[r.id];if(!mt)mt=pileMainByRgn[r.id]={text:"",_pTail:null,_lastCaller:null};
+    mt.text=dec.text;
+    const msfx=pileSuffix(mt,"text");
+    if(msfx)fresh.push({tr:{snrDb:(dec.core&&dec.core.debug?dec.core.debug.dynDb||0:0),unit:Math.max(20,(dec.core?dec.core.T+dec.core.B:60)),regionId:r.id},rf:freq(),sfx:msfx,ai:false,main:true,mt});
   }
   for(const tr of confirmed){
     const rf=mdRfFreqTr(tr);
@@ -1353,7 +1359,7 @@ function pileProcess(confirmed){
   const scans=fresh.map(f=>{const s=pileScan(f.sfx);for(const c of s.answered)answeredAll.add(c);for(const pp of s.partials)partialsAll.add(pp);return {...f,...s};});
   for(const s of scans){ /* 方法4：单独报告归属该轨迹最近的回答台（他回报告 = 已被主叫选中） */
     if(!s.rstAlone)continue;
-    const lc=s.main?pileMainTr._lastCaller:s.tr._lastCaller;
+    const lc=s.main?(s.mt?s.mt._lastCaller:null):s.tr._lastCaller;
     if(lc)answeredAll.add(lc);
   }
   for(const s of scans){
@@ -1364,7 +1370,7 @@ function pileProcess(confirmed){
       let e=pileCallers.get(c);
       if(!e){e={call:c,rf:s.rf,snr,wpm:Math.round(1200/s.tr.unit),n:0,lastT:now,rgn:s.tr.regionId,ai:s.ai||undefined,rgns:new Set()};pileCallers.set(c,e);}
       e.n+=n;e.lastT=now; /* 再听到：加计数，计时以这次为准 */
-      if(s.main)pileMainTr._lastCaller=c;else s.tr._lastCaller=c; /* 记住该轨迹最近的回答台（方法4 归属用） */
+      if(s.main){if(s.mt)s.mt._lastCaller=c;}else s.tr._lastCaller=c; /* 记住该轨迹最近的回答台（方法4 归属用） */
       if(s.main)e.srcMain=1;else e.srcMulti=1; /* 两路都听到 = 双解码确认（参考 RBN 双台确认） */
       if(s.tr.regionId)e.rgns.add(s.tr.regionId); /* 记下哪几台接收机听到他（多台同频并行合并） */
       if(snr>=e.snr){e.snr=snr;e.rf=s.rf;e.wpm=Math.round(1200/s.tr.unit);e.rgn=s.tr.regionId;}
@@ -2718,7 +2724,7 @@ function handleBinary(id,data){
     st.queue.push(pcm);st.qlen+=pcm.length;
     snrFeed(st,pcm); /* 每台都算音频信噪比，供自动跟随比较（弱信号选最佳收听点） */
     if(st.scanning)scanAnalyze(st,pcm);
-    if(id===soloId&&mode==="cw")cwFeed(pcm);
+    if(mode==="cw"&&!st.scanning)cwFeedDec(ensureCwRegion(id),pcm); /* 主解码器多台并行：每台后台各解一份 */
     if(md.on){
       if(md3On){ /* 三台解码：每台已连接的接收机各跑一份多信号解码（扫描中的台频率不在 UI 频率上，跳过） */
         if(!st.scanning){
@@ -2870,7 +2876,7 @@ function probeTick(){
 }
 
 /* ===== 收听控制 ===== */
-function setSolo(id){soloId=id;applyGains();for(const r of REGIONS)updateCard(r.id);wfConnect();if(iq.on)iqConnect();}
+function setSolo(id){soloId=id;cw=ensureCwRegion(id);applyGains();for(const r of REGIONS)updateCard(r.id);wfConnect();if(iq.on)iqConnect();}
 function manualSolo(id){
   if(scan&&(scan.sid===id||(scan.sids&&scan.sids.includes(id))))stopScan();
   const st=state[id];
@@ -3383,7 +3389,7 @@ function init(){
     wf.lastBandName=null; /* 强制按新段重新缩放 */
     wfRecenter();
   });
-  document.getElementById("btnCwClear").addEventListener("click",()=>{cw.core=makeCwCore(5);cw.text="";cwRender();});
+  document.getElementById("btnCwClear").addEventListener("click",()=>{for(const k in cwByRegion){cwByRegion[k].core=makeCwCore(5);cwByRegion[k].text="";}cwRender();});
   document.getElementById("btnCwAfc").addEventListener("click",()=>cwAfc(true));
   document.getElementById("btnCwAutoAfc").addEventListener("click",e=>{cwAutoAfc=!cwAutoAfc;e.currentTarget.classList.toggle("on",cwAutoAfc);e.currentTarget.textContent=cwAutoAfc?"自动对准 开":"自动对准";});
   document.getElementById("btnCwCalls").addEventListener("click",e=>{
