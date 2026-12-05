@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.95 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.96 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2424,8 +2424,9 @@ function refineNext(){
   const centroid=vals=>{
     if(!vals.length)return null;
     const mx=Math.max.apply(null,vals.map(v=>v.sm));
-    const top=vals.filter(v=>v.sm>=mx-1);
-    return top.reduce((s,v)=>s+v.f,0)/top.length;
+    let sw=0,sf=0;
+    for(const v of vals){const w=Math.pow(Math.max(0,v.sm-(mx-6)),2);sw+=w;sf+=w*v.f;}
+    return sw>0?sf/sw:null;
   };
   const sweepDir=(list,done)=>{
     let i=0;const vals=[];
@@ -2447,7 +2448,15 @@ function refineNext(){
         let corr=isCw?fc:(c.m==="lsb"?fc+0.15:fc-0.15); /* CW 偏移已在调谐时补偿，峰值即载频 */
         c.f=Math.round(corr*20)/20;c.refined=true;
       }
-      scan.refIdx++;renderScan();refineNext();
+      st.scanMax=null;st.scanSnrMax=null;st.scanTuneAt=Date.now();
+      tuneStation(st,c.f,c.m);
+      scan.timer=setTimeout(()=>{
+        if(!scan||scan.done)return;
+        const sm=st.scanMax,snr=st.scanSnrMax,floor=scanFloor();
+        const ok=(floor!=null&&sm!=null&&sm>=floor+4)||(snr!=null&&snr>=5);
+        if(!ok)c.dead=true;
+        scan.refIdx++;renderScan();refineNext();
+      },2000);
     });
   });
 }
@@ -2465,7 +2474,7 @@ function finishScan(note){
     }
     else merged.push(r);
   }
-  scan.results=merged;
+  scan.results=merged.filter(r=>!r.dead);
   for(const id of (scan.sids||[scan.sid])){const st=state[id];if(st){st.scanning=false;st.scanMax=null;st.scanSnrMax=null;if(st.connected)tuneRegion(id);}}
   if(ecoOn&&scan.autoIds)for(const id of scan.autoIds)if(state[id].connected)disconnectRegion(id);
   scan.done=true;
@@ -2498,8 +2507,8 @@ function renderScan(){
     }
   }
   const box=document.getElementById("scanResults");
-  if(!scan.results.length){box.innerHTML='<div class="scanempty">正在寻找有信号的频率…</div>';return;}
-  const sorted=[...scan.results].sort((a,b)=>a.f-b.f);
+  const sorted=[...scan.results].filter(r=>!r.dead).sort((a,b)=>a.f-b.f);
+  if(!sorted.length){box.innerHTML='<div class="scanempty">正在寻找有信号的频率…</div>';return;}
   box.innerHTML="";
   for(const r of sorted){
     const b=document.createElement("button");b.className="scanitem";
