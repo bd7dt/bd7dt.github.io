@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.94 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.95 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2509,6 +2509,7 @@ function renderScan(){
     b.addEventListener("click",()=>{
       document.getElementById("freq").value=r.f;
       setMode(r.m);
+      if(r.sid&&state[r.sid].connected&&r.sid!==soloId)manualSolo(r.sid); /* 切到扫到它的最强台听 */
       tuneAllConnected();
       for(const rg of REGIONS)updateCard(rg.id);
     });
