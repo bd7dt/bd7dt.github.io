@@ -439,7 +439,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
       <div class="lbl">功能</div>
       <div class="chips">
         <button id="btnFollow" class="chip on">跟随 开</button>
-        <button id="btnAutoMode" class="chip">AUTO 模式</button>
+        <button id="btnAutoMode" class="chip on">AUTO 模式 开</button>
         <button id="btnAutoFind" class="chip">AUTO 找台</button>
         <button id="btnBestFind" class="chip">找最佳台</button>
         <button id="btnBandProbe" class="chip on">测台 开</button>
@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.97 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.98 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -786,7 +786,7 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-let autoModeOn=false,lastAutoFreq=null;
+let autoModeOn=true,lastAutoFreq=null;
 function applyAutoMode(){
   const f=freq(),b=bandForFreq(f);if(!b)return;
   let m=null;
@@ -3021,10 +3021,19 @@ function updateMeters(){
 }
 
 /* ===== 调谐与快捷键 ===== */
+function defaultScanSeg(){
+  const m=modeForFreq(freq())||mode;
+  return m==="cw"?"cw":(m==="usb"||m==="lsb")?"phone":"all";
+}
+function syncScanSegChips(){
+  document.querySelectorAll(".segchip").forEach(b=>b.classList.toggle("on",b.dataset.seg===scanSeg));
+}
 function setMode(m){
   mode=m;
   document.querySelectorAll("#modeseg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   const cp=document.getElementById("cwPanel");if(cp)cp.style.display=(m==="cw")?"block":"none";
+  const sp=document.getElementById("scanPanel");
+  if(sp&&sp.style.display!=="none"&&!scan){scanSeg=defaultScanSeg();syncScanSegChips();} /* 扫描面板开着时段选跟模式联动 */
 }
 function setModeAndSync(m){setMode(m);tuneAllConnected();for(const r of REGIONS)updateCard(r.id);}
 function modeForFreq(f){
@@ -3084,7 +3093,7 @@ function init(){
     c.addEventListener("click",()=>{document.getElementById("freq").value=f;setModeAndSync(m);});
     bands.appendChild(c);
   }
-  document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>setModeAndSync(b.dataset.m)));
+  document.querySelectorAll("#modeseg button").forEach(b=>b.addEventListener("click",()=>{if(autoModeOn){autoModeOn=false;const ab=document.getElementById("btnAutoMode");ab.classList.remove("on");ab.textContent="AUTO 模式";}setModeAndSync(b.dataset.m);}));
   let freqTimer=null;
   document.getElementById("freq").addEventListener("input",()=>{clearTimeout(freqTimer);freqTimer=setTimeout(()=>{followModeForFreq();tuneAllConnected();for(const r of REGIONS)updateCard(r.id);},400);});
   document.getElementById("btnScanStop").addEventListener("click",()=>{cancelScanPending();if(scan)finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");});
@@ -3101,7 +3110,7 @@ function init(){
   }));
   document.getElementById("btnScan").addEventListener("click",()=>{
     if(scan&&!scan.done){finishScan("已手动停止 · 共找到 "+scan.results.length+" 个信号");return;}
-    scanSeg=(mode==="cw")?"cw":(mode==="usb"||mode==="lsb")?"phone":"all"; /* 新扫描默认按当前模式选段，省时间；面板里可改 */
+    scanSeg=defaultScanSeg(); /* 新扫描默认按当前频率段选段（联动）；面板里可改 */
     const b=bandForFreq(freq());
     if(b)startScan(b);
     else{document.getElementById("scanPanel").style.display="block";document.getElementById("scanTitle").textContent="波段扫描";document.getElementById("scanProg").textContent="当前频率不在业余波段内，无法扫描";}
@@ -3175,6 +3184,7 @@ function init(){
   if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
   document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
   document.getElementById("btnAutoMode").addEventListener("click",e=>{autoModeOn=!autoModeOn;e.currentTarget.classList.toggle("on",autoModeOn);e.currentTarget.textContent=autoModeOn?"AUTO 模式 开":"AUTO 模式";if(autoModeOn){lastAutoFreq=freq();applyAutoMode();tuneAllConnected();}});
+  followModeForFreq(); /* 打开页面就按默认频率段定模式 */
   document.getElementById("btnAutoFind").addEventListener("click",()=>autoFindFreq());
   document.getElementById("btnBestFind").addEventListener("click",findBestStation);
   document.querySelectorAll(".presetbtn").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
