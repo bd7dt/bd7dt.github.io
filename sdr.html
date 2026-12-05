@@ -265,6 +265,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div class="followrow">
       <button id="btnFollow" class="chip on">自动跟随：开</button>
       <button id="btnAutoMode" class="chip">AUTO 模式</button>
+      <button id="btnAutoFind" class="chip">AUTO 找台</button>
       <button id="btnBandProbe" class="chip on">换波段测台：开</button>
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
@@ -373,7 +374,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.57 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.58 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1707,7 +1708,9 @@ function setPreset(name){
   document.querySelectorAll(".presetbtn").forEach(b=>b.classList.toggle("on",b.dataset.preset===name));
 }
 /* ===== v4.57 智能状态行：一句话看清现在听哪台、信号多强、几区在连 ===== */
+let smartHoldUntil=0;
 function smartStatusTick(){
+  if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
   const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
   if(!conn){el.textContent="○ 未连接 — 点「▶ RX 一键接收」开始";return;}
@@ -1716,6 +1719,46 @@ function smartStatusTick(){
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
   el.textContent="● "+name+" · SNR "+snr+" dB · "+conn+" 区已连 · "+(followOn?"跟随中":"手动");
+}
+
+
+/* ===== v4.58 AUTO 找台：按近 20 分钟 spot 密度找本波段最堆积的频率并跳过去 ===== */
+function autoFindFreq(retried){
+  const band=bandForFreq(freq());
+  const seg=band?(mode==="cw"?band.cw:band.phone):null;
+  const el=document.getElementById("smartStatus");
+  const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+4500;}};
+  if(!seg){say("AUTO 找台：当前频率不在业余波段内");return;}
+  const cutoff=Date.now()-20*60000;
+  const bins=new Map(); /* 0.5kHz bin -> {n, calls:Set, freqs:[]} */
+  for(const x of spots){
+    if(!x.freq||!x.time||x.time.getTime()<cutoff||x.freq<seg[0]||x.freq>seg[1])continue;
+    const k=Math.round(x.freq*2)/2;
+    let e=bins.get(k);if(!e){e={n:0,calls:new Set(),freqs:[]};bins.set(k,e);}
+    e.n++;if(x.call)e.calls.add(x.call);e.freqs.push(x.freq);
+  }
+  if(!bins.size){
+    if(!retried){fetchSpots();say("AUTO 找台：正在拉最新 spot…");setTimeout(()=>autoFindFreq(true),1800);}
+    else say("AUTO 找台：本波段近 20 分钟暂无 spot 数据");
+    return;
+  }
+  /* 堆积度 = 本 bin ±1kHz 内 spot 总数，呼号数作次序 */
+  let bestK=null,bestScore=-1,bestCalls=-1;
+  for(const [k,e] of bins){
+    let sc=0,cs=new Set();
+    for(const [j,ej] of bins){if(Math.abs(j-k)<=1){sc+=ej.n;ej.calls.forEach(c=>cs.add(c));}}
+    if(sc>bestScore||(sc===bestScore&&cs.size>bestCalls)){bestScore=sc;bestCalls=cs.size;bestK=k;}
+  }
+  /* 跳到堆积区内 spot 频率的中位数 */
+  const cluster=[];
+  for(const [j,ej] of bins)if(Math.abs(j-bestK)<=1)cluster.push(...ej.freqs);
+  cluster.sort((a,b)=>a-b);
+  const target=cluster[Math.floor(cluster.length/2)];
+  document.getElementById("freq").value=target.toFixed(1);
+  tuneAllConnected();
+  const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
+  if(!anyConn)startAll();
+  say("AUTO 找台 → "+target.toFixed(1)+" kHz（近 20 分钟 "+bestScore+" 个 spot · "+bestCalls+" 个呼号）");
 }
 
 /* ===== 本波段热门主叫（电脑端）：近 20 分钟 spot 计数，北美主叫取前 2、外洲主叫（按北美 spot 数）取前 3 ===== */
@@ -2664,6 +2707,7 @@ function init(){
   if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
   document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
   document.getElementById("btnAutoMode").addEventListener("click",e=>{autoModeOn=!autoModeOn;e.currentTarget.classList.toggle("on",autoModeOn);e.currentTarget.textContent=autoModeOn?"AUTO 模式 开":"AUTO 模式";if(autoModeOn){lastAutoFreq=freq();applyAutoMode();tuneAllConnected();}});
+  document.getElementById("btnAutoFind").addEventListener("click",()=>autoFindFreq(false));
   document.querySelectorAll(".presetbtn").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
   setInterval(smartStatusTick,1000);smartStatusTick();
   document.getElementById("btnWf").addEventListener("click",e=>{
