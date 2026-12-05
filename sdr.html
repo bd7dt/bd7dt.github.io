@@ -511,7 +511,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="panel" id="spotPanel">
     <div class="scanhead">
       <span class="stitle">DX Spot · CW</span>
-      <span class="followhint" id="spotHint">本波段最新 · 点一行跳过去</span>
+      <span class="followhint" id="spotHint">本频率 ±100Hz · 点一行跳过去</span>
       <span class="spacer"></span>
       <button class="chip on" id="btnSpotToggle">关闭</button>
     </div>
@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.74 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.75 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1864,13 +1864,14 @@ function renderSpots(){
   const seg=band&&band.cw?band.cw:null;
   let list=spots.filter(x=>{
     if(/FT8|FT4/i.test(x.info||""))return false; /* 不要 FT8/FT4 */
+    if(Math.abs(x.freq-freq())>0.1)return false; /* 只要本频率 ±100Hz，多了不要 */
     if(seg&&x.freq>=seg[0]&&x.freq<=seg[1])return true;
     if(!seg&&/\bCW\b/i.test(x.info))return true;
     return false;
   });
   list.sort((a,b)=>b.time-a.time);
   list=list.slice(0,15);
-  if(!list.length){box.innerHTML='<div class="mdempty">正在拉取 spot…（本波段 CW 段暂无）</div>';return;}
+  if(!list.length){box.innerHTML='<div class="mdempty">本频率 ±100Hz 暂无 spot…</div>';return;}
   const local=localDecodedCalls();
   const now=Date.now();
   box.innerHTML=list.map(x=>{
