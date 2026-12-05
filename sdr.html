@@ -216,7 +216,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .freqbox label{letter-spacing:1.5px}
 #freq{width:190px;font-size:28px;padding:6px 4px}
 .bigbtn{min-height:40px;font-size:15px}
-.smartstatus{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:8px;padding:6px 9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smartstatus{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--green);background:transparent;border:none;padding:2px 4px;text-align:left;white-space:normal;flex:1;min-width:180px;line-height:1.35}
 .presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
 .stitle{letter-spacing:.5px}
 
@@ -243,7 +243,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .headlbl{font-size:11px;color:var(--muted);letter-spacing:1px}
 .toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .vsep{width:1px;height:18px;background:var(--line);margin:0 3px}
-.frame .smartstatus{margin-top:8px}
+.frame .smartstatus{margin-top:0}
 .frame .cards{margin-top:8px}
 .mainrow{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:8px;align-items:start}
 .morewrap{display:contents}
@@ -286,7 +286,7 @@ body{background:radial-gradient(1100px 520px at 50% -8%,#13294D 0%,transparent 6
 .bigbtn:hover{filter:brightness(1.08)}
 #btnAll{background:linear-gradient(180deg,#22C55E,#15803D);color:#EAFFF3;border:1px solid #22C55E;box-shadow:0 4px 14px rgba(16,185,129,.35),inset 0 1px 0 rgba(255,255,255,.25)}
 #btnStopAll{background:linear-gradient(180deg,#F0524D,#B91C1C);color:#FFF;border:1px solid #F0524D;box-shadow:0 4px 14px rgba(239,68,68,.3),inset 0 1px 0 rgba(255,255,255,.2)}
-.smartstatus{background:rgba(2,20,12,.8);border:1px solid #14532D;border-radius:8px;color:var(--gr2)}
+.smartstatus{background:transparent;border:none;color:var(--gr2)}
 .card{background:linear-gradient(180deg,var(--pn),var(--pn2));border:1px solid var(--ln);border-radius:10px;box-shadow:inset 0 1px 0 rgba(150,200,255,.06)}
 .card.solo{border-color:var(--gr);box-shadow:0 0 16px rgba(16,185,129,.25)}
 .card.best{border-color:var(--am);box-shadow:0 0 14px rgba(245,158,11,.22)}
@@ -329,7 +329,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   .masterrow{margin-top:9px}
   .bigbtn{padding:10px 4px;font-size:13.5px}
   .chip{padding:5px 8px;font-size:11.5px}
-  .smartstatus{font-size:11px;padding:6px 8px}
+  .smartstatus{font-size:12.5px;padding:2px 4px}
   /* 台卡：单列横条 */
   .cards{grid-template-columns:1fr;gap:7px}
   .card{padding:8px 10px;gap:3px}
@@ -374,7 +374,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   .chip{padding:4px 7px;font-size:11px;border-radius:6px}
   .chips{gap:4px}
   .chips:has(#followHint){display:none}
-  .smartstatus{font-size:10.5px;padding:5px 7px;margin-top:6px}
+  .smartstatus{font-size:12px;padding:2px 4px;margin-top:0}
   .cards{gap:6px;margin-top:8px}
   .card{padding:7px 9px;gap:2px;border-radius:8px}
   .card .nm{font-size:12.5px}
@@ -449,7 +449,6 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
         <span id="trafficInfo" class="followhint"></span>
         <span id="bufInfo" class="followhint"></span>
       </div>
-      <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
     </div>
     <div class="centercol">
   <div class="panel" id="wfPanel">
@@ -463,6 +462,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
       <button class="chip" id="btnWfSegSsb">SSB段</button>
       <button class="chip" id="btnWfZoomOut">－ 缩小</button>
       <button class="chip" id="btnWfZoomIn">＋ 放大</button>
+      <div id="smartStatus" class="smartstatus">○ 未连接 — 点「一键接收」开始</div>
     </div>
     <div style="position:relative">
       <canvas id="wfCanvas" width="1024" height="160"></canvas>
@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.78 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.79 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
