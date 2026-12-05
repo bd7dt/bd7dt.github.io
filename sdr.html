@@ -553,7 +553,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.86 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.87 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1916,14 +1916,13 @@ function smartStatusTick(){
   if(Date.now()<smartHoldUntil)return;
   const el=document.getElementById("smartStatus");if(!el)return;
   const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
-  if(!conn){el.style.color="";el.textContent="○ 未连接 — 点「一键接收」开始";return;}
+  if(!conn){el.textContent="○ 未连接 — 点「一键接收」开始";return;}
   const st=soloId?state[soloId]:null;
   const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
   const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
   const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
   const taiN=soloId?KEY_ORDER.indexOf(soloId)+1:0;
-  el.style.color=soloId?(ZC[soloId]||""):"";
-  el.innerHTML=(soloId?"<span class=\"stbadge zt-"+soloId+"\">台"+circ(taiN)+" "+(reg?reg.label:"")+"</span>":"")+"● "+name+" · SNR "+snr+" · <b>"+(followOn?"自动跟随":"手动")+"</b>";
+  el.innerHTML="● "+name+" · SNR "+snr+(taiN?" · 台<span class=\"circ zc"+taiN+"\">"+circ(taiN)+"</span>":"")+" · <b>"+(followOn?"自动跟随":"手动")+"</b>";
   const fs=document.getElementById("freqSub");if(fs)fs.textContent=mode.toUpperCase()+(mode==="cw"?" · 550 Hz":"")+(name?" · "+name:"");
 }
 
@@ -1951,7 +1950,7 @@ function findBestStation(){
       manualSolo(best);
       const reg=REGIONS.find(r=>r.id===best);
       smartHoldUntil=Date.now()+6000;
-      if(el){el.style.color="";el.innerHTML="最佳台：<span class=\"circ zc"+(KEY_ORDER.indexOf(best)+1)+"\">"+circ(KEY_ORDER.indexOf(best)+1)+"</span>"+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");}
+      if(el)el.innerHTML="最佳台：<span class=\"circ zc"+(KEY_ORDER.indexOf(best)+1)+"\">"+circ(KEY_ORDER.indexOf(best)+1)+"</span>"+reg.label+"（"+bv.toFixed(1)+"）· "+parts.join(" · ");
       if(wasEco){for(const r of REGIONS){if(r.id!==best)disconnectRegion(r.id);}}
     }
   },500);
