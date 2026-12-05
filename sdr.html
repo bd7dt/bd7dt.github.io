@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.75 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.76 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -2104,6 +2104,7 @@ function skimHarvest(){
     if(tr.hits<6)continue;
     if(tr.sym){tr.text+=(MORSE[tr.sym]||"�");tr.sym="";}
     const rf=Math.round(mdRfFreq(tr.hzF||tr.hz,skim.md)*100)/100; /* 10Hz 精度（抛物线插值频率） */
+    if(!skimLoop&&Math.abs(rf-freq())>0.1)continue; /* 守频模式：只收本频率 ±100Hz */
     const txt=tr.text.trim();
     if(!txt)continue;
     const found=extractCalls(txt);
@@ -2125,7 +2126,7 @@ function skimRender(note){
   const total=skim.steps.length,idx=Math.min(skim.idx+1,total);
   const pct=total?Math.round(skim.idx/total*100):0;
   const cqCount=[...skim.results.values()].filter(r=>r.cqCalls&&r.cqCalls.size).length;
-  let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):"全波段扫描中 "+(skim.pass>1?"第"+skim.pass+"轮 · ":"")+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+cqCount+" 个 CQ 主叫台")+"</div>";
+  let html='<div class="skimprog">'+(skim.done?(note||"全波段扫描完成"):(!skimLoop?"守频监听中（本频率 ±100Hz）· 已发现 "+cqCount+" 个 CQ 主叫台":"全波段扫描中 "+(skim.pass>1?"第"+skim.pass+"轮 · ":"")+idx+"/"+total+" 段 · "+pct+"% · 已发现 "+cqCount+" 个 CQ 主叫台"))+"</div>";
   const rows=[...skim.results.values()].sort((a,b)=>a.rf-b.rf);
   html+=rows.filter(r=>r.cqCalls&&r.cqCalls.size).map(r=>{
     const callHtml=[...r.cqCalls].map(c=>c+(spotMatch(c,r.rf)?'<span class="badge ok">✓Spot</span>':"")).join(" ");
@@ -2137,8 +2138,13 @@ function skimStep(){
   if(!skim||skim.done)return;
   const st=state[skim.sid];
   if(!st||!st.connected){finishSkim("扫描台断开，已停止");return;}
+  if(!skimLoop){ /* 守频模式：只盯本频率 ±100Hz，持续监听不挪台（调频后自动跟过去） */
+    if(skim.md.baseFreq!==freq()){skim.md.baseFreq=freq();skim.md.tracks=[];skim.md.buf=[];skim.md.settleUntil=performance.now()+900;tuneStation(st,freq(),"usb",[200,5000]);}
+    skimRender();
+    skim.timer=setTimeout(()=>{if(!skim||skim.done)return;skimHarvest();skimRender();skimStep();},6000);
+    return;
+  }
   if(skim.idx>=skim.steps.length){
-    if(!skimLoop){finishSkim("全波段扫描完成 · 共发现 "+skim.results.size+" 个信号");return;}
     skim.idx=0;skim.pass=(skim.pass||1)+1; /* 循环扫描：扫完一轮自动重扫，结果保留合并 */
   }
   const center=skim.steps[skim.idx];
@@ -2162,10 +2168,11 @@ function startSkim(){
   stopScan(true);
   const range=(skimContest&&band.contest)?band.contest:band.cw; /* 比赛范围比平时 CW 段宽（大比赛溢出），WARC 波段无比赛范围用 CW 段 */
   const steps=[];
-  for(let c=range[0]+2.3;c-2.3<range[1];c+=4.5)steps.push(Math.round(c*10)/10);
+  if(skimLoop){for(let c=range[0]+2.3;c-2.3<range[1];c+=4.5)steps.push(Math.round(c*10)/10);}
+  else steps.push(freq()); /* 循环关：只盯本频率（守频 ±100Hz） */
   const st=state[sid];
   st.scanning=true;
-  skim={sid,band,steps,idx:0,pass:1,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:steps[0]}};
+  skim={sid,band,steps,idx:0,pass:1,timer:null,done:false,results:new Map(),md:{on:true,buf:[],tracks:[],t:0,mode:"usb",baseFreq:skimLoop?steps[0]:0}}; /* 守频模式 baseFreq=0 强制首步调谐 */
   fetchSpots();
   document.getElementById("btnSkim").textContent="停止扫描";
   document.getElementById("btnSkim").classList.add("on");
