@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.76 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.77 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1142,6 +1142,7 @@ function makeCwCore(hopMs){
     core.partial=partialBox.txt;
     if(commitEndIdx>0){
       core.text+=commitBox.txt;
+      if(core.text.length>4000)core.text=core.text.slice(-3000); /* 满了自动丢旧留新，防长时收听内存无界增长 */
       core.committedMarks.push(...newMarks);
       if(core.committedMarks.length>60)core.committedMarks.splice(0,core.committedMarks.length-60);
       const nb=new Float64Array(6);let mx=NEG;
