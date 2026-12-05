@@ -549,7 +549,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.73 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.74 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1366,10 +1366,12 @@ function mdAllTracks(){ /* IQ 解码开时用 IQ 轨迹；三台解码时合并�
   for(const r of REGIONS){const st=state[r.id];if(st.mdInst&&st.connected)for(const tr of st.mdInst.tracks){tr.regionId=r.id;all.push(tr);}}
   return all;
 }
+const KEY_ORDER=["west","central","east","midwest","southeast"]; /* 台号：默认开的 3 台=1/2/3，默认不开的=4/5（键盘 1-5 切换） */
 function rgnBadge(e){ /* 最佳解码设备徽章：1-5 号区，点它切换到那台去听 */
   if(!e.rgn)return "";
-  const i=REGIONS.findIndex(r=>r.id===e.rgn);if(i<0)return "";
-  return '<span class="badge rgn" data-rgn="'+e.rgn+'" title="最佳解码：'+REGIONS[i].label+'（点此切换收听）">台'+(i+1)+'</span>';
+  const i=KEY_ORDER.indexOf(e.rgn);if(i<0)return "";
+  const r=REGIONS.find(x=>x.id===e.rgn);
+  return '<span class="badge rgn" data-rgn="'+e.rgn+'" title="最佳解码：'+(r?r.label:"")+'（点此切换收听，或按键盘 '+(i+1)+'）">台'+(i+1)+'</span>';
 }
 let mdRenderSig="";
 function mdRender(){
@@ -2794,7 +2796,7 @@ function updateCard(id){
   const card=document.getElementById("card-"+id);if(!card)return;
   card.classList.toggle("solo",id===soloId&&st.connected);
   card.classList.toggle("best",id===bestId&&id!==soloId);
-  document.getElementById("tag-"+id).textContent=r.label+(st.cur>0?" · 备选":"")+(id===soloId&&st.connected?" · 听中":"")+(id===bestId&&id!==soloId?" ⭐最佳":"");
+  document.getElementById("tag-"+id).textContent="台"+(KEY_ORDER.indexOf(id)+1)+" · "+r.label+(st.cur>0?" · 备选":"")+(id===soloId&&st.connected?" · 听中":"")+(id===bestId&&id!==soloId?" ⭐最佳":"");
   document.getElementById("name-"+id).textContent=cfg.name;
   document.getElementById("meta-"+id).textContent=cfg.meta;
   let dotCls="",pillTxt="加载中…";
@@ -2894,7 +2896,7 @@ document.addEventListener("keydown",e=>{
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"))return;
   if(document.getElementById("main").style.display==="none")return;
   const k=e.key;
-  if(k==="1"||k==="2"||k==="3"){const r=REGIONS[parseInt(k,10)-1];if(r)manualSolo(r.id);}
+  if(k>="1"&&k<="5"){const id=KEY_ORDER[parseInt(k,10)-1];if(id)manualSolo(id);}
   else if(k===" "){e.preventDefault();toggleAll();}
   else if(k==="ArrowUp"){e.preventDefault();stepFreq(1,e.shiftKey);}
   else if(k==="ArrowDown"){e.preventDefault();stepFreq(-1,e.shiftKey);}
