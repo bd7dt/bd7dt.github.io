@@ -554,7 +554,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v5.09 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v5.10 · 快捷键（电脑）：1-5 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -1505,16 +1505,16 @@ function mdRender(){
   if(sig===mdRenderSig)return;
   mdRenderSig=sig;
   { /* 多信号面板只显示回答主叫的电台，永不显示主叫本人（Kenny 2026-12-05 定） */
-    const rows=[...pileCallers.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq()}));
-    rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||(b.n-a.n)||(b.snr-a.snr));
-    const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2||(e.srcMain&&e.srcMulti)).length;
+    const rows=[...pileCallers.values()].map(e=>({...e,spot:spotMatch(e.call,e.rf),rbn:rbnMatch(e.call,e.rf),ctry:ctyCountry(e.call),off:e.rf-freq(),zb:Math.abs(e.rf-freq())<=0.06})); /* zb=同音调：回答台与主叫同频 zero-beat（Kenny 经验+全网核实：simplex pileup 回答台都在主叫频率 ±100Hz 内，好手偏 50-100Hz） */
+    rows.sort((a,b)=>(((b.rbn||b.spot)?1:0)-((a.rbn||a.spot)?1:0))||((b.zb?1:0)-(a.zb?1:0))||(b.n-a.n)||(b.snr-a.snr));
+    const nOk=rows.filter(e=>e.rbn||e.spot||e.n>=2||(e.srcMain&&e.srcMulti)||e.zb).length;
     const head=(rows.length||pileStatus)?'<div class="mdempty">'+(pileStatus?pileStatus+' · ':"")+(rows.length?('共 '+rows.length+' 个呼号在回答（'+nOk+' 个已确认）· 点一行跳到该台'):"暂无回答台")+'</div>':"";
     const workedHtml=pileWorked.length?'<div class="mdempty">主叫已回答：'+pileWorked.map(w=>'✓'+w.call+' '+new Date(w.t).toTimeString().slice(0,8)).join(' · ')+'</div>':"";
     list.innerHTML=(rows.length?head+rows.map(e=>{
       const fz=!(e.rbn||e.spot)?fuzzySpot(e.call,e.rf):null;
       const aged=performance.now()-e.lastT>20000; /* 20 秒没被主叫回答 → 变暗 +「等候20s+」状态 */
       const dup=pileWorked.some(w=>w.call===e.call); /* 已被主叫回答过又回来喊 →「已答过」状态 */
-      return '<div class="mdrow"'+(aged?' style="opacity:.5"':'')+' data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(e.off>=0?"+":"")+e.off.toFixed(1)+'kHz · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+(dup?'<span class="badge dim">已答过</span>':"")+(aged?'<span class="badge dim">等候20s+</span>':"")+rgnBadge(e)+'</span></div>';
+      return '<div class="mdrow"'+(aged?' style="opacity:.5"':'')+' data-rf="'+e.rf.toFixed(2)+'"><span class="mf">'+e.rf.toFixed(2)+'</span><span class="mw">'+(Math.abs(e.off)<1?((e.off>=0?"+":"")+Math.round(e.off*1000)+'Hz'):((e.off>=0?"+":"")+e.off.toFixed(1)+'kHz'))+' · '+e.snr+'dB · '+e.wpm+'WPM'+'</span><span class="mt"><span class="callchip'+(e.n>=2?"":" tent")+'">'+e.call+(e.ai?'<span class="badge dim">AI</span>':"")+(e.rbn?'<span class="badge ok">✓RBN</span>':(e.spot?'<span class="badge ok">✓Spot</span>':(fz?'<span class="badge dim">≈'+fz+'?</span>':((e.srcMain&&e.srcMulti)?'<span class="badge ok">✓双解码</span>':(e.n>=2?'<span class="badge dim">×'+e.n+'</span>':"")))))+'</span>'+(e.zb?'<span class="badge ok">同音调</span>':"")+(dup?'<span class="badge dim">已答过</span>':"")+(aged?'<span class="badge dim">等候20s+</span>':"")+rgnBadge(e)+'</span></div>';
     }).join(""):'<div class="mdempty">正在监听…（只显示回答主叫的电台：听到报呼号显示 60 秒，再听到加计数并刷新计时，主叫回他信号报告就取消；主叫视图开=只看主叫频率 ±100Hz，关=全通带）</div>')+workedHtml;
     return;
   }
