@@ -29,9 +29,9 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .layout2{display:grid;grid-template-columns:1fr;gap:10px;align-items:start;margin-top:10px}
 .col-left,.col-right{display:flex;flex-direction:column;gap:10px;min-width:0}
 @media(min-width:1024px){
-  .layout{grid-template-columns:392px 1fr}
+  .layout{grid-template-columns:262px 1fr}
   .col-left .panel{position:sticky;top:10px}
-  .layout2{grid-template-columns:1fr 1fr}
+  .layout2{grid-template-columns:1.35fr 1fr 1fr}
   #cwPanel,#scanPanel{grid-column:1/-1}
 }
 .panel{background:linear-gradient(180deg,rgba(20,38,62,.92),rgba(10,20,35,.94));border:1px solid #24405f;border-radius:14px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(143,179,217,.08)}
@@ -204,6 +204,20 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 .chip.on{background:linear-gradient(180deg,rgba(77,227,255,.22),rgba(82,255,168,.14));box-shadow:inset 0 0 10px rgba(77,227,255,.18)}
 .card{transition:border-color .2s,box-shadow .2s}
 .stitle{text-shadow:0 0 12px rgba(77,227,255,.35)}
+
+/* ===== v4.57 A 方案紧凑化 ===== */
+.wrap{padding:8px 10px 24px}
+.layout,.layout2{gap:8px}
+.panel{padding:9px;border-radius:10px}
+.card{padding:9px;border-radius:10px;gap:5px}
+.chip{padding:5px 9px;font-size:12px}
+.chips{gap:4px}
+.freqbox label{letter-spacing:1.5px}
+#freq{width:190px;font-size:28px;padding:6px 4px}
+.bigbtn{min-height:40px;font-size:15px}
+.smartstatus{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--green);background:#04140c;border:1px solid var(--line);border-radius:8px;padding:6px 9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.presetbtn.on{background:linear-gradient(180deg,#1d7a4a,#145c37);color:#eafff3;border-color:#1d7a4a;font-weight:700}
+.stitle{letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -211,7 +225,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 <div class="wrap" id="main" style="display:none">
   <header class="topbar">
     <div class="brand"><span class="logo">湘野<span>DX</span>俱乐部</span><span class="vdiv"></span><h1>远程接收机阵列</h1></div>
-    <div class="sub">西海岸 · 中部 · 东海岸 — 同步调谐 · 秒切 · 自动跟随最强信号</div>
+    <div class="sub">北美五区 — 同步调谐 · 秒切 · 自动跟随最强信号</div>
     <nav class="headnav"><a href="index.html">返回主页</a><button id="btnLogout" style="display:none">退出</button></nav>
   </header>
   <div class="copyright"><span class="cbadge">© BD7BM 测试开发</span><span class="ctest">⚠️ 本模块仅供软件测试使用</span></div>
@@ -221,12 +235,12 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   <div class="panel">
     <div class="freqrow">
       <div class="freqbox">
-        <label>频率 kHz</label>
+        <label>FREQ · 频率 kHz</label>
         <input id="freq" type="number" value="14270" min="10" max="30000" step="0.1">
         <div class="stepbtns"><button class="chip" data-step="-1">−1k</button><button class="chip" data-step="-0.1">−0.1k</button><button class="chip" data-step="0.1">+0.1k</button><button class="chip" data-step="1">+1k</button></div>
       </div>
       <div class="freqbox">
-        <label>模式</label>
+        <label>MODE · 模式</label>
         <div class="seg" id="modeseg">
           <button data-m="usb" class="on">USB</button>
           <button data-m="lsb">LSB</button>
@@ -238,11 +252,19 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
     <div class="chips" id="bands"></div>
     <div class="chips" id="favs" style="margin-top:6px"></div>
     <div class="masterrow">
-      <button class="bigbtn" id="btnAll">▶ 一键接收</button>
-      <button class="bigbtn" id="btnStopAll">■ 一键停止</button>
+      <button class="bigbtn" id="btnAll">▶ RX 一键接收</button>
+      <button class="bigbtn" id="btnStopAll">■ STOP 停止</button>
     </div>
+    <div class="chips" style="margin-top:8px">
+      <span class="followhint" style="align-self:center">PRESET 预设：</span>
+      <button class="chip presetbtn" data-preset="daily">日常 DAILY</button>
+      <button class="chip presetbtn" data-preset="contest">比赛 CONTEST</button>
+      <button class="chip presetbtn" data-preset="watch">守听 WATCH</button>
+    </div>
+    <div id="smartStatus" class="smartstatus">○ 未连接 — 点「▶ RX 一键接收」开始</div>
     <div class="followrow">
       <button id="btnFollow" class="chip on">自动跟随：开</button>
+      <button id="btnAutoMode" class="chip">AUTO 模式</button>
       <button id="btnBandProbe" class="chip on">换波段测台：开</button>
       <span id="followHint" class="followhint"></span>
       <button id="btnMute" class="chip">🔊 声音开</button>
@@ -262,7 +284,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="wfPanel">
     <div class="scanhead">
-      <span class="stitle">瀑布图</span>
+      <span class="stitle">WF · 瀑布图</span>
       <span class="followhint" id="wfInfo"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnWf">瀑布 关</button>
@@ -285,7 +307,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   <div class="layout2">
   <div class="panel" id="cwPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle">CW 自动解码</span>
+      <span class="stitle">CW DECODER · 自动解码</span>
       <span class="followhint" id="cwWpm"></span>
       <span class="spacer"></span>
       <button class="chip" id="btnCwAfc">对准频率</button>
@@ -299,7 +321,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="mdPanel">
     <div class="scanhead">
-      <span class="stitle">CW 多信号解码（比赛）</span>
+      <span class="stitle">MD · 多信号解码</span>
       <span class="followhint" id="mdHint">同时解码通带内多个 CW 信号（CW 模式解通带内 · USB 宽通带解更多），点一行跳到该信号</span>
       <span class="spacer"></span>
       <button class="chip" id="btnPileup">主叫视图</button>
@@ -320,7 +342,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="hotPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle">本波段热门主叫</span>
+      <span class="stitle">HOT CQ · 本波段热门主叫</span>
       <span class="followhint">近 20 分钟被 spot 最多 · 北美 2 + 外洲 3 · 点一行跳过去听</span>
     </div>
     <div id="hotList"></div>
@@ -338,7 +360,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
 
   <div class="panel" id="scanPanel" style="display:none">
     <div class="scanhead">
-      <span class="stitle" id="scanTitle">波段扫描</span>
+      <span class="stitle" id="scanTitle">SCAN · 波段扫描</span>
       <span class="followhint" id="scanProg"></span>
       <span class="spacer"></span>
       <button class="chip segchip" data-seg="cw">CW段</button>
@@ -351,7 +373,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.56 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.57 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -579,7 +601,15 @@ function tuneRegion(id){
   st.ws.send("SET mod="+mode+" low_cut="+pb[0]+" high_cut="+pb[1]+" freq="+sf.toFixed(3)); /* freq 单位 kHz；AGC/压缩只在连接时设置一次，勿每次调谐重发（会重置 AGC 增益、声音由小变大） */
   st.adpcm={pred:0,idx:0};st.queue=[];st.qlen=0;st.nextTime=0;st.floor=null;st.smeter=null;snrReset(st);
 }
-function tuneAllConnected(){probeResetFreq();bandProbeCheck();if(iq.on)iqRetune();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
+let autoModeOn=false,lastAutoFreq=null;
+function applyAutoMode(){
+  const f=freq(),b=bandForFreq(f);if(!b)return;
+  let m=null;
+  if(b.cw&&f>=b.cw[0]&&f<b.cw[1])m="cw";
+  else if(b.phone&&f>=b.phone[0]&&f<b.phone[1])m=f>=10000?"usb":"lsb";
+  if(m&&m!==mode)setMode(m);
+}
+function tuneAllConnected(){if(autoModeOn&&freq()!==lastAutoFreq){lastAutoFreq=freq();applyAutoMode();}probeResetFreq();bandProbeCheck();if(iq.on)iqRetune();for(const r of REGIONS)if(state[r.id].connected)tuneRegion(r.id);wfRecenter();msUpdate();}
 /* 换波段自动测台：新波段上哪个台最好未知，停稳 2 秒后把已连接的区逐个测一遍选最佳 */
 function bandProbeCheck(){
   const b=bandForFreq(freq());
@@ -1656,6 +1686,38 @@ function renderSpots(){
 }
 
 
+
+/* ===== v4.57 智能预设：一键切到常用组合（通过点击现有开关实现，逻辑不重复） ===== */
+function setPreset(name){
+  const P={
+    daily:{eco:true,follow:true,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:false},
+    contest:{eco:false,follow:true,wf:true,md:true,iq:true,ai:true,pileup:true,md3:true,spot:true},
+    watch:{eco:true,follow:false,wf:true,md:false,iq:false,ai:false,pileup:false,md3:false,spot:false}
+  }[name];if(!P)return;
+  const clickIf=(id,cond)=>{if(cond)document.getElementById(id).click();};
+  clickIf("btnEco",ecoOn!==P.eco);
+  clickIf("btnFollow",followOn!==P.follow);
+  clickIf("btnWf",wfOn!==P.wf);
+  clickIf("btnMdToggle",md.on!==P.md);
+  clickIf("btnIq",iq.on!==P.iq);
+  clickIf("btnDeepCw",deepCw.on!==P.ai);
+  clickIf("btnPileup",pileupOn!==P.pileup);
+  clickIf("btnMd3",md3On!==P.md3);
+  clickIf("btnSpotToggle",spotOn!==P.spot);
+  document.querySelectorAll(".presetbtn").forEach(b=>b.classList.toggle("on",b.dataset.preset===name));
+}
+/* ===== v4.57 智能状态行：一句话看清现在听哪台、信号多强、几区在连 ===== */
+function smartStatusTick(){
+  const el=document.getElementById("smartStatus");if(!el)return;
+  const conn=REGIONS.filter(r=>state[r.id]&&state[r.id].connected).length;
+  if(!conn){el.textContent="○ 未连接 — 点「▶ RX 一键接收」开始";return;}
+  const st=soloId?state[soloId]:null;
+  const reg=soloId?REGIONS.find(r=>r.id===soloId):null;
+  const name=(st&&reg)?reg.stations[st.cur].name.split("·")[0].trim():"";
+  const snr=(st&&st.audioSnr!=null)?st.audioSnr.toFixed(1):"--";
+  el.textContent="● "+name+" · SNR "+snr+" dB · "+conn+" 区已连 · "+(followOn?"跟随中":"手动");
+}
+
 /* ===== 本波段热门主叫（电脑端）：近 20 分钟 spot 计数，北美主叫取前 2、外洲主叫（按北美 spot 数）取前 3 ===== */
 const NA_CTRY=new Set(["United States","Canada","Mexico","Alaska","Hawaii","Puerto Rico","Cuba","Dominican Republic","Bahamas","Jamaica","Haiti","Panama","Costa Rica","Belize","Guatemala","Honduras","Nicaragua","El Salvador","Cayman Islands","Bermuda","Trinidad & Tobago","Barbados","Aruba","Curacao","Bonaire","Grenada","St. Lucia","Martinique","Guadeloupe","Greenland","US Virgin Islands","British Virgin Islands","Anguilla","Antigua & Barbuda","Montserrat","St. Kitts & Nevis","Dominica","St. Vincent","Turks & Caicos Islands","Saba & St. Eustatius","St. Martin","St. Barthelemy","Revillagigedo","Navassa Island","Desecheo Island","St. Pierre & Miquelon"]);
 function isNACall(call){return NA_CTRY.has(ctyCountry(call));}
@@ -2601,6 +2663,9 @@ function init(){
   });
   if(!wfOn){const cv0=document.getElementById("wfCanvas");if(cv0){const c0=cv0.getContext("2d");c0.fillStyle="#000";c0.fillRect(0,0,cv0.width,cv0.height);c0.fillStyle="#5b7a99";c0.font="28px sans-serif";c0.textAlign="center";c0.fillText("瀑布已关闭（省流量）",cv0.width/2,cv0.height/2);}}
   document.getElementById("btnMobileMore").addEventListener("click",e=>{const on=document.body.classList.toggle("showmore");e.currentTarget.textContent=on?"收起更多功能 ▴":"更多功能：CW 解码 / DX Spot ▾";});
+  document.getElementById("btnAutoMode").addEventListener("click",e=>{autoModeOn=!autoModeOn;e.currentTarget.classList.toggle("on",autoModeOn);e.currentTarget.textContent=autoModeOn?"AUTO 模式 开":"AUTO 模式";if(autoModeOn){lastAutoFreq=freq();applyAutoMode();tuneAllConnected();}});
+  document.querySelectorAll(".presetbtn").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
+  setInterval(smartStatusTick,1000);smartStatusTick();
   document.getElementById("btnWf").addEventListener("click",e=>{
     wfOn=!wfOn;
     e.currentTarget.textContent=wfOn?"瀑布 开":"瀑布 关";
