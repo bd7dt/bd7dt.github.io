@@ -179,6 +179,31 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   .layout2{display:none}
   body.showmore .layout2{display:grid}
 }
+
+/* ===== 本波段热门主叫（电脑端） ===== */
+#hotPanel{display:none}
+@media(min-width:1024px){#hotPanel{display:block}}
+.hotrow{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:rgba(10,26,46,.65);cursor:pointer;transition:border-color .15s}
+.hotrow:hover{border-color:#35608f}
+.hotrow .sc{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--green);white-space:nowrap}
+.hotrow .sf2{font-weight:700;color:var(--cyan);white-space:nowrap}
+.hotrow .sm2{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hotrow .hn{margin-left:auto;color:var(--amber);font-size:12px;white-space:nowrap;font-weight:700}
+.htag{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;flex:none;color:#04101e}
+.htag.na{background:var(--green)}
+.htag.oth{background:var(--amber)}
+/* ===== 分区颜色 ===== */
+.zt-west{background:linear-gradient(90deg,#4de3ff,#52ffa8)}
+.zt-central{background:linear-gradient(90deg,#ffb454,#ff8a5c)}
+.zt-midwest{background:linear-gradient(90deg,#c792ff,#7aa2ff)}
+.zt-southeast{background:linear-gradient(90deg,#ff7ab8,#ffb454)}
+.zt-east{background:linear-gradient(90deg,#7aa2ff,#4de3ff)}
+@media(min-width:1200px){.cards{grid-template-columns:repeat(5,1fr)}}
+/* ===== 界面打磨 ===== */
+.panel{transition:border-color .2s}
+.chip.on{background:linear-gradient(180deg,rgba(77,227,255,.22),rgba(82,255,168,.14));box-shadow:inset 0 0 10px rgba(77,227,255,.18)}
+.card{transition:border-color .2s,box-shadow .2s}
+.stitle{text-shadow:0 0 12px rgba(77,227,255,.35)}
 </style>
 </head>
 <body>
@@ -228,7 +253,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <span id="latInfo" class="followhint"></span>
       <span id="trafficInfo" class="followhint"></span>
     </div>
-    <div class="hint">默认省流量：点「一键接收」只连正在听的台、瀑布慢速；关掉「省流量」三台同连可比较跟随。改频率同步跟随；点「扫描本波段」才扫描（不自动扫描）；点卡片「听这台」秒切。</div>
+    <div class="hint">默认省流量：点「一键接收」只连正在听的台、瀑布慢速；关掉「省流量」多台同连可比较跟随。改频率同步跟随；点「扫描本波段」才扫描（不自动扫描）；点卡片「听这台」秒切。</div>
   </div>
   </div>
 
@@ -285,12 +310,20 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
       <button class="chip on" id="btnSkimContest">比赛范围</button>
       <button class="chip" id="btnWidePB">宽通带 5kHz</button>
       <button class="chip" id="btnMdToggle">开启</button>
-      <button class="chip" id="btnMd3">三台解码</button>
+      <button class="chip" id="btnMd3">多台解码</button>
       <button class="chip" id="btnIq">IQ解码</button>
       <button class="chip" id="btnDeepCw">AI解码</button>
     </div>
     <div id="mdList"></div>
     <div id="skimBox"></div>
+  </div>
+
+  <div class="panel" id="hotPanel" style="display:none">
+    <div class="scanhead">
+      <span class="stitle">本波段热门主叫</span>
+      <span class="followhint">近 20 分钟被 spot 最多 · 北美 2 + 外洲 3 · 点一行跳过去听</span>
+    </div>
+    <div id="hotList"></div>
   </div>
 
   <div class="panel" id="spotPanel">
@@ -318,7 +351,7 @@ h1{font-size:21px;letter-spacing:2px;white-space:nowrap;background:linear-gradie
   </div>
   </div>
 
-  <div class="keysline">v4.55 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.56 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -338,23 +371,48 @@ document.getElementById("btnLogout").addEventListener("click",logout);
    page = 台站官网地址（「打开台站页面」备用链接）。
    每区第一项为主台，其余为备选台（主台满员/断线自动切备选）。 */
 const REGIONS=[
- {id:"west",label:"西海岸",stations:[
+ {id:"west",label:"西海岸",auto:true,stations:[
+   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"},
+   {key:"waimea",name:"Waimea · 夏威夷",meta:"KiwiSDR · 太平洋路径 · 0–30 MHz",page:"http://76.53.60.62:8073/"},
    {key:"kfs",name:"KFS Omni · Half Moon Bay, 加州",meta:"KFS 全向天线 · 海边电台旧址 · 0–30 MHz",page:"http://69.27.184.58:8073/"},
    {key:"w7pua",name:"W7PUA · 俄勒冈",meta:"KiwiSDR · 0–30 MHz",page:"http://w7pua-2.ddns.net:8073/"},
-   {key:"kph",name:"KPH · Point Reyes, 加州",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kphsdr.com:8073/"},
-   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://173.180.222.46:8073/"}
+   {key:"maui",name:"Maui · 夏威夷",meta:"KiwiSDR · 0–30 MHz",page:"http://22215.proxy.kiwisdr.com:8073/"},
+   {key:"wl5n",name:"WL5N · Fairbanks, 阿拉斯加",meta:"KiwiSDR · 极地路径 · 0–30 MHz",page:"http://northernfrontier.proxy.kiwisdr.com:8073/"},
+   {key:"ve7imt",name:"VE7IMT · Metchosin, BC 加拿大",meta:"KiwiSDR · 0–30 MHz（天线待修）",page:"http://173.180.222.46:8073/"}
  ]},
- {id:"central",label:"中部",stations:[
+ {id:"central",label:"中部",auto:true,stations:[
    {key:"utah1",name:"北犹他 #1 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr1.sdrutah.org:8073/"},
-   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"},
+   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"},
    {key:"ve6jy",name:"VE6JY · Lamont, Alberta 加拿大",meta:"KiwiSDR · 大天线阵 · 0–30 MHz",page:"http://kiwisdr.ve6slp.ca:8073/"},
-   {key:"utah2",name:"北犹他 #2 · Corinne, 犹他",meta:"TCI-530 全向天线 · 0–30 MHz",page:"http://kiwisdr2.sdrutah.org:8074/"}
+   {key:"k0lto",name:"K0LTO · 科罗拉多",meta:"KiwiSDR · 0–30 MHz",page:"http://w0air.ddns.net:8073/"},
+   {key:"dauphin",name:"Dauphin · Manitoba 加拿大",meta:"KiwiSDR · 41m 倒 L · 0–30 MHz",page:"http://21307.proxy.kiwisdr.com:8073/"}
  ]},
- {id:"east",label:"东海岸",stations:[
+ {id:"midwest",label:"中西部",stations:[
+   {key:"kx4az",name:"KX4AZ · Tustin, 密歇根",meta:"Beverage 450ft 东/西 · 0–30 MHz",page:"http://kx4az-t1.proxy.kiwisdr.com:8073/"},
+   {key:"n9sac",name:"N9SAC · Naperville, 伊利诺伊",meta:"Vertical · 芝加哥 · 0–30 MHz",page:"http://n9sac.ham-radio-op.net:8073/"},
+   {key:"ke0ghu",name:"KE0GHU · Olathe, 堪萨斯",meta:"EFHW · 0–30 MHz",page:"http://22696.proxy.kiwisdr.com:8073/"},
+   {key:"n0bqv",name:"N0BQV · Republic, 密苏里",meta:"倒 V 75ft · 0–30 MHz",page:"http://22201.proxy.kiwisdr.com:8073/"}
+ ]},
+ {id:"southeast",label:"东南",stations:[
+   {key:"ag4nd",name:"AG4ND · Jackson, 田纳西",meta:"54ft 垂直天线 · 0–30 MHz",page:"http://ag4nd.proxy.kiwisdr.com:8073/"},
+   {key:"kb5avy",name:"KB5AVY · New Orleans, 路易斯安那",meta:"KiwiSDR · 0–30 MHz",page:"http://68.227.147.245:8073/"},
+   {key:"n3vlf",name:"N3VLF · Clemmons, 北卡",meta:"40m 偶极 · 0–30 MHz",page:"http://km4sii.proxy.kiwisdr.com:8073/"},
+   {key:"birmingham",name:"Birmingham · 阿拉巴马",meta:"Beverage 500ft · 0–30 MHz",page:"http://22448.proxy.kiwisdr.com:8073/"},
+   {key:"w2db",name:"W2DB · Crowley, 德州",meta:"80m OCF · 0–30 MHz",page:"http://22969.proxy.kiwisdr.com:8073/"},
+   {key:"bigbend",name:"Big Bend · 佛罗里达",meta:"Wellbrook 环 · 0–30 MHz",page:"http://21310.proxy.kiwisdr.com:8073/"},
+   {key:"n4an",name:"N4AN · Fort Lauderdale, 佛罗里达",meta:"KiwiSDR · 0–30 MHz",page:"http://73.245.136.72:8073/"},
+   {key:"ti0rc",name:"TI0RC · 哥斯达黎加",meta:"KiwiSDR · 加勒比方向 · 0–30 MHz",page:"http://ti0rc.proxy.kiwisdr.com:8073/"},
+   {key:"bonaire",name:"Bonaire · TWR",meta:"KiwiSDR · 加勒比 · 0–30 MHz",page:"http://bon.twrmon.net:8073/"},
+   {key:"hk4rau",name:"HK4RAU · 哥伦比亚",meta:"KiwiSDR · 0–30 MHz",page:"http://hk4rau.proxy.kiwisdr.com:8073/"}
+ ]},
+ {id:"east",label:"东海岸",auto:true,stations:[
    {key:"na5b",name:"NA5B · Washington DC",meta:"KiwiSDR · 0–30 MHz",page:"http://na5b.com:8073/"},
+   {key:"lakeclear",name:"Lake Clear · Ontario 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://22920.proxy.kiwisdr.com:8073/"},
+   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"},
    {key:"k1vl",name:"K1VL · 佛蒙特",meta:"KiwiSDR · 0–30 MHz",page:"http://sdr.k1vl.com:8073/"},
+   {key:"va3xa",name:"VA3XA · Ottawa 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://21263.proxy2.kiwisdr.com:8073/"},
    {key:"ve2rm",name:"VE2RM · Rigaud, Quebec 加拿大",meta:"KiwiSDR · 0–30 MHz",page:"http://74.114.21.161:8073/"},
-   {key:"k3fef",name:"K3FEF · Milford, 宾州",meta:"KiwiSDR · Hermes Loop · 0–30 MHz",page:"http://kiwisdr.k3fef.com:8073/"}
+   {key:"ve9gj",name:"VE9GJ · 大西洋加拿大",meta:"Wellbrook 环 · 跨大西洋路径 · 0–30 MHz",page:"http://vy2hf.proxy.kiwisdr.com:8073/"}
  ]}
 ];
 const BANDS=[[1840,"lsb","160米"],[3750,"lsb","80米"],[7150,"lsb","40米"],[10130,"usb","30米"],[14270,"usb","20米"],[18130,"usb","17米"],[21270,"usb","15米"],[24940,"usb","12米"],[28470,"usb","10米"]];
@@ -1520,7 +1578,7 @@ async function fetchSpots(){
     }
     const cutoff=Date.now()-45*60000;
     spots=spots.filter(x=>x.time.getTime()>cutoff);
-    renderSpots();mdRender();
+    renderSpots();hotRender();mdRender();
     if(skim)skimRender();
   }catch(e){}
 }
@@ -1552,7 +1610,7 @@ function rbnConnect(){
     rbnWs.onmessage=e=>{
       const m=/^DX de (\S+?):\s+([\d.]+)\s+(\S+)\s+CW\s+(\d+) dB\s+(\d+) wpm/i.exec(e.data);
       if(!m)return;
-      rbnSpots.push({call:m[3].toUpperCase(),freq:parseFloat(m[2]),snr:+m[4],wpm:+m[5],spotter:m[1],time:Date.now()});
+      rbnSpots.push({call:m[3].toUpperCase(),freq:parseFloat(m[2]),snr:+m[4],wpm:+m[5],spotter:m[1],time:Date.now()});hotRenderThrottled();
       const cutoff=Date.now()-30*60000;
       rbnSpots=rbnSpots.filter(x=>x.time>cutoff).slice(-3000);
     };
@@ -1596,6 +1654,38 @@ function renderSpots(){
     return '<div class="spotrow" data-rf="'+x.freq.toFixed(1)+'"><span class="sf2">'+x.freq.toFixed(1)+'</span><span class="sc">'+esc(x.call)+'</span>'+mine+'<span class="sm2">'+esc(x.country)+'</span><span class="sm2">de '+esc(x.spotter)+'</span><span class="sm2">'+age+'分钟前</span><span class="st2">'+esc(x.info||"")+'</span></div>';
   }).join("");
 }
+
+
+/* ===== 本波段热门主叫（电脑端）：近 20 分钟 spot 计数，北美主叫取前 2、外洲主叫（按北美 spot 数）取前 3 ===== */
+const NA_CTRY=new Set(["United States","Canada","Mexico","Alaska","Hawaii","Puerto Rico","Cuba","Dominican Republic","Bahamas","Jamaica","Haiti","Panama","Costa Rica","Belize","Guatemala","Honduras","Nicaragua","El Salvador","Cayman Islands","Bermuda","Trinidad & Tobago","Barbados","Aruba","Curacao","Bonaire","Grenada","St. Lucia","Martinique","Guadeloupe","Greenland","US Virgin Islands","British Virgin Islands","Anguilla","Antigua & Barbuda","Montserrat","St. Kitts & Nevis","Dominica","St. Vincent","Turks & Caicos Islands","Saba & St. Eustatius","St. Martin","St. Barthelemy","Revillagigedo","Navassa Island","Desecheo Island","St. Pierre & Miquelon"]);
+function isNACall(call){return NA_CTRY.has(ctyCountry(call));}
+let hotLastRender=0;
+function hotRender(){
+  const box=document.getElementById("hotList"),panel=document.getElementById("hotPanel");
+  if(!box||!panel)return;
+  const band=bandForFreq(freq());
+  const seg=band?(mode==="cw"?band.cw:band.phone):null;
+  if(!seg){panel.style.display="none";return;}
+  const cutoff=Date.now()-20*60000;
+  const agg=new Map();
+  const add=(call,f,spotter,t)=>{
+    if(!call||!f||t<cutoff||f<seg[0]||f>seg[1])return;
+    let e=agg.get(call);if(!e){e={call,n:0,na:0,freq:f,last:0};agg.set(call,e);}
+    e.n++;if(spotter&&isNACall(spotter))e.na++;
+    if(t>e.last){e.last=t;e.freq=f;}
+  };
+  for(const x of spots)add(x.call,x.freq,x.spotter,x.time.getTime());
+  if(mode==="cw")for(const x of rbnSpots)add(x.call,x.freq,x.spotter,x.time);
+  const na=[],oth=[];
+  for(const e of agg.values()){(isNACall(e.call)?na:oth).push(e);}
+  na.sort((a,b)=>b.n-a.n||b.last-a.last);
+  oth.sort((a,b)=>b.na-a.na||b.n-a.n||b.last-a.last);
+  const top=[...na.slice(0,2).map(e=>({...e,g:"na"})),...oth.slice(0,3).map(e=>({...e,g:"oth"}))];
+  if(!top.length){panel.style.display="none";return;}
+  panel.style.display="";
+  box.innerHTML=top.map(e=>'<div class="hotrow" data-rf="'+e.freq.toFixed(1)+'"><span class="htag '+e.g+'">'+(e.g==="na"?"北美":"外洲")+'</span><span class="sc">'+esc(e.call)+'</span><span class="sf2">'+e.freq.toFixed(1)+'</span><span class="sm2">'+esc(ctyCountry(e.call))+'</span><span class="hn">×'+(e.g==="na"?e.n:e.na)+' spot</span></div>').join("");
+}
+function hotRenderThrottled(){const now=Date.now();if(now-hotLastRender<5000)return;hotLastRender=now;hotRender();}
 
 /* ===== 全波段呼号扫描：用一台非监听台在 CW 波段内逐段移动（USB 宽通带），多信号解码收集呼号 ===== */
 let skim=null,skimLoop=true,skimContest=true; /* skimLoop=扫完一轮自动重扫（循环）；skimContest=用比赛占用范围扫（比平时 CW 段宽） */
@@ -2124,7 +2214,7 @@ function startAll(){
     setSolo(soloId);
     return;
   }
-  for(const r of REGIONS){const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);}
+  for(const r of REGIONS){if(!r.auto)continue;const st=state[r.id];if(!st.connected&&!st.connecting)connectRegion(r.id);} /* 默认只连西/中/东三区，中西部/东南点「听这台」才连 */
   setSolo(soloId);
 }
 function stopAll(){stopScan(true);stopSkim();for(const r of REGIONS)if(state[r.id])disconnectRegion(r.id);}
@@ -2155,11 +2245,11 @@ function toggleBandProbe(){
 function updateFollowHint(){
   const el=document.getElementById("followHint");if(!el)return;
   const now=Date.now();
-  if(ecoOn){el.textContent="省流量：只连正在听的台（关掉省流量可三台比较跟随）";return;}
+  if(ecoOn){el.textContent="省流量：只连正在听的台（关掉省流量可多台比较跟随）";return;}
   if(!followOn){el.textContent="纯手动，点哪台听哪台";return;}
   if(now<followPauseUntil){el.textContent="手动优先，自动跟随暂停中（"+Math.ceil((followPauseUntil-now)/1000)+" 秒）";return;}
   if(bestId){const r=REGIONS.find(x=>x.id===bestId);el.textContent="当前信噪比最好："+r.label;}
-  else el.textContent="连上后自动比较三台信号";
+  else el.textContent="连上后自动比较各台信号";
 }
 /* ===== 每台音频信噪比（自动跟随的判据：比的是信号本身的信噪比，不是总功率/噪音大小） =====
    CW：Goertzel 探针组测音调功率 vs 邻近噪声功率（音调峰值保持跨越键控间隙）；
@@ -2276,7 +2366,7 @@ function buildCards(){
   for(const r of REGIONS){
     const card=document.createElement("div");card.className="card";card.id="card-"+r.id;
     card.innerHTML=
-      '<div class="regiontag" id="tag-'+r.id+'">'+r.label+'</div>'+
+      '<div class="regiontag zt-'+r.id+'" id="tag-'+r.id+'">'+r.label+'</div>'+
       '<div class="stname" id="name-'+r.id+'"></div>'+
       '<div class="stmeta" id="meta-'+r.id+'"></div>'+
       '<div class="pill"><span class="dot" id="dot-'+r.id+'"></span><span id="pill-'+r.id+'">状态加载中…</span></div>'+
@@ -2469,7 +2559,7 @@ function init(){
   document.getElementById("btnMd3").addEventListener("click",e=>{
     md3On=!md3On;
     e.currentTarget.classList.toggle("on",md3On);
-    e.currentTarget.textContent=md3On?"三台解码 开":"三台解码";
+    e.currentTarget.textContent=md3On?"多台解码 开":"多台解码";
     if(md3On){
       if(!md.on)document.getElementById("btnMdToggle").click(); /* 顺带开启多信号解码 */
       if(ecoOn)document.getElementById("btnEco").click(); /* 三台解码需要三台同连：关省流量 */
@@ -2489,7 +2579,13 @@ function init(){
     document.getElementById("freq").value=row.dataset.rf;
     setModeAndSync("cw");
   });
-  setInterval(()=>{if(spotOn||md.on||(skim&&!skim.done))fetchSpots();},60000);
+  setInterval(fetchSpots,60000);fetchSpots();
+  setInterval(hotRender,30000);
+  document.getElementById("hotList").addEventListener("click",e=>{
+    const row=e.target.closest(".hotrow");if(!row)return;
+    document.getElementById("freq").value=row.dataset.rf;
+    setModeAndSync(mode);
+  });
   document.getElementById("btnMdClear").addEventListener("click",()=>{md.tracks=[];md.buf=[];iq.channels=[];mdRender();});
   document.getElementById("btnPileup").addEventListener("click",e=>{
     pileupOn=!pileupOn;
