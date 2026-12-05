@@ -547,7 +547,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
   <div class="hint">点「一键接收」开始。省流量只连一台；关掉可多台同连、自动跟随比较。</div>
   </div><!-- /frame -->
 
-  <div class="keysline">v4.68 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
+  <div class="keysline">v4.69 · 快捷键（电脑）：1/2/3 切台 · 空格 接收/停止 · ↑/↓ 调频（Shift 加速）· U/L/C/A 模式 · M 静音 · F 自动跟随<br>© BD7BM 测试开发 · 本模块仅供软件测试使用</div>
 </div>
 
 <script>
@@ -890,7 +890,7 @@ function wfSendSetup(){
   wfComputeView();
   wf.ws.send("SET zoom="+wf.kzoom+" cf="+wf.kcf.toFixed(3));
   wf.ws.send("SET maxdb=0 mindb=-110");
-  wf.ws.send("SET wf_speed="+wfSpeed);
+  wf.ws.send("SET wf_speed="+(wfOn?wfSpeed:1));
   wf.ws.send("SET wf_comp=0");
   wf.setupAt=Date.now();
   wfUpdateInfo();
@@ -930,7 +930,7 @@ function wfWatchdog(){
 }
 function wfDisconnect(){clearInterval(wf.kaTimer);if(wf.ws){try{wf.ws.onclose=null;wf.ws.onerror=null;wf.ws.close();}catch(e){}wf.ws=null;wf.key=null;}}
 function wfConnect(regionId){
-  if(!wfOn){wfDisconnect();return;}
+  /* v4.69：瀑布关时也保持后台 W/F 连接（慢速），供 AUTO 找台在后台瀑布里找信号 */
   let id=regionId||soloId;
   if(!id){wfDisconnect();return;}
   const st0=state[id];
@@ -973,6 +973,7 @@ function wfHandle(data){
   wf.floor=wf.floor*0.95+pct*0.05;
   const mx=samp[samp.length-1];
   wf.ceil=Math.max(wf.ceil*0.97,mx);
+  if(!wfOn)return; /* 后台模式：只更新 lastBins/噪声底，不画图 */
   const now=performance.now();
   if(now-wf.lastDraw<110)return; /* 限帧省电 */
   wf.lastDraw=now;
@@ -1935,7 +1936,7 @@ function wfFindSignal(){
   const say=(t)=>{if(el){el.textContent=t;smartHoldUntil=Date.now()+5000;}};
   const anyConn=REGIONS.some(r=>state[r.id]&&state[r.id].connected);
   if(!anyConn)startAll();
-  if(!wfOn)document.getElementById("btnWf").click();
+  if(!wf.ws)wfConnect(); /* 后台瀑布连接（不打开显示） */
   if(!wf.lastBins||!wf.lastKspan||Date.now()-wf.lastFrameAt>15000)return false; /* 没瀑布数据：交给 spot 法 */
   const band=bandForFreq(freq());
   const seg=band?(mode==="cw"?band.cw:band.phone):null;
@@ -2980,9 +2981,9 @@ function init(){
     wfOn=!wfOn;
     e.currentTarget.textContent=wfOn?"瀑布 开":"瀑布 关";
     e.currentTarget.classList.toggle("on",wfOn);
-    if(wfOn)wfConnect();
+    if(wfOn){wfConnect();wfSendSetup();}
     else{
-      wfDisconnect();
+      if(wf.ws&&wf.ws.readyState===1)wf.ws.send("SET wf_speed=1"); /* 降为后台慢速，不断开 */
       const cv=document.getElementById("wfCanvas");
       if(cv){const c=cv.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,cv.width,cv.height);c.fillStyle="#5b7a99";c.font="28px sans-serif";c.textAlign="center";c.fillText("瀑布已关闭（省流量）",cv.width/2,cv.height/2);}
       const ov=document.getElementById("wfOverlay");
